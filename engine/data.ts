@@ -30,7 +30,7 @@ export function loadGameData(dir = BUILD): GameData {
       groups: [], level: 0, stats: [], spawn: [], tags: [], crafting_tags: [], adds_tags: [], since_0_4: "new",
     };
   }
-  return { mods, bases: read("bases"), weights: read("weights") };
+  return { mods, bases: read("bases"), weights: read("weights"), enchants: read("enchants") };
 }
 
 export function findBase(data: GameData, name: string): string {

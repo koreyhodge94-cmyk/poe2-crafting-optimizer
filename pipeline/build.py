@@ -189,7 +189,7 @@ def match_coe(coe, mods, base_items):
                 else:
                     stats["ambiguous" if cands else "no_game_mod"] += 1
                     unmatched.append({"coe_mod": cm["name_modifier"], "coe_base": bname, "ilvl": t["ilvl"],
-                                      "groups": groups, "candidates": cands[:5]})
+                                      "groups": groups, "candidates": sorted(cands)[:5]})
     return weights, stats, unmatched, {coe_bases[b]["name_base"]: list(t) for b, t in base_tags.items()}
 
 
@@ -299,11 +299,18 @@ def main():
     report["currency"] = collections.Counter(c["live"] for c in currency.values())
     report["market_rates_per_divine"] = rates
 
+    # Corruption enchantments (generation_type "corrupted") added by Vaal Orbs / Architect's Orbs
+    enchants = {k: {"text": v.get("text"), "type": v.get("type"), "groups": v["groups"], "level": v["required_level"],
+                    "stats": v["stats"], "spawn": [[w["tag"], w["weight"]] for w in v["spawn_weights"]],
+                    "domain": v["domain"], "tags": v.get("implicit_tags", [])}
+                for k, v in cur_all.items() if v["generation_type"] == "corrupted" and v["domain"] in ("item", "misc")}
+    report["corruption_enchants"] = len(enchants)
+
     os.makedirs(OUT, exist_ok=True)
     for name, obj in (("mods", mods_out), ("bases", build_bases(base_items, coe, cur_all)), ("weights", weights_out), ("currency", currency),
-                      ("report", report), ("coe_unmatched", unmatched), ("coe_base_tags", coe_base_tags)):
+                      ("report", report), ("coe_unmatched", unmatched), ("coe_base_tags", coe_base_tags), ("enchants", enchants)):
         with open(os.path.join(OUT, f"{name}.json"), "w") as f:
-            json.dump(obj, f, indent=None if name in ("mods", "bases", "weights", "currency") else 1, sort_keys=True)
+            json.dump(obj, f, indent=None if name in ("mods", "bases", "weights", "currency", "enchants") else 1, sort_keys=True)
     print(json.dumps(report, indent=1))
 
 

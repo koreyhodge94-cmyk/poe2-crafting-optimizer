@@ -34,7 +34,19 @@ export interface BaseDef {
 export type WeightStatus = "measured" | "measured_changed" | "estimated" | "unknown" | "conflict" | "scenario";
 export interface WeightEntry { weight: number | null; status: WeightStatus }
 
+export interface EnchantDef {
+  text: string | null;
+  type: string;
+  groups: string[];
+  level: number;
+  stats: StatRange[];
+  spawn: [string, number][];
+  domain: string;
+  tags: string[];
+}
+
 export interface GameData {
+  enchants?: Record<string, EnchantDef>; // corruption enchantments
   mods: Record<string, ModDef>;
   bases: Record<string, BaseDef>;
   weights: Record<string, Record<string, WeightEntry>>; // modId -> weight group -> entry
@@ -72,6 +84,10 @@ export interface Item {
   rarity: Rarity;
   mods: ItemMod[];
   corrupted?: boolean;
+  /** Corruption enchantments; they are not prefixes or suffixes. tier starts at 1 (Orbs of Sacrifice raise it). */
+  enchants?: { id: string; tier: number }[];
+  /** Extra sockets or quality from a Vaal Orb's special outcome. */
+  vaalBonus?: "socket" | "quality";
 }
 
 /** A weight actually used in a calculation, with where it came from. */
