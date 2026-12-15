@@ -1,0 +1,560 @@
+[
+ {
+  "output": "Desert Rune",
+  "input": "Lesser Desert Rune",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Greater Desert Rune",
+  "input": "Desert Rune",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Glacial Rune",
+  "input": "Lesser Glacial Rune",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Greater Glacial Rune",
+  "input": "Glacial Rune",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Storm Rune",
+  "input": "Lesser Storm Rune",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Greater Storm Rune",
+  "input": "Storm Rune",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Iron Rune",
+  "input": "Lesser Iron Rune",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Greater Iron Rune",
+  "input": "Iron Rune",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Body Rune",
+  "input": "Lesser Body Rune",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Greater Body Rune",
+  "input": "Body Rune",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Mind Rune",
+  "input": "Lesser Mind Rune",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Greater Mind Rune",
+  "input": "Mind Rune",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Rebirth Rune",
+  "input": "Lesser Rebirth Rune",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Greater Rebirth Rune",
+  "input": "Rebirth Rune",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Inspiration Rune",
+  "input": "Lesser Inspiration Rune",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Greater Inspiration Rune",
+  "input": "Inspiration Rune",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Stone Rune",
+  "input": "Lesser Stone Rune",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Greater Stone Rune",
+  "input": "Stone Rune",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Vision Rune",
+  "input": "Lesser Vision Rune",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Greater Vision Rune",
+  "input": "Vision Rune",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Robust Rune",
+  "input": "Lesser Robust Rune",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Greater Robust Rune",
+  "input": "Robust Rune",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Adept Rune",
+  "input": "Lesser Adept Rune",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Greater Adept Rune",
+  "input": "Adept Rune",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Resolve Rune",
+  "input": "Lesser Resolve Rune",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Greater Resolve Rune",
+  "input": "Resolve Rune",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Tempered Rune",
+  "input": "Lesser Tempered Rune",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Greater Tempered Rune",
+  "input": "Tempered Rune",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Ward Rune",
+  "input": "Lesser Ward Rune",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Greater Ward Rune",
+  "input": "Ward Rune",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Charging Rune",
+  "input": "Lesser Charging Rune",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Greater Charging Rune",
+  "input": "Charging Rune",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Essence of the Body",
+  "input": "Lesser Essence of the Body",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Essence of the Mind",
+  "input": "Lesser Essence of the Mind",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Essence of Enhancement",
+  "input": "Lesser Essence of Enhancement",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Essence of Abrasion",
+  "input": "Lesser Essence of Abrasion",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Essence of Flames",
+  "input": "Lesser Essence of Flames",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Essence of Ice",
+  "input": "Lesser Essence of Ice",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Essence of Electricity",
+  "input": "Lesser Essence of Electricity",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Essence of Ruin",
+  "input": "Lesser Essence of Ruin",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Essence of Battle",
+  "input": "Lesser Essence of Battle",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Essence of Sorcery",
+  "input": "Lesser Essence of Sorcery",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Essence of Haste",
+  "input": "Lesser Essence of Haste",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Essence of the Infinite",
+  "input": "Lesser Essence of the Infinite",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Greater Essence of the Body",
+  "input": "Essence of the Body",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Greater Essence of the Mind",
+  "input": "Essence of the Mind",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Greater Essence of Enhancement",
+  "input": "Essence of Enhancement",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Greater Essence of Abrasion",
+  "input": "Essence of Abrasion",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Greater Essence of Flames",
+  "input": "Essence of Flames",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Greater Essence of Ice",
+  "input": "Essence of Ice",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Greater Essence of Electricity",
+  "input": "Essence of Electricity",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Greater Essence of Ruin",
+  "input": "Essence of Ruin",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Greater Essence of Battle",
+  "input": "Essence of Battle",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Greater Essence of Sorcery",
+  "input": "Essence of Sorcery",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Greater Essence of Haste",
+  "input": "Essence of Haste",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Greater Essence of the Infinite",
+  "input": "Essence of the Infinite",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Essence of Seeking",
+  "input": "Lesser Essence of Seeking",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Greater Essence of Seeking",
+  "input": "Essence of Seeking",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Essence of Insulation",
+  "input": "Lesser Essence of Insulation",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Greater Essence of Insulation",
+  "input": "Essence of Insulation",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Essence of Thawing",
+  "input": "Lesser Essence of Thawing",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Greater Essence of Thawing",
+  "input": "Essence of Thawing",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Essence of Grounding",
+  "input": "Lesser Essence of Grounding",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Greater Essence of Grounding",
+  "input": "Essence of Grounding",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Essence of Alacrity",
+  "input": "Lesser Essence of Alacrity",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Greater Essence of Alacrity",
+  "input": "Essence of Alacrity",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Essence of Opulence",
+  "input": "Lesser Essence of Opulence",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Greater Essence of Opulence",
+  "input": "Essence of Opulence",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Essence of Command",
+  "input": "Lesser Essence of Command",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Greater Essence of Command",
+  "input": "Essence of Command",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Diluted Liquid Guilt",
+  "input": "Diluted Liquid Ire",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Diluted Liquid Greed",
+  "input": "Diluted Liquid Guilt",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Liquid Paranoia",
+  "input": "Diluted Liquid Greed",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Liquid Envy",
+  "input": "Liquid Paranoia",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Liquid Disgust",
+  "input": "Liquid Envy",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Liquid Despair",
+  "input": "Liquid Disgust",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Concentrated Liquid Fear",
+  "input": "Liquid Despair",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Concentrated Liquid Suffering",
+  "input": "Concentrated Liquid Fear",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Concentrated Liquid Isolation",
+  "input": "Concentrated Liquid Suffering",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Waystone (Tier 2)",
+  "input": "Waystone (Tier 1)",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Waystone (Tier 3)",
+  "input": "Waystone (Tier 2)",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Waystone (Tier 4)",
+  "input": "Waystone (Tier 3)",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Waystone (Tier 5)",
+  "input": "Waystone (Tier 4)",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Waystone (Tier 6)",
+  "input": "Waystone (Tier 5)",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Waystone (Tier 7)",
+  "input": "Waystone (Tier 6)",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Waystone (Tier 8)",
+  "input": "Waystone (Tier 7)",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Waystone (Tier 9)",
+  "input": "Waystone (Tier 8)",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Waystone (Tier 10)",
+  "input": "Waystone (Tier 9)",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Waystone (Tier 11)",
+  "input": "Waystone (Tier 10)",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Waystone (Tier 12)",
+  "input": "Waystone (Tier 11)",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Waystone (Tier 13)",
+  "input": "Waystone (Tier 12)",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Waystone (Tier 14)",
+  "input": "Waystone (Tier 13)",
+  "count": 3,
+  "note": ""
+ },
+ {
+  "output": "Waystone (Tier 15)",
+  "input": "Waystone (Tier 14)",
+  "count": 3,
+  "note": ""
+ }
+]

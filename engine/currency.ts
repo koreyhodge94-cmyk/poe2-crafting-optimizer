@@ -47,7 +47,7 @@ const unrevealedKey = (u: UnrevealedInfo) => `?${u.minLevel ?? ""}/${u.lord ?? "
 
 export const itemKey = (i: Item) =>
   `${i.baseId}|${i.itemLevel}|${i.rarity}|${i.corrupted ? 1 : 0}|` +
-  `${(i.enchants ?? []).map((e) => e.id).sort().join(";")}|${i.vaalBonus ?? ""}|${i.twiceCorrupted ? 2 : ""}|` +
+  `${(i.enchants ?? []).map((e) => e.id).sort().join(";")}|${i.vaalBonus ?? ""}|${i.twiceCorrupted ? 2 : ""}|${i.catalyst ? `${i.catalyst.name}@${i.catalyst.quality}` : ""}|` +
   i.mods
     .map((m) => `${m.id}${m.fractured ? "!" : ""}${m.desecrated ? "~" : ""}${m.unrevealed ? unrevealedKey(m.unrevealed) : ""}${m.mark ? `#${m.mark.kind}/${m.mark.minLevel ?? ""}/${m.mark.vial ?? ""}` : ""}`)
     .join(",");

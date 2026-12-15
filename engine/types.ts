@@ -89,6 +89,8 @@ export interface Item {
   enchants?: { id: string }[];
   /** Set by an Architect's Orb ("Twice-Corrupted"): it can't be used again. */
   twiceCorrupted?: boolean;
+  /** Catalyst quality on jewellery / jewels: one type at a time ("Replaces other quality types"). */
+  catalyst?: { name: string; quality: number };
   /** Extra sockets or quality from a Vaal Orb's special outcome. */
   vaalBonus?: "socket" | "quality";
 }
