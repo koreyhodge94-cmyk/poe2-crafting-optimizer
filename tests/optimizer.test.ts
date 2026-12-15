@@ -4,6 +4,7 @@ import { findBase, loadGameData } from "../engine/data";
 import { alchemySample, annul, augment, chaos, exalt, pick, regal, transmute, type Tier } from "../engine/currency";
 import { annulDesecrated, fracture, greaterExalt, whittlingChaos } from "../engine/omens";
 import { desecrate, revealPool, type BoneKind } from "../engine/desecration";
+import { applyMark, reforge, reforgeSample } from "../engine/reforge";
 import { applyEssence, type EssenceTable } from "../engine/essence";
 import { eligibleMods } from "../engine/pool";
 import { DEAD, optimize, pricesFromCurrency, shoppingList, START, weightSensitivity, type Goal, type Plan } from "../engine/optimizer";
@@ -31,10 +32,12 @@ function abs(goal: Goal, it: Item): string {
   let mask = 0, frac = 0, blk = 0, blkLow = 0;
   const f = [0, 0, 0, 0], ff = [0, 0];
   let d = "-";
+  const mk: string[] = [];
   const LOW = Math.min(...goal.targets.flatMap((t) => t.mods.map((id) => data.mods[id]!.level)));
   const tg = goal.targets.map((t) => new Set(t.mods.flatMap((id) => data.mods[id]!.groups)));
   for (const m of it.mods) {
     const def = data.mods[m.id]!;
+    if (m.mark) { mk.push(m.mark.kind === "bloodmark" ? `b:${m.mark.vial}` : `${def.affix[0]}${m.mark.minLevel ?? 0}`); continue; }
     if (m.unrevealed) { d = `U${def.affix[0]}${m.unrevealed.minLevel ? "a" : ""}${m.unrevealed.lord ?? ""}`; continue; }
     const t = goal.targets.findIndex((g) => g.mods.includes(m.id));
     if (t >= 0) { mask |= 1 << t; if (m.fractured) frac |= 1 << t; if (m.desecrated) d = `T${t}`; continue; }
@@ -47,7 +50,7 @@ function abs(goal: Goal, it: Item): string {
     const side = def.affix === "prefix" ? 0 : 1;
     if (m.fractured) ff[side]!++; else f[side * 2 + (def.level < LOW ? 0 : 1)]!++;
   }
-  return `${it.rarity === "magic" ? "M" : "R"}|${mask}|${frac}|${blk}.${blkLow}|${f.join(",")}|${ff.join(",")}|${d}`;
+  return `${it.rarity === "magic" ? "M" : "R"}|${mask}|${frac}|${blk}.${blkLow}|${f.join(",")}|${ff.join(",")}|${d}${mk.length ? `|${mk.sort().join(",")}` : ""}`;
 }
 
 const LORDS: Record<string, AbyssLord> = { Liege: "amanamu", Blackblooded: "kurgal", Sovereign: "ulaman" };
@@ -62,6 +65,20 @@ function realEngineCost(goal: Goal, plan: Plan, runs: number, seed: number, _pri
     const orb = parts[0]!;
     const t = tierOf(orb), a = sideOf(name);
     if (orb === "Orb of Alchemy") return alchemySample(data, it, r).item;
+    if (orb === "Reforge at the Reforging Bench") return reforgeSample(data, it, r).item;
+    const markOn = /^(.*) on (?:the (low|high) mod blocking (.*)|a (low|high) (prefix|suffix) \(non-target\))$/.exec(name);
+    if (markOn) {
+      const LOW = Math.min(...goal.targets.flatMap((x) => x.mods.map((id) => data.mods[id]!.level)));
+      const lowWanted = (markOn[2] ?? markOn[4]) === "low";
+      const cands = it.mods.filter((m) => {
+        const def = data.mods[m.id]!;
+        if (m.fractured || m.mark || m.desecrated || m.unrevealed || goal.targets.some((x) => x.mods.includes(m.id)) || (def.level < LOW) !== lowWanted) return false;
+        if (markOn[3]) { const ti = goal.targets.findIndex((x) => x.label === markOn[3]); return def.groups.some((g) => tg[ti]!.has(g)); }
+        return def.affix === markOn[5] && !tg.some((g) => def.groups.some((x) => g.has(x)));
+      });
+      if (!cands.length) throw new Error(`no mod for ${name}`);
+      return applyMark(data, it, markOn[1]!, cands[0]!.id).item;
+    }
     if (orb.startsWith("Reveal")) {
       // Sample the actual options and take the plan's preferred wanted mod, else a non-blocking option.
       const { pool, lordPool } = revealPool(data, it);
@@ -181,8 +198,8 @@ describe("optimizer", () => {
   });
 
   /** Compare one optimizer action on the abstract state of `item` with the engine's exact result on `item`. */
-  const oneStep = (goal: Goal, item: Item, action: string, engine: (it: Item) => { item: Item; p: number }[]) => {
-    const plan = optimize(data, goal, live, { basePrice: 0.05, includeAllActions: true });
+  const oneStep = (goal: Goal, item: Item, action: string, engine: (it: Item) => { item: Item; p: number }[], given?: Plan) => {
+    const plan = given ?? optimize(data, goal, live, { basePrice: 0.05, includeAllActions: true });
     const k = abs(goal, item);
     const st = plan.allActions![k]?.find((x) => x.action === action);
     expect(st, `${action} offered on ${k}`).toBeDefined();
@@ -216,6 +233,21 @@ describe("optimizer", () => {
     oneStep(goal, full, "Preserved Collarbone + the Sovereign + Dextral Necromancy", (it) => desecrate(data, it, { kind: "collarbone", tier: "preserved" }, { lord: "ulaman", affix: "suffix" }).outcomes);
     const withDes: Item = { ...full, mods: [...full.mods, { id: "AbyssModRingAmuletUlamanSuffixSkillSpeed", desecrated: true }] };
     oneStep(goal, withDes, "Orb of Annulment + Light", (it) => annulDesecrated(data, it).outcomes);
+  });
+
+  it("marking and reforging (Forgemark and Bloodmark) match the engine exactly", () => {
+    const goal = goalOf(46, 46);
+    const plain: Item = { baseId: ring, itemLevel: 82, rarity: "rare", mods: [{ id: "IncreasedLife8" }, { id: lowSuffix }] };
+    const plan = optimize(data, goal, live, { basePrice: 0.05, includeAllActions: true });
+    for (const mat of ["Vermilion Gold", "Auric Gold", "Bloodvial of Rithva"]) {
+      const marked = applyMark(data, plain, mat, lowSuffix).item;
+      // the marking step itself
+      const label = `${mat} on a low suffix (non-target)`;
+      const st = plan.allActions![abs(goal, plain)]!.find((x) => x.action === label);
+      expect(st, label).toBeDefined();
+      expect(st!.next).toEqual([{ key: abs(goal, marked), p: 1 }]);
+      oneStep(goal, marked, "Reforge at the Reforging Bench", (it) => reforge(data, it).outcomes, plan);
+    }
   });
 
   // Regression against the real engine (review: tier-restricted targets were 3x off on single steps).

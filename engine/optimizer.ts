@@ -5,12 +5,13 @@
 // mod of their own group, how many other ("filler") mods sit on each side split by level class, and the item's
 // desecration state. Transition odds come from the real engine pools for a representative concrete item.
 
-import type { AbyssLord, Affix, BoneTier, GameData, Item, ItemMod, ModDef } from "./types";
+import type { AbyssLord, Affix, Bloodvial, BoneTier, GameData, Item, ItemMod, ModDef } from "./types";
 import { CraftError, MIN_LEVEL, type Tier } from "./currency";
 import { affixLimits, eligibleMods, type WeightOptions } from "./pool";
 import { essenceKind, type EssenceTable } from "./essence";
 import { desecrate, reveal, type Bone, type BoneKind } from "./desecration";
-import { UNREVEALED_PREFIX, UNREVEALED_SUFFIX } from "./data";
+import { BLOODMARK_SUFFIX, FORGEMARK_PREFIX, FORGEMARK_SUFFIX, UNREVEALED_PREFIX, UNREVEALED_SUFFIX } from "./data";
+import { applyMark, bloodPool, MATERIALS } from "./reforge";
 
 const START = "START";
 const DEAD = "DEAD";
@@ -28,6 +29,7 @@ export interface OptimizerOptions extends WeightOptions {
   excluded?: string[];                  // currency names the user doesn't want to use
   maxIterations?: number;
   includeAllActions?: boolean;          // also return every action's outcome distribution per state (tests, UI alternatives)
+  markSide?: "kept" | "either";         // where a reforged Forgemark lands (unverified; default "kept", as in engine/reforge.ts)
 }
 
 /** Desecration state of the item. */
@@ -45,11 +47,15 @@ export type Des =
 export interface S {
   magic?: boolean; mask: number; frac: number; blk: number; blkLow: number;
   f: [number, number, number, number]; ff: [number, number]; d: Des;
+  /** Forgemarks / Bloodmark waiting for the Reforging Bench, sorted codes: "p0", "s35", "p50" (side + minimum level),
+   *  "b:<vial>" (Bloodmark, always a suffix). */
+  mk?: string[];
 }
 const desKey = (d: Des) =>
   d.k === "none" ? "-" : d.k === "unrevealed" ? `U${d.side[0]}${d.ancient ? "a" : ""}${d.lord ?? ""}` : d.k === "target" ? `T${d.t}` : `F${d.side[0]}${d.low ? "L" : "H"}`;
 const key = (s: S) =>
-  s.mask < 0 ? DEAD : `${s.magic ? "M" : "R"}|${s.mask}|${s.frac}|${s.blk}.${s.blkLow}|${s.f.join(",")}|${s.ff.join(",")}|${desKey(s.d)}`;
+  s.mask < 0 ? DEAD : `${s.magic ? "M" : "R"}|${s.mask}|${s.frac}|${s.blk}.${s.blkLow}|${s.f.join(",")}|${s.ff.join(",")}|${desKey(s.d)}${s.mk?.length ? `|${s.mk.join(",")}` : ""}`;
+const markSide = (code: string): Affix => (code[0] === "p" ? "prefix" : "suffix");
 const DEAD_STATE: S = { mask: -1, frac: 0, blk: 0, blkLow: 0, f: [0, 0, 0, 0], ff: [0, 0], d: { k: "none" } };
 const fi = (a: Affix, low: boolean) => (a === "prefix" ? 0 : 2) + (low ? 0 : 1);
 const si = (a: Affix) => (a === "prefix" ? 0 : 1);
@@ -139,12 +145,17 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
     if (d.k === "filler") mods.push({ id: FILLER[d.side], desecrated: true });
     if (d.k === "unrevealed")
       mods.push({ id: d.side === "prefix" ? UNREVEALED_PREFIX : UNREVEALED_SUFFIX, desecrated: true, unrevealed: { ...(d.ancient ? { minLevel: 40 } : {}), ...(d.lord ? { lord: d.lord } : {}) } });
+    for (const code of s.mk ?? []) {
+      if (code[0] === "b") mods.push({ id: BLOODMARK_SUFFIX, mark: { kind: "bloodmark", vial: code.slice(2) as Bloodvial } });
+      else { const lvl = Number(code.slice(1)); mods.push({ id: code[0] === "p" ? FORGEMARK_PREFIX : FORGEMARK_SUFFIX, mark: { kind: "forgemark", ...(lvl ? { minLevel: lvl } : {}) } }); }
+    }
     return { ...base, rarity, mods };
   };
   const count = (s: S, a: Affix) => {
     let c = a === "prefix" ? s.f[0] + s.f[1] + s.ff[0] : s.f[2] + s.f[3] + s.ff[1];
     for (let i = 0; i < T; i++) if (side[i] === a && (s.mask | s.blk) & (1 << i)) c++;
     if ((s.d.k === "unrevealed" || s.d.k === "filler") && s.d.side === a) c++;
+    for (const code of s.mk ?? []) if (markSide(code) === a) c++;
     return c;
   };
   const room = (s: S, a: Affix) => (s.magic ? magicLim : lim)[a] - count(s, a);
@@ -166,15 +177,16 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
   const poolCache = new Map<string, PoolSplit>();
   let inexact = false; // set by addMod while one action's distribution is built
   let unknownW = false;
-  /** Distribution of one added random mod. */
-  function addMod(s: S, q: { affix?: Affix; minLevel?: number }): P[] {
+  /** Distribution of one added random mod. vial: draw from that Bloodvial's Bloodforged pool instead.
+   *  fractured: the new mod is fractured (Reforging Bench); a fractured blocker makes the item DEAD. */
+  function addMod(s: S, q: { affix?: Affix; minLevel?: number; vial?: Bloodvial; fractured?: boolean }): P[] {
     const rar = s.magic ? "magic" : "rare";
     // The pool depends only on present targets and blockers, which sides have room, and the query (fillers and
     // placeholders have no groups or tags).
-    const ck = `${rar}|${s.mask}|${s.blk}.${s.blkLow}|${room(s, "prefix") > 0}|${room(s, "suffix") > 0}|${q.affix ?? ""}|${q.minLevel ?? ""}`;
+    const ck = `${rar}|${s.mask}|${s.blk}.${s.blkLow}|${room(s, "prefix") > 0}|${room(s, "suffix") > 0}|${q.affix ?? ""}|${q.minLevel ?? ""}|${q.vial ?? ""}`;
     let pc = poolCache.get(ck);
     if (!pc) {
-      const pool = eligibleMods(data, concrete(s), { affix: q.affix, minLevel: q.minLevel, rarity: rar }, opts);
+      const pool = q.vial ? bloodPool(data, concrete(s), q.vial, opts) : eligibleMods(data, concrete(s), { affix: q.affix, minLevel: q.minLevel, rarity: rar }, opts);
       pc = { target: new Array(T).fill(0), blocker: goal.targets.map(() => [0, 0]), filler: [0, 0, 0, 0], inexact: false, unknown: false };
       for (const e of pool) {
         if (e.status !== "measured") pc.inexact = true;
@@ -193,6 +205,16 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
     const total = pc.target.reduce((a, b) => a + b, 0) + pc.blocker.reduce((a, b) => a + b[0] + b[1], 0) + pc.filler.reduce((a, b) => a + b, 0);
     if (total === 0) return [];
     const out: P[] = [];
+    if (q.fractured) {
+      pc.target.forEach((w, i) => { if (w > 0) out.push({ s: { ...s, mask: s.mask | (1 << i), frac: s.frac | (1 << i) }, p: w / total }); });
+      const dead = pc.blocker.reduce((a, b) => a + b[0] + b[1], 0);
+      if (dead > 0) out.push({ s: DEAD_STATE, p: dead / total });
+      for (const a of ["prefix", "suffix"] as Affix[]) {
+        const w = pc.filler[fi(a, true)]! + pc.filler[fi(a, false)]!;
+        if (w > 0) { const ff = [...s.ff] as S["ff"]; ff[si(a)]++; out.push({ s: { ...s, ff }, p: w / total }); }
+      }
+      return out;
+    }
     pc.target.forEach((w, i) => { if (w > 0) out.push({ s: { ...s, mask: s.mask | (1 << i) }, p: w / total }); });
     pc.blocker.forEach(([wl, wh], i) => {
       if (wl > 0) out.push({ s: { ...s, blk: s.blk | (1 << i), blkLow: s.blkLow | (1 << i) }, p: wl / total });
@@ -272,6 +294,16 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
         bones.push({ bone: { kind, tier }, name: `${BONE_TIER[tier]} ${BONE_NAME[kind]}`, lord });
       }
 
+  // Reforging materials that work on this base (asks the engine). Upgrading Forgemarks (item level 35 or lower,
+  // campaign only) are not compared.
+  const materials: { name: string; minLevel: number; vial?: Bloodvial }[] = [];
+  for (const [name, mat] of Object.entries(MATERIALS)) {
+    if (mat.mark.kind === "upgrading") continue;
+    const probe: Item = { ...base, mods: [{ id: FILLER.prefix }, { id: FILLER.suffix }] };
+    try { applyMark(data, probe, name, mat.mark.kind === "bloodmark" ? FILLER.suffix : FILLER.prefix); } catch (e) { if (e instanceof CraftError) continue; throw e; }
+    materials.push({ name, minLevel: mat.mark.minLevel ?? 0, ...(mat.mark.vial ? { vial: mat.mark.vial } : {}) });
+  }
+
   const WEIGHTS = "uses spawn weights that are not directly measured for 1.0";
   function maker(out: Action[], extraCost = 0) {
     return (name: string, uses: string[], build: () => Dist | Dist[], flags: string[] = []) => {
@@ -348,6 +380,39 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
       return out;
     }
 
+    // Reforging: mark mods (the player's choice), then reforge. Once a mark is on the item the model offers only more
+    // marks or the reforge (a restriction: whether other currency interacts with marks is unverified).
+    if (s.frac === 0 && s.ff[0] + s.ff[1] === 0) {
+      const choices = new Map<string, { r: Removal; what: string }>();
+      for (const r of removals(s)) {
+        if (r.low === "target" || r.low === "unrevealed" || (s.d.k === "filler" && desKey(r.s.d) === "-")) continue; // desecrated: unverified, skipped
+        const blockerOf = goal.targets.findIndex((_, i) => blocked(s, i) && !blocked(r.s, i));
+        const what = blockerOf >= 0 ? `the ${r.low ? "low" : "high"} mod blocking ${goal.targets[blockerOf]!.label}` : `a ${r.low ? "low" : "high"} ${r.affix} (non-target)`;
+        if (!choices.has(key(r.s))) choices.set(key(r.s), { r, what });
+      }
+      for (const { r, what } of choices.values())
+        for (const m of materials) {
+          if (m.vial && (r.affix !== "suffix" || (s.mk ?? []).some((c) => c[0] === "b"))) continue;
+          const code = m.vial ? `b:${m.vial}` : `${r.affix[0]}${m.minLevel}`;
+          const next: S = { ...r.s, mk: [...(s.mk ?? []), code].sort() };
+          push(`${m.name} on ${what}`, [m.name], () => dist([{ s: next, p: 1 }]), m.vial ? ["Bloodforged weights are unknown"] : []);
+        }
+    }
+    if (s.mk?.length) {
+      const resolve = (x: S): P[] => {
+        if (x.mask < 0 || !x.mk?.length) return [{ s: x, p: 1 }];
+        const [code, ...rest] = x.mk;
+        const without: S = { ...x, mk: rest.length ? rest : undefined };
+        const draws = code![0] === "b"
+          ? addMod(without, { vial: code!.slice(2) as Bloodvial, fractured: true })
+          : addMod(without, { affix: opts.markSide === "either" ? undefined : markSide(code!), minLevel: Number(code!.slice(1)) || undefined, fractured: true });
+        if (draws.length === 0) throw new CraftError("No modifier can appear for one of the marks");
+        return draws.flatMap((d) => resolve(d.s).map((e) => ({ s: e.s, p: d.p * e.p })));
+      };
+      push("Reforge at the Reforging Bench", [], () => dist(resolve(s)),
+        [opts.markSide === "either" ? "scenario: a Forgemark may land on either side" : "a Forgemark is assumed to keep the replaced mod's side (unverified)"]);
+      return out;
+    }
     const nonFrac = (a?: Affix) => removals(s, a).length;
     for (const [tier, ex, ch] of tiers) {
       const minLevel = MIN_LEVEL.exalted![tier];
@@ -600,7 +665,7 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
   if (!converged) reasons.add("value iteration did not converge");
   if (unknownWeights) notes.push("Some steps use mods with no measured weight; see weightSensitivity for how much that can move the cost.");
   for (const u of used) if (prices[u]?.lowVolume) notes.push(`${u}: thin market, price may be off.`);
-  notes.push("Not yet in the comparison: Crystallisation omens, reforging, corruption, catalysts, Altered Collarbone.");
+  notes.push("Not yet in the comparison: Crystallisation omens, Upgrading Forgemarks, corruption, catalysts, Altered Collarbone.");
   notes.push("Odds treat non-target mods as interchangeable and ignore their mod groups (approximation; see docs/mechanics/optimizer.md).");
   const allActions = opts.includeAllActions ? Object.fromEntries([...acts].map(([k, as]) => [k, as.map(toStep)])) : undefined;
   return {

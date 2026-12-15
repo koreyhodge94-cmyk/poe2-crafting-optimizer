@@ -21,22 +21,25 @@ Shortcuts, all listed in `plan.notes`:
 | Start | Orb of Alchemy (4 random adds), Orb of Transmutation (normal/Greater/Perfect) | engine rules (reviewed) |
 | Magic | Augmentation (all tiers), Regal (all tiers), upgrade-kind essences for a target, restart | engine rules; essence kind read from game text |
 | Rare | Exalted (all tiers) ± Sinistral/Dextral Exaltation ± Greater Exaltation; Chaos (all tiers) ± Sinistral/Dextral Erasure ± Whittling; Annulment ± Sinistral/Dextral Annulment; Annulment + Light; replace-kind essences; Fracturing Orb (4+ fracturable mods, none fractured, desecrated mods don't count); bones (every bone and tier the engine accepts on the base) ± lord omen ± Sinistral/Dextral Necromancy; restart | engine rules (reviewed); Greater Exaltation combined with a side omen putting both adds on that side is **unverified** |
+| Reforging | On a rare item with no fractured mod: put a Forgemark (normal, Greater 35, Perfect 50) or a Bloodmark (suffix, one per item) on a non-target mod of the player's choice (one action per distinct kind of mod: low/high filler per side, or a blocker of a target), then "Reforge at the Reforging Bench" (free) | `engine/reforge.ts` (reviewed); materials offered only where `applyMark` accepts them; Upgrading Forgemarks (item level 35 or lower) are not compared |
 | Unrevealed | Reveal at the Well of Souls ± Abyssal Echoes, one action per preference order when two missing targets share the side | `reveal()` (exact option odds, reviewed); a lord omen makes all three options that lord's (community evidence) |
 
 **Desecration details.** Bones and lord omens are offered only where the engine's `desecrate` accepts them (bone class, Gnawed item level 64 cap, Ancient item level 40, lord omens on weapons and jewellery at item level 65+). Both sides open: 50/50 (assumed, flagged). Full item: the bone removes a uniformly random removable mod on the allowed side and the new mod takes that side (flagged). While a mod is unrevealed, revealing is the only step offered (it is free). This is a restriction of the model: adding mods first can shrink the competing options, so revealing first is not provably optimal. On a miss the player is assumed to pick an option that blocks no target, and it counts as a high-level desecrated mod (flagged). Desecrated-mod weights are unknown, so every reveal is flagged and `plan.unknownWeights` is set.
+
+**Reforging details.** Marks are resolved one after another at the bench, exactly as `reforge()` does: each draws from the normal pool on the replaced mod's side (`markSide: "kept"`, unverified; `"either"` is the alternative scenario) with its minimum level, or from the vial's Bloodforged pool (weights unknown, flagged). The new mod is fractured: a fractured target is kept forever, a fractured filler takes a slot forever, a fractured blocker makes the item dead. Once a mark is on the item, the model offers only more marks or the reforge (whether other currency can remove marks is unverified). Desecrated mods are not offered for marking (unverified in the game). Exactness is tested against `applyMark` and `reforge()` for Vermilion Gold, Auric Gold and Bloodvial of Rithva.
 
 **Whittling details.** Whittling removes the lowest-level removable mod (the unrevealed placeholder excluded, as in the engine). If there are low fillers or low blockers, the removed mod is one of them; otherwise it can be any removable mod. When more than one of those leads to a different state, the abstract state can't tell which one is lowest, so each possibility is kept as an alternative and the solver **assumes the worst one** (the alternative with the highest expected cost; flagged). With one possibility the step is exact (tested against `whittlingChaos`). With an Erasure omen the lowest is taken within that side (community report, flagged). The first version used a uniform pick, which the review showed was optimistic by up to 19% of a state's value.
 Greater/Perfect floors use `MIN_LEVEL` and the per-type rule in `applyLevelFloor`. Currency with a floor above the item level is not offered.
 Essences with more than one possible mod for the class, and Essence of the Breach, are skipped for now.
 
 ## Not yet compared
-Reforging, corruption, catalysts, Crystallisation omens, the Altered Collarbone, Omen of Putrefaction. Each except the last is modelled in the engine; adding them here is the next step.
+Corruption, catalysts, Crystallisation omens, Upgrading Forgemarks, the Altered Collarbone, Omen of Putrefaction. Each except the last is modelled in the engine; adding them here is the next step.
 
 ## Solver
 Bellman equations on the reachable state graph: V(goal)=0, V(s)=min(R, min over actions of cost + Σ p·V(next)), where R, the value of restarting, equals the best start action's value (its price includes `basePrice`).
 - For a fixed R the states are solved by Gauss-Seidel sweeps over flat arrays. Each action's self-loop is solved in closed form ((cost + Σ other p·V) / (1 − p_self), exact for "repeat until something changes"), and actions with an identical outcome distribution but a higher price are dropped (exact).
 - R itself is the root of g(R) = (best start value given R) − R, found by the secant method (g is concave and decreasing). Converged means |g| ≤ 1e-9·R; otherwise `plan.converged` is false and a note says so. If no explored state is a goal (every explored state is reachable from START, so this check is exact), `expectedCost` is Infinity.
-- Runtime on a Gold Ring: 2 targets 1–10 s, 3 high-tier targets about 25 s (29,000 states).
+- Runtime on a Gold Ring with reforging included: 2 targets 2–20 s (up to 44,000 states). Goals with 3+ high-tier targets can take minutes; making that faster is open work.
 `plan.uncertain` / `plan.reasons` come only from steps the plan can reach: steps whose pool uses weights that aren't `measured`, and unverified rules (Greater Exaltation with a side omen, a second add without room, replace-essence removal, Alchemy as 4 adds, desecration side/removal, reveal rules, Whittling assumptions).
 `weightSensitivity` re-solves with the weight used for unmeasured mods scaled by 0.2×, 1× and 5× (default 500). It is a sensitivity check that shows how much the answer leans on unknown weights, not an estimate of them.
 `shoppingList` follows the plan by Monte Carlo and returns the average count of each currency per finished item, with `Base` counting fresh bases bought. Unfinished runs are reported, not averaged.
@@ -51,12 +54,14 @@ Thin market: fewer than 10 units traded per day on poe.ninja (heuristic).
 
 | Goal | Plan says | Real engine | Ratio |
 |---|---|---|---|
-| any life + any fire res | 0.800 div | 0.714 div | 0.89 |
-| life ≥ level 46 + fire ≥ 46 | 2.586 div | 2.609 div | 1.01 |
+| any life + any fire res | 0.707 div | 0.610 div | 0.86 |
+| life ≥ level 46 + fire ≥ 46 | 2.385 div | 2.006 div | 0.84 |
 | any life + fire ≥ 24, essences on | 0.220 div | 0.204 div | 0.93 |
 | any life + Ulaman lightning/chaos res (lord mod, needs desecration) | 0.726 div | 0.639 div | 0.88 |
-| life ≥ level 54 + any fire res | 2.803 div | 2.352 div | 0.84 |
+| life ≥ level 54 + any fire res | 2.692 div | 2.420 div | 0.90 |
 | life ≥ 54 + Ulaman res, with Whittling, Echoes and Light priced at 0.001 div so the plan uses them | 1.671 div | 1.633 div | 0.98 |
+
+(Results with reforging in the comparison; it lowered the first two goals by 12% and 8%. The plans use Vermilion Gold Forgemarks, including on low tiers that block a target.)
 
 In every case the model errs on the expensive side; the main known cause is that fillers never block each other in the model. The real-engine follower samples reveal options with the engine's `revealPool` and picks the plan's preferred target, else an option that blocks nothing.
 
