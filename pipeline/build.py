@@ -1,0 +1,188 @@
+"""Build the crafting database from pinned sources (run pipeline/sources.py first).
+
+Outputs (data/build/):
+  mods.json     every rollable affix in the current patch, with stats, level, groups, spawn rules
+  bases.json    equipment base items with their tags
+  weights.json  community spawn weights per (mod, base group) with a status for each
+  report.json   counts used for the coverage summary
+
+Weight status values (see docs/weights.md):
+  measured           community weight exists and the mod is unchanged since the weights were measured (0.4)
+  measured_changed   community weight exists but the mod's values, level or spawn tags changed since 0.4
+  unknown            no measured weight (placeholder "1", or no community entry at all)
+  conflict           sources disagree on whether the mod can roll on this base
+"""
+import collections, json, os
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+RAW = os.path.join(ROOT, "data", "raw")
+OUT = os.path.join(ROOT, "data", "build")
+
+AFFIX_DOMAINS = {"item", "desecrated", "flask", "misc", "tablet", "conquerors"}
+AFFIXES = {"prefix", "suffix"}
+
+
+def load_js_json(path):
+    t = open(path, encoding="utf-8").read()
+    return json.loads(t[t.index("=") + 1:].rstrip().rstrip(";"))
+
+
+def affix_mods(mods):
+    return {k: v for k, v in mods.items() if v["domain"] in AFFIX_DOMAINS and v["generation_type"] in AFFIXES}
+
+
+def spawn_weight(mod, tags):
+    """Game rule: the first entry in the mod's spawn list whose tag the item has decides."""
+    tagset = set(tags)
+    for s in mod["spawn_weights"]:
+        if s["tag"] in tagset:
+            return s["weight"]
+    return 0
+
+
+def positive_tags(mod):
+    return sorted(s["tag"] for s in mod["spawn_weights"] if s["weight"] > 0)
+
+
+def stat_sig(mod):
+    return [(s["id"], s["min"], s["max"]) for s in mod["stats"]]
+
+
+def classify_changes(cur, base):
+    out = {}
+    for k, v in cur.items():
+        b = base.get(k)
+        if b is None:
+            out[k] = {"since_0_4": "new"}
+            continue
+        changes = []
+        if stat_sig(v) != stat_sig(b):
+            changes.append("values")
+        if positive_tags(v) != positive_tags(b):
+            changes.append("spawn_tags")
+        if v["required_level"] != b["required_level"]:
+            changes.append("level")
+        if v["generation_type"] != b["generation_type"]:
+            changes.append("affix_type")
+        out[k] = {"since_0_4": "changed", "changes": changes} if changes else {"since_0_4": "unchanged"}
+    return out
+
+
+def build_bases(base_items):
+    keep = {}
+    for k, v in base_items.items():
+        if v.get("domain") not in ("item", "flask", "misc", "undefined") or not v.get("tags"):
+            continue
+        keep[k] = {"name": v["name"], "item_class": v["item_class"], "tags": v["tags"],
+                   "drop_level": v.get("drop_level"), "release_state": v.get("release_state"),
+                   "implicits": v.get("implicits", [])}
+    return keep
+
+
+def match_coe(coe, mods, base_items):
+    """Attach Craft of Exile weights to game mods.
+
+    CoE stores weights per (CoE modifier, CoE base, tier ilvl). We find the game mod by:
+    shared mod group + same affix type + rolls on that base's game tags + required level == tier ilvl,
+    using value ranges to break ties.
+    """
+    by_name = collections.defaultdict(list)
+    for v in base_items.values():
+        by_name[v["name"]].append(tuple(v["tags"]))
+    items_of_base = collections.defaultdict(list)
+    for bi in coe["bitems"]["seq"]:
+        items_of_base[bi["id_base"]].append(bi["name_bitem"])
+    coe_bases = {b["id_base"]: b for b in coe["bases"]["seq"]}
+    base_tags = {}
+    for bid in coe_bases:
+        tagsets = [t for n in items_of_base[bid] for t in by_name.get(n, [])]
+        if tagsets:
+            base_tags[bid] = collections.Counter(tagsets).most_common(1)[0][0]
+
+    by_group = collections.defaultdict(list)
+    for k, v in mods.items():
+        for g in v["groups"]:
+            by_group[(g, v["generation_type"])].append(k)
+
+    coe_mods = {m["id_modifier"]: m for m in coe["modifiers"]["seq"]}
+    weights = collections.defaultdict(dict)  # mod_id -> coe_base_name -> weight
+    stats = collections.Counter()
+    unmatched = []
+    for mid, per_base in coe["tiers"].items():
+        cm = coe_mods.get(mid)
+        if not cm or cm["affix"] not in AFFIXES:
+            continue
+        groups = (json.loads(cm["modgroups"]) if cm.get("modgroups") else None) or []
+        for bid, tiers in per_base.items():
+            tags = base_tags.get(bid)
+            bname = coe_bases.get(bid, {}).get("name_base", bid)
+            if not tags:
+                stats["coe_base_unmapped"] += len(tiers)
+                continue
+            pool = {k for g in groups for k in by_group.get((g, cm["affix"]), []) if spawn_weight(mods[k], tags) > 0}
+            for t in tiers:
+                cands = [k for k in pool if mods[k]["required_level"] == int(t["ilvl"])]
+                if len(cands) > 1 and t.get("nvalues"):
+                    nv = [x if isinstance(x, list) else [x, x] for x in json.loads(t["nvalues"])]
+                    cands = [k for k in cands if [[s["min"], s["max"]] for s in mods[k]["stats"]][:len(nv)] == nv] or cands
+                if len(cands) == 1:
+                    weights[cands[0]][bname] = int(t["weighting"])
+                    stats["matched"] += 1
+                else:
+                    stats["ambiguous" if cands else "no_game_mod"] += 1
+                    unmatched.append({"coe_mod": cm["name_modifier"], "coe_base": bname, "ilvl": t["ilvl"],
+                                      "groups": groups, "candidates": cands[:5]})
+    return weights, stats, unmatched, {coe_bases[b]["name_base"]: list(t) for b, t in base_tags.items()}
+
+
+def main():
+    cur_all = json.load(open(os.path.join(RAW, "game/current/mods.json")))
+    base_all = json.load(open(os.path.join(RAW, "game/baseline/mods.json")))
+    base_items = json.load(open(os.path.join(RAW, "game/current/base_items.json")))
+    coe = load_js_json(os.path.join(RAW, "coe/poec_data.json"))
+
+    mods = affix_mods(cur_all)
+    changes = classify_changes(mods, affix_mods(base_all))
+    coe_w, match_stats, unmatched, coe_base_tags = match_coe(coe, mods, base_items)
+
+    mods_out = {}
+    for k, v in mods.items():
+        mods_out[k] = {"name": v["name"], "affix": v["generation_type"], "domain": v["domain"],
+                       "text": v.get("text"), "groups": v["groups"], "level": v["required_level"],
+                       "stats": v["stats"], "spawn": [[s["tag"], s["weight"]] for s in v["spawn_weights"]],
+                       "tags": v.get("implicit_tags", []), "essence_only": v.get("is_essence_only"),
+                       **changes[k]}
+
+    weights_out = {}
+    status_count = collections.Counter()
+    for k, per_base in coe_w.items():
+        entry = {}
+        for bname, w in per_base.items():
+            if w == 1:
+                st = "unknown"
+            elif w == 0:
+                st = "conflict"  # game says it rolls on this base, CoE says weight 0
+            elif changes[k]["since_0_4"] == "unchanged":
+                st = "measured"
+            else:
+                st = "measured_changed"
+            entry[bname] = {"weight": w if w > 1 else None, "status": st}
+            status_count[st] += 1
+        weights_out[k] = entry
+
+    no_entry = [k for k, v in mods.items() if k not in coe_w and v["domain"] in ("item", "desecrated")]
+    report = {"mods_total": len(mods), "by_domain": collections.Counter(v["domain"] for v in mods.values()),
+              "since_0_4": collections.Counter(c["since_0_4"] for c in changes.values()),
+              "coe_match": match_stats, "weight_entries_by_status": status_count,
+              "rollable_item_mods_with_no_coe_entry": len(no_entry)}
+
+    os.makedirs(OUT, exist_ok=True)
+    for name, obj in (("mods", mods_out), ("bases", build_bases(base_items)), ("weights", weights_out),
+                      ("report", report), ("coe_unmatched", unmatched), ("coe_base_tags", coe_base_tags)):
+        with open(os.path.join(OUT, f"{name}.json"), "w") as f:
+            json.dump(obj, f, indent=None if name in ("mods", "bases", "weights") else 1, sort_keys=True)
+    print(json.dumps(report, indent=1))
+
+
+if __name__ == "__main__":
+    main()

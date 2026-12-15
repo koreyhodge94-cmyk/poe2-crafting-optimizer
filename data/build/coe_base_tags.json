@@ -1,0 +1,546 @@
+{
+ "Abyss Precursor Tablet": [
+  "tower_augment_abyss",
+  "tower_augment",
+  "tower_augment",
+  "default"
+ ],
+ "Amulet": [
+  "amulet",
+  "default"
+ ],
+ "Belt": [
+  "belt",
+  "default"
+ ],
+ "Body Armour (DEX)": [
+  "dex_armour",
+  "runeforged",
+  "body_armour",
+  "armour",
+  "default"
+ ],
+ "Body Armour (DEX/INT)": [
+  "dex_int_armour",
+  "runeforged",
+  "body_armour",
+  "armour",
+  "default"
+ ],
+ "Body Armour (INT)": [
+  "int_armour",
+  "runeforged",
+  "body_armour",
+  "armour",
+  "default"
+ ],
+ "Body Armour (STR)": [
+  "str_armour",
+  "body_armour",
+  "armour",
+  "default"
+ ],
+ "Body Armour (STR/DEX)": [
+  "str_dex_armour",
+  "body_armour",
+  "armour",
+  "default"
+ ],
+ "Body Armour (STR/INT)": [
+  "str_int_armour",
+  "runeforged",
+  "body_armour",
+  "armour",
+  "default"
+ ],
+ "Boots (DEX)": [
+  "dex_armour",
+  "boots",
+  "armour",
+  "default"
+ ],
+ "Boots (DEX/INT)": [
+  "dex_int_armour",
+  "runeforged",
+  "boots",
+  "armour",
+  "default"
+ ],
+ "Boots (INT)": [
+  "int_armour",
+  "boots",
+  "armour",
+  "default"
+ ],
+ "Boots (STR)": [
+  "str_armour",
+  "boots",
+  "armour",
+  "default"
+ ],
+ "Boots (STR/DEX)": [
+  "str_dex_armour",
+  "boots",
+  "armour",
+  "default"
+ ],
+ "Boots (STR/INT)": [
+  "str_int_armour",
+  "boots",
+  "armour",
+  "default"
+ ],
+ "Bow": [
+  "bow",
+  "ranged",
+  "two_hand_weapon",
+  "twohand",
+  "weapon",
+  "default"
+ ],
+ "Breach Precursor Tablet": [
+  "tower_augment_breach",
+  "tower_augment",
+  "tower_augment",
+  "default"
+ ],
+ "Chaos Staff": [
+  "no_fire_spell_mods",
+  "no_cold_spell_mods",
+  "no_lightning_spell_mods",
+  "no_physical_spell_mods",
+  "chaos_implicit_skill",
+  "staff",
+  "twohand",
+  "default"
+ ],
+ "Chaos Wand": [
+  "no_fire_spell_mods",
+  "no_cold_spell_mods",
+  "no_lightning_spell_mods",
+  "no_physical_spell_mods",
+  "chaos_implicit_skill",
+  "wand",
+  "onehand",
+  "default"
+ ],
+ "Charm": [
+  "utility_flask",
+  "flask",
+  "default"
+ ],
+ "Claw": [
+  "claw",
+  "one_hand_weapon",
+  "onehand",
+  "weapon",
+  "default"
+ ],
+ "Crossbow": [
+  "crossbow",
+  "ranged",
+  "two_hand_weapon",
+  "twohand",
+  "weapon",
+  "default"
+ ],
+ "Dagger": [
+  "ezomyte_basetype",
+  "dagger",
+  "one_hand_weapon",
+  "onehand",
+  "weapon",
+  "default"
+ ],
+ "Delirium Precursor Tablet": [
+  "tower_augment_delirium",
+  "tower_augment",
+  "tower_augment",
+  "default"
+ ],
+ "Emerald": [
+  "jewel",
+  "dexjewel",
+  "default"
+ ],
+ "Expedition Precursor Tablet": [
+  "tower_augment_expedition",
+  "tower_augment",
+  "tower_augment",
+  "default"
+ ],
+ "Fire Staff": [
+  "no_cold_spell_mods",
+  "no_lightning_spell_mods",
+  "no_chaos_spell_mods",
+  "no_physical_spell_mods",
+  "fire_implicit_skill",
+  "staff",
+  "twohand",
+  "default"
+ ],
+ "Fire Wand": [
+  "no_cold_spell_mods",
+  "no_lightning_spell_mods",
+  "no_chaos_spell_mods",
+  "no_physical_spell_mods",
+  "fire_implicit_skill",
+  "wand",
+  "onehand",
+  "default"
+ ],
+ "Flail": [
+  "ezomyte_basetype",
+  "flail",
+  "one_hand_weapon",
+  "onehand",
+  "weapon",
+  "default"
+ ],
+ "Focus": [
+  "int_armour",
+  "focus",
+  "armour",
+  "default"
+ ],
+ "Gloves (DEX)": [
+  "dex_armour",
+  "gloves",
+  "armour",
+  "default"
+ ],
+ "Gloves (DEX/INT)": [
+  "dex_int_armour",
+  "runeforged",
+  "gloves",
+  "armour",
+  "default"
+ ],
+ "Gloves (INT)": [
+  "int_armour",
+  "runeforged",
+  "gloves",
+  "armour",
+  "default"
+ ],
+ "Gloves (STR)": [
+  "str_armour",
+  "runeforged",
+  "gloves",
+  "armour",
+  "default"
+ ],
+ "Gloves (STR/DEX)": [
+  "str_dex_armour",
+  "gloves",
+  "armour",
+  "default"
+ ],
+ "Gloves (STR/INT)": [
+  "str_int_armour",
+  "gloves",
+  "armour",
+  "default"
+ ],
+ "Grasping Mail": [
+  "str_dex_int_armour",
+  "runeforged",
+  "body_armour",
+  "armour",
+  "default"
+ ],
+ "Helmet (DEX)": [
+  "dex_armour",
+  "runeforged",
+  "helmet",
+  "armour",
+  "default"
+ ],
+ "Helmet (DEX/INT)": [
+  "dex_int_armour",
+  "helmet",
+  "armour",
+  "default"
+ ],
+ "Helmet (INT)": [
+  "int_armour",
+  "runeforged",
+  "helmet",
+  "armour",
+  "default"
+ ],
+ "Helmet (STR)": [
+  "str_armour",
+  "helmet",
+  "armour",
+  "default"
+ ],
+ "Helmet (STR/DEX)": [
+  "str_dex_armour",
+  "runeforged",
+  "helmet",
+  "armour",
+  "default"
+ ],
+ "Helmet (STR/INT)": [
+  "str_int_armour",
+  "karui_basetype",
+  "runeforged",
+  "helmet",
+  "armour",
+  "default"
+ ],
+ "Ice Staff": [
+  "no_fire_spell_mods",
+  "no_lightning_spell_mods",
+  "no_chaos_spell_mods",
+  "no_physical_spell_mods",
+  "cold_implicit_skill",
+  "staff",
+  "twohand",
+  "default"
+ ],
+ "Ice Wand": [
+  "no_fire_spell_mods",
+  "no_lightning_spell_mods",
+  "no_chaos_spell_mods",
+  "no_physical_spell_mods",
+  "cold_implicit_skill",
+  "wand",
+  "onehand",
+  "default"
+ ],
+ "Irradiated Precursor Tablet": [
+  "tower_augment_generic",
+  "tower_augment",
+  "tower_augment",
+  "default"
+ ],
+ "Life Flask": [
+  "life_flask",
+  "flask",
+  "default"
+ ],
+ "Lightning Staff": [
+  "no_fire_spell_mods",
+  "no_cold_spell_mods",
+  "no_chaos_spell_mods",
+  "no_physical_spell_mods",
+  "lightning_implicit_skill",
+  "staff",
+  "twohand",
+  "default"
+ ],
+ "Lightning Wand": [
+  "no_fire_spell_mods",
+  "no_cold_spell_mods",
+  "no_chaos_spell_mods",
+  "no_physical_spell_mods",
+  "lightning_implicit_skill",
+  "wand",
+  "onehand",
+  "default"
+ ],
+ "Low Tier (1-5)": [
+  "high_level_map",
+  "map_key_low",
+  "map",
+  "default"
+ ],
+ "Mana Flask": [
+  "mana_flask",
+  "flask",
+  "default"
+ ],
+ "Mid Tier (6-10)": [
+  "high_level_map",
+  "map_key_medium",
+  "map",
+  "default"
+ ],
+ "One Hand Axe": [
+  "ezomyte_basetype",
+  "axe",
+  "one_hand_weapon",
+  "onehand",
+  "weapon",
+  "default"
+ ],
+ "One Hand Mace": [
+  "mace",
+  "one_hand_weapon",
+  "onehand",
+  "weapon",
+  "default"
+ ],
+ "One Hand Sword": [
+  "sword",
+  "one_hand_weapon",
+  "onehand",
+  "weapon",
+  "default"
+ ],
+ "Overseer Precursor Tablet": [
+  "tower_augment_map_boss",
+  "tower_augment",
+  "tower_augment",
+  "default"
+ ],
+ "Physical Staff": [
+  "no_fire_spell_mods",
+  "no_cold_spell_mods",
+  "no_lightning_spell_mods",
+  "no_chaos_spell_mods",
+  "physical_implicit_skill",
+  "staff",
+  "twohand",
+  "default"
+ ],
+ "Physical Wand": [
+  "no_fire_spell_mods",
+  "no_cold_spell_mods",
+  "no_lightning_spell_mods",
+  "no_chaos_spell_mods",
+  "physical_implicit_skill",
+  "wand",
+  "onehand",
+  "default"
+ ],
+ "Quiver": [
+  "quiver",
+  "default"
+ ],
+ "Ring": [
+  "ring",
+  "default"
+ ],
+ "Ritual Precursor Tablet": [
+  "tower_augment_ritual",
+  "tower_augment",
+  "tower_augment",
+  "default"
+ ],
+ "Ruby": [
+  "jewel",
+  "strjewel",
+  "default"
+ ],
+ "Sapphire": [
+  "jewel",
+  "intjewel",
+  "default"
+ ],
+ "Sceptre": [
+  "sceptre",
+  "onehand",
+  "default"
+ ],
+ "Shield (DEX)": [
+  "dex_armour",
+  "dex_shield",
+  "runeforged",
+  "buckler",
+  "shield",
+  "armour",
+  "default"
+ ],
+ "Shield (STR)": [
+  "str_armour",
+  "str_shield",
+  "karui_basetype",
+  "runeforged",
+  "shield",
+  "armour",
+  "default"
+ ],
+ "Shield (STR/DEX)": [
+  "str_dex_armour",
+  "str_dex_shield",
+  "targe",
+  "shield",
+  "armour",
+  "default"
+ ],
+ "Shield (STR/INT)": [
+  "str_int_armour",
+  "str_int_shield",
+  "runeforged",
+  "crest",
+  "shield",
+  "armour",
+  "default"
+ ],
+ "Spear": [
+  "maraketh_basetype",
+  "spear",
+  "one_hand_weapon",
+  "onehand",
+  "weapon",
+  "default"
+ ],
+ "Staff": [
+  "staff",
+  "twohand",
+  "default"
+ ],
+ "Talisman": [
+  "maraketh_basetype",
+  "talisman",
+  "two_hand_weapon",
+  "twohand",
+  "weapon",
+  "default"
+ ],
+ "Temple Precursor Tablet": [
+  "tower_augment_incursion",
+  "tower_augment",
+  "tower_augment",
+  "default"
+ ],
+ "Top Tier (11-15)": [
+  "high_level_map",
+  "map_key_high",
+  "map",
+  "default"
+ ],
+ "Two Hand Axe": [
+  "ezomyte_basetype",
+  "axe",
+  "two_hand_weapon",
+  "twohand",
+  "weapon",
+  "default"
+ ],
+ "Two Hand Mace": [
+  "mace",
+  "two_hand_weapon",
+  "twohand",
+  "weapon",
+  "default"
+ ],
+ "Two Hand Sword": [
+  "sword",
+  "two_hand_weapon",
+  "twohand",
+  "weapon",
+  "default"
+ ],
+ "Uber Tier": [
+  "map_key_highest",
+  "high_level_map",
+  "map",
+  "default"
+ ],
+ "Wand": [
+  "wand",
+  "onehand",
+  "default"
+ ],
+ "Warstaff": [
+  "warstaff",
+  "two_hand_weapon",
+  "twohand",
+  "weapon",
+  "default"
+ ]
+}

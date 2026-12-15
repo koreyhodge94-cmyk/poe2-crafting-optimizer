@@ -1,0 +1,40 @@
+{
+ "coe/poec_data.json": {
+  "fetched_at": "2026-12-15T08:34:54Z",
+  "sha256": "346c103a6440cc71531faf8e1f62db25e9237969b8bee85776bf334a0788e6d9",
+  "source": "https://www.craftofexile.com/json/poe2/main/poec_data.json"
+ },
+ "coe/poec_prices.json": {
+  "fetched_at": "2026-12-15T08:34:54Z",
+  "sha256": "9ec72474a1e4f09e68ee31997960dd0cca2c49425e5a6360905b82897ccb100e",
+  "source": "https://www.craftofexile.com/json/poe2/prices/poec_prices.json"
+ },
+ "game/baseline/mods.json": {
+  "commit": "26f7969",
+  "file": "data/mods.json",
+  "patch": "0.4.0.4.3",
+  "sha256": "8be0d84009ec959e45a4285ae6390a3aa0ac628819a2a0315fa1f12ed8a60069",
+  "source": "https://github.com/repoe-fork/poe2"
+ },
+ "game/current/base_items.json": {
+  "commit": "70f3cab9de23ffec9f1f514741074f02380405ab",
+  "file": "data/base_items.json",
+  "patch": "1.0.0.4",
+  "sha256": "8116f0177c49cf6bf657fc416bdabb3bba43ee2e34efdacf546ef2e247012475",
+  "source": "https://github.com/repoe-fork/poe2"
+ },
+ "game/current/item_classes.json": {
+  "commit": "70f3cab9de23ffec9f1f514741074f02380405ab",
+  "file": "data/item_classes.json",
+  "patch": "1.0.0.4",
+  "sha256": "6c7e99d0ea3888d9bb33a13d9ace5f98d5c06873aa71989544a7d1fda260e872",
+  "source": "https://github.com/repoe-fork/poe2"
+ },
+ "game/current/mods.json": {
+  "commit": "70f3cab9de23ffec9f1f514741074f02380405ab",
+  "file": "data/mods.json",
+  "patch": "1.0.0.4",
+  "sha256": "f56574ac09794186980ff9db1384c292a8db6bece38657c52d6fd8fbe37f392f",
+  "source": "https://github.com/repoe-fork/poe2"
+ }
+}
