@@ -392,7 +392,7 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
       }
       for (const { r, what } of choices.values())
         for (const m of materials) {
-          if (m.vial && (r.affix !== "suffix" || (s.mk ?? []).some((c) => c[0] === "b"))) continue;
+          if (m.vial && (r.affix !== "suffix" || (s.mk ?? []).some((c) => c[0] === "b") || bloodPool(data, concrete(r.s), m.vial, opts).length === 0)) continue;
           const code = m.vial ? `b:${m.vial}` : `${r.affix[0]}${m.minLevel}`;
           const next: S = { ...r.s, mk: [...(s.mk ?? []), code].sort() };
           push(`${m.name} on ${what}`, [m.name], () => dist([{ s: next, p: 1 }]), m.vial ? ["Bloodforged weights are unknown"] : []);

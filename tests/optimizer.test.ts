@@ -267,8 +267,8 @@ describe("optimizer", () => {
     console.log("REGRESSION cheap omens", plan.expectedCost.toFixed(4), sim.cost.toFixed(4), (sim.cost / plan.expectedCost).toFixed(3), used.join(", "));
     expect(sim.unknown).toBe(0);
     expect(sim.errors).toBe(0);
-    expect(sim.cost / plan.expectedCost).toBeGreaterThan(0.7);
-    expect(sim.cost / plan.expectedCost).toBeLessThan(1.2);
+    expect(sim.cost / plan.expectedCost).toBeGreaterThan(0.75);
+    expect(sim.cost / plan.expectedCost).toBeLessThan(1.1);
   }, 600000);
 
   for (const [name, goal, ess] of [["all tiers", goalOf(0, 0), false], ["high tiers", goalOf(46, 46), false], ["essences", goalOf(0, 24), true],
@@ -280,8 +280,10 @@ describe("optimizer", () => {
         [...new Set(Object.values(plan.policy).map((x) => x.action))].join(", "));
       expect(sim.unknown).toBe(0);
       expect(sim.errors).toBe(0);
-      expect(sim.cost / plan.expectedCost).toBeGreaterThan(0.8);
-      expect(sim.cost / plan.expectedCost).toBeLessThan(1.2);
+      // The model is known to be pessimistic (fillers have no mod groups; measured up to ~16% with reforging), so the
+      // lower bound is 0.75. Any optimism beyond sampling noise fails at 1.1.
+      expect(sim.cost / plan.expectedCost).toBeGreaterThan(0.75);
+      expect(sim.cost / plan.expectedCost).toBeLessThan(1.1);
     }, 120000);
   }
 });
