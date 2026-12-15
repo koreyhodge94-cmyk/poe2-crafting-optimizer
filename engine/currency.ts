@@ -41,7 +41,9 @@ export function canonical(item: Item): Item {
 
 export const itemKey = (i: Item) =>
   `${i.baseId}|${i.itemLevel}|${i.rarity}|${i.corrupted ? 1 : 0}|` +
-  i.mods.map((m) => `${m.id}${m.fractured ? "!" : ""}${m.desecrated ? "~" : ""}`).join(",");
+  i.mods
+    .map((m) => `${m.id}${m.fractured ? "!" : ""}${m.desecrated ? "~" : ""}${m.unrevealed ? JSON.stringify(m.unrevealed) : ""}`)
+    .join(",");
 
 export function merge(outcomes: Outcome[]): Outcome[] {
   const m = new Map<string, Outcome>();

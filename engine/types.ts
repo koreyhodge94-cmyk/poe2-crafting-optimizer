@@ -44,6 +44,16 @@ export interface ItemMod {
   id: string;
   fractured?: boolean;
   desecrated?: boolean;
+  /** Set on an Unrevealed Desecrated modifier (id DesecratedUnrevealedPrefix/Suffix): what the reveal draws from. */
+  unrevealed?: UnrevealedInfo;
+}
+
+export type BoneTier = "gnawed" | "preserved" | "ancient";
+export type AbyssLord = "amanamu" | "kurgal" | "ulaman";
+export interface UnrevealedInfo {
+  minLevel?: number;   // Ancient bones: "Minimum Modifier Level: 40"
+  lord?: AbyssLord;    // Omen of the Liege / Blackblooded / Sovereign
+  breach?: boolean;    // Altered Collarbone: "chance for otherworldly modifiers"
 }
 
 export interface Item {
