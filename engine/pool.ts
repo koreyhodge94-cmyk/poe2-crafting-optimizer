@@ -56,7 +56,7 @@ export function itemTags(data: GameData, item: Item): Set<string> {
 }
 
 /** Game rule: walk the mod's spawn list in order; the first tag the item has decides the weight (0 = blocked). */
-export function canSpawnOn(mod: ModDef, tags: Set<string>): boolean {
+export function canSpawnOn(mod: Pick<ModDef, "spawn">, tags: Set<string>): boolean {
   for (const [tag, w] of mod.spawn) if (tags.has(tag)) return w > 0;
   return false;
 }

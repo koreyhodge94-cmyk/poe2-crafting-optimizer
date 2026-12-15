@@ -43,6 +43,7 @@ export interface EnchantDef {
   spawn: [string, number][];
   domain: string;
   tags: string[];
+  upgrade?: boolean; // an Orb of Sacrifice result ("Corrupted Upgrade Mods")
 }
 
 export interface GameData {
@@ -84,8 +85,10 @@ export interface Item {
   rarity: Rarity;
   mods: ItemMod[];
   corrupted?: boolean;
-  /** Corruption enchantments; they are not prefixes or suffixes. tier starts at 1 (Orbs of Sacrifice raise it). */
-  enchants?: { id: string; tier: number }[];
+  /** Corruption enchantments; they are not prefixes or suffixes. An Orb of Sacrifice swaps one for an upgrade mod. */
+  enchants?: { id: string }[];
+  /** Set by an Architect's Orb ("Twice-Corrupted"): it can't be used again. */
+  twiceCorrupted?: boolean;
   /** Extra sockets or quality from a Vaal Orb's special outcome. */
   vaalBonus?: "socket" | "quality";
 }

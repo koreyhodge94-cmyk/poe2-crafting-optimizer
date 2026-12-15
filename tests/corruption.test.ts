@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { findBase, loadGameData } from "../engine/data";
 import { CraftError, exalt } from "../engine/currency";
-import { architect, enchantPool, hinekoraSuccess, sacrifice, vaal, vaalKeepChance, vaalRerollSample } from "../engine/corruption";
+import { architect, enchantPool, hinekoraSuccess, sacrifice, upgradeOptions, vaal, vaalKeepChance, vaalRerollSample } from "../engine/corruption";
 import type { Item } from "../engine/types";
 
 const data = loadGameData();
@@ -52,21 +52,33 @@ describe("corruption", () => {
     expect(a.destroyed).toBe(0.5);
     expect(sum(a.outcomes)).toBeCloseTo(0.5, 12);
     for (const o of a.outcomes) {
+      expect(o.item.twiceCorrupted).toBe(true);
       const [e1, e2] = o.item.enchants!;
       expect(data.enchants![e1!.id]!.groups.some((g) => data.enchants![e2!.id]!.groups.includes(g))).toBe(false);
     }
   });
 
-  it("Orb of Sacrifice upgrades the enchant and removes a mod", () => {
+  it("Orb of Sacrifice swaps the enchant for an upgrade mod and removes a mod", () => {
     const v = vaal(data, rareWith(boots, 4));
-    const enchanted = v.outcomes.find((o) => o.item.enchants?.length)!.item;
+    const enchanted = v.outcomes.find((o) => o.item.enchants?.length && upgradeOptions(data, o.item, o.item.enchants[0]!.id).length)!.item;
     const r = sacrifice(data, enchanted, "Kopec's Orb of Sacrifice");
     expect(sum(r.outcomes)).toBeCloseTo(1, 12);
     for (const o of r.outcomes) {
       expect(o.item.mods).toHaveLength(3);
-      expect(o.item.enchants![0]!.tier).toBe(2);
+      expect(data.enchants![o.item.enchants![0]!.id]!.upgrade).toBe(true);
+      expect(() => sacrifice(data, o.item, "Kopec's Orb of Sacrifice")).toThrow(/left to upgrade/);
     }
     expect(() => sacrifice(data, enchanted, "Kamasa's Orb of Sacrifice")).toThrow(CraftError);
+  });
+
+  it("jewels: Vaal refused, Architect's uses jewel enchants and keeps all probability", () => {
+    const jewel = findBase(data, "Ruby");
+    const j = rareWith(jewel, 3);
+    expect(() => vaal(data, j)).toThrow(/jewels/);
+    const a = architect(data, { ...j, corrupted: true });
+    expect(sum(a.outcomes) + a.destroyed).toBeCloseTo(1, 12);
+    for (const o of a.outcomes) expect(data.enchants![o.item.enchants![0]!.id]!.domain).toBe("misc");
+    expect(() => architect(data, a.outcomes[0]!.item)).toThrow(/Twice-Corrupted/);
   });
 
   it("Hinekora's Lock: best of independent foreseen results", () => {

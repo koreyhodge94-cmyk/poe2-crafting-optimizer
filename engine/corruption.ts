@@ -11,8 +11,8 @@ const QUALITY_CLASSES = ["Wand", "Staff"];
 
 function specialOutcome(data: GameData, item: Item): "socket" | "quality" | undefined {
   const b = data.bases[item.baseId]!;
-  if (QUALITY_CLASSES.includes(b.item_class)) return "quality"; // "quality up to 23%"
-  if (SOCKET_CLASSES.includes(b.item_class) || b.tags.includes("weapon")) return "socket"; // "+1 Socket (ignoring limit)"
+  if (QUALITY_CLASSES.includes(b.item_class)) return "quality"; // "quality up to 23%" (value not tracked)
+  if (SOCKET_CLASSES.includes(b.item_class) || (b.tags.includes("weapon") && b.item_class !== "FishingRod")) return "socket"; // "+1 Socket (ignoring limit)"
   return undefined;
 }
 
@@ -21,17 +21,20 @@ function specialOutcome(data: GameData, item: Item): "socket" | "quality" | unde
 export function enchantPool(data: GameData, item: Item): string[] {
   const tags = itemTags(data, item);
   const taken = new Set((item.enchants ?? []).flatMap((e) => data.enchants![e.id]!.groups));
+  // Jewel enchants are in the "misc" domain, everything else in "item".
+  const domain = data.bases[item.baseId]!.item_class === "Jewel" ? "misc" : "item";
   const out: string[] = [];
   for (const [id, e] of Object.entries(data.enchants ?? {})) {
-    if (e.domain !== "item" || e.level > item.itemLevel || e.groups.some((g) => taken.has(g))) continue;
-    if (canSpawnOn({ spawn: e.spawn } as never, tags)) out.push(id);
+    if (e.upgrade || e.domain !== domain || e.level > item.itemLevel || e.groups.some((g) => taken.has(g))) continue;
+    if (canSpawnOn(e, tags)) out.push(id);
   }
   return out;
 }
 
-function addEnchant(data: GameData, item: Item, p: number): Outcome[] {
+function addEnchant(data: GameData, item: Item, p: number, extra: Partial<Item> = {}): Outcome[] {
   const pool = enchantPool(data, item);
-  return pool.map((id) => ({ item: canonical({ ...item, corrupted: true, enchants: [...(item.enchants ?? []), { id, tier: 1 }] }), p: p / pool.length }));
+  if (pool.length === 0) throw new CraftError("No corruption enchantment can appear on this item");
+  return pool.map((id) => ({ item: canonical({ ...item, ...extra, corrupted: true, enchants: [...(item.enchants ?? []), { id }] }), p: p / pool.length }));
 }
 
 export interface VaalResult {
@@ -49,6 +52,8 @@ export interface VaalResult {
 export function vaal(data: GameData, item: Item): VaalResult {
   if (item.corrupted) throw new CraftError("The item is already corrupted");
   if (item.rarity === "normal") throw new CraftError("Modelled for magic and rare equipment only");
+  // Jewels have a different special outcome ("Add or Remove an affix, ignoring normal limits"): not modelled.
+  if (data.bases[item.baseId]!.item_class === "Jewel") throw new CraftError("Vaal Orb on jewels is not modelled");
   const special = specialOutcome(data, item);
   const n = special ? 4 : 3; // no special outcome for this class: assumed the other three split evenly (unverified)
   const outcomes: Outcome[] = [{ item: canonical({ ...item, corrupted: true }), p: 1 / n }, ...addEnchant(data, item, 1 / n)];
@@ -60,6 +65,7 @@ export function vaal(data: GameData, item: Item): VaalResult {
  *  removes a uniformly random non-fractured mod, Chaos-style (community). A removed mod re-rolling back is ignored,
  *  so this is a slight lower bound. */
 export function vaalKeepChance(data: GameData, item: Item, keep: string[]): number {
+  if (item.rarity !== "rare") throw new CraftError("Modelled for rare items only");
   const r = vaal(data, item);
   const fixedP = r.outcomes.reduce((s, o) => s + o.p, 0);
   const removable = item.mods.filter((m) => !m.fractured && !isPlaceholderMod(data, m));
@@ -84,8 +90,9 @@ export function vaalRerollSample(data: GameData, item: Item, rng: () => number):
  *  the missing probability is returned as `destroyed`. */
 export function architect(data: GameData, item: Item): ActionResult & { destroyed: number } {
   if (!item.corrupted) throw new CraftError("Architect's Orb needs a corrupted item");
-  if ((item.enchants?.length ?? 0) >= 2) throw new CraftError("Item already has two corruption enchantments (assumed limit)");
-  return { outcomes: addEnchant(data, item, 0.5), weightsUsed: [], uncertain: true, destroyed: 0.5 };
+  if (item.twiceCorrupted) throw new CraftError("The item is already Twice-Corrupted");
+  // Community (timesaver, 0.5.4): 50% second enchantment, 50% destroyed; "never randomize affixes"; no repeated group.
+  return { outcomes: addEnchant(data, item, 0.5, { twiceCorrupted: true }), weightsUsed: [], uncertain: true, destroyed: 0.5 };
 }
 
 const SACRIFICE: Record<string, (cls: string, tags: string[]) => boolean> = {
@@ -96,31 +103,47 @@ const SACRIFICE: Record<string, (cls: string, tags: string[]) => boolean> = {
   "Yaomac's Orb of Sacrifice": (c, t) => t.includes("weapon") || ["Wand", "Staff", "Sceptre", "Quiver"].includes(c),
 };
 
-/** Orb of Sacrifice: upgrade the enchantment one tier and remove a uniformly random modifier (assumed: fractured mods
- *  are safe). Values of higher enchant tiers are not in the game data. */
+/** Upgrade mods an enchantment can become: "Corrupted Upgrade Mods" that share a mod group with it and can appear
+ *  on the base. The data has no explicit enchant-to-upgrade link, so this mapping is Assumed. */
+export function upgradeOptions(data: GameData, item: Item, enchantId: string): string[] {
+  const groups = new Set(data.enchants![enchantId]!.groups);
+  const tags = itemTags(data, item);
+  return Object.entries(data.enchants ?? {})
+    .filter(([, e]) => e.upgrade && e.groups.some((g) => groups.has(g)) && canSpawnOn(e, tags))
+    .map(([id]) => id);
+}
+
+/** Orb of Sacrifice: "Upgrades a Corruption Enchantment on a Rare <slot> and removes a random Modifier". Model: one
+ *  not-yet-upgraded enchant (uniform if two) becomes a uniformly random matching upgrade mod, and one uniformly random
+ *  non-fractured mod is removed. Every part of the split is Assumed (flagged). */
 export function sacrifice(data: GameData, item: Item, orb: string): ActionResult {
   const fits = SACRIFICE[orb];
   if (!fits) throw new Error(`Unknown orb ${orb}`);
   const b = data.bases[item.baseId]!;
   if (!item.corrupted || item.rarity !== "rare") throw new CraftError("Orbs of Sacrifice need a corrupted rare item");
   if (!fits(b.item_class, b.tags)) throw new CraftError(`${orb} cannot be used on this item class`);
-  if (!item.enchants?.length) throw new CraftError("The item has no corruption enchantment to upgrade");
+  const upgradable = (item.enchants ?? []).filter((e) => !data.enchants![e.id]!.upgrade);
+  if (upgradable.length === 0) throw new CraftError("The item has no corruption enchantment left to upgrade");
   const targets = item.mods.filter((m) => !m.fractured);
-  if (targets.length === 0) throw new CraftError("No modifier can be removed");
-  // With two enchantments, which one is upgraded is unknown; assumed uniform.
+  if (targets.length === 0) throw new CraftError("No modifier can be removed (behaviour with only fractured mods is unverified)");
   const outcomes: Outcome[] = [];
-  for (let e = 0; e < item.enchants.length; e++) {
-    const enchants = item.enchants.map((x, i) => (i === e ? { ...x, tier: x.tier + 1 } : x));
-    for (const t of targets)
-      outcomes.push({ item: canonical({ ...item, enchants, mods: item.mods.filter((m) => m !== t) }), p: 1 / (targets.length * item.enchants.length) });
+  for (const e of upgradable) {
+    const ups = upgradeOptions(data, item, e.id);
+    if (ups.length === 0) throw new CraftError(`No known upgrade for ${e.id}`);
+    for (const u of ups) {
+      const enchants = item.enchants!.map((x) => (x === e ? { id: u } : x));
+      for (const t of targets)
+        outcomes.push({ item: canonical({ ...item, enchants, mods: item.mods.filter((m) => m !== t) }), p: 1 / (upgradable.length * ups.length * targets.length) });
+    }
   }
   return { outcomes: merge(outcomes), weightsUsed: [], uncertain: true };
 }
 
 /** Hinekora's Lock: "Allows an item to foresee the result of the next Currency item used on it. Modifying the item in
- *  any way removes the ability to foresee." With the lock you see one predetermined result per currency you could
- *  use and apply only one that is good. Given each candidate currency's chance of a good result, returns the chance
- *  that at least one foreseen result is good (results assumed independent across currency types). */
+ *  any way removes the ability to foresee." Community: hovering previews each currency's result for free (an omen
+ *  changes the preview, so currency+omen combos are separate candidates); using one consumes the foresight.
+ *  Returns 1 - prod(1 - p). This assumes independent previews, which is an UPPER BOUND: currencies that may share a
+ *  roll (e.g. Exalted and Greater Exalted) should be passed as one candidate. */
 export function hinekoraSuccess(goodChances: number[]): number {
   return 1 - goodChances.reduce((s, p) => s * (1 - p), 1);
 }

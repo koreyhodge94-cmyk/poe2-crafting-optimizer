@@ -304,6 +304,12 @@ def main():
                     "stats": v["stats"], "spawn": [[w["tag"], w["weight"]] for w in v["spawn_weights"]],
                     "domain": v["domain"], "tags": v.get("implicit_tags", [])}
                 for k, v in cur_all.items() if v["generation_type"] == "corrupted" and v["domain"] in ("item", "misc")}
+    # Orbs of Sacrifice turn an enchant into one of these (poe2db "Corrupted Upgrade Mods"); exported as unique mods.
+    for k, v in cur_all.items():
+        if k.startswith("CorruptionUpgrade"):
+            enchants[k] = {"text": v.get("text"), "type": v.get("type"), "groups": v["groups"], "level": v["required_level"],
+                           "stats": v["stats"], "spawn": [[w["tag"], w["weight"]] for w in v["spawn_weights"]],
+                           "domain": v["domain"], "tags": v.get("implicit_tags", []), "upgrade": True}
     report["corruption_enchants"] = len(enchants)
 
     os.makedirs(OUT, exist_ok=True)
