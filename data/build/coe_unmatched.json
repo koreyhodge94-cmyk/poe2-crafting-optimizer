@@ -1225,8 +1225,8 @@
  },
  {
   "candidates": [
-   "TowerAdditionalShrine1",
-   "TowerAdditionalShrineChance"
+   "TowerAdditionalShrineChance",
+   "TowerAdditionalShrine1"
   ],
   "coe_base": "Breach Precursor Tablet",
   "coe_mod": "Your Maps contain an additional Shrine",
@@ -1237,8 +1237,8 @@
  },
  {
   "candidates": [
-   "TowerAdditionalShrine1",
-   "TowerAdditionalShrineChance"
+   "TowerAdditionalShrineChance",
+   "TowerAdditionalShrine1"
   ],
   "coe_base": "Ritual Precursor Tablet",
   "coe_mod": "Your Maps contain an additional Shrine",
@@ -1249,8 +1249,8 @@
  },
  {
   "candidates": [
-   "TowerAdditionalShrine1",
-   "TowerAdditionalShrineChance"
+   "TowerAdditionalShrineChance",
+   "TowerAdditionalShrine1"
   ],
   "coe_base": "Delirium Precursor Tablet",
   "coe_mod": "Your Maps contain an additional Shrine",
@@ -1261,8 +1261,8 @@
  },
  {
   "candidates": [
-   "TowerAdditionalShrine1",
-   "TowerAdditionalShrineChance"
+   "TowerAdditionalShrineChance",
+   "TowerAdditionalShrine1"
   ],
   "coe_base": "Expedition Precursor Tablet",
   "coe_mod": "Your Maps contain an additional Shrine",
@@ -1273,8 +1273,8 @@
  },
  {
   "candidates": [
-   "TowerAdditionalShrine1",
-   "TowerAdditionalShrineChance"
+   "TowerAdditionalShrineChance",
+   "TowerAdditionalShrine1"
   ],
   "coe_base": "Overseer Precursor Tablet",
   "coe_mod": "Your Maps contain an additional Shrine",
@@ -1285,8 +1285,8 @@
  },
  {
   "candidates": [
-   "TowerAdditionalShrine1",
-   "TowerAdditionalShrineChance"
+   "TowerAdditionalShrineChance",
+   "TowerAdditionalShrine1"
   ],
   "coe_base": "Abyss Precursor Tablet",
   "coe_mod": "Your Maps contain an additional Shrine",
@@ -1297,8 +1297,8 @@
  },
  {
   "candidates": [
-   "TowerAdditionalShrine1",
-   "TowerAdditionalShrineChance"
+   "TowerAdditionalShrineChance",
+   "TowerAdditionalShrine1"
   ],
   "coe_base": "Irradiated Precursor Tablet",
   "coe_mod": "Your Maps contain an additional Shrine",
@@ -1309,8 +1309,8 @@
  },
  {
   "candidates": [
-   "TowerAdditionalShrine1",
-   "TowerAdditionalShrineChance"
+   "TowerAdditionalShrineChance",
+   "TowerAdditionalShrine1"
   ],
   "coe_base": "Temple Precursor Tablet",
   "coe_mod": "Your Maps contain an additional Shrine",
@@ -1321,8 +1321,8 @@
  },
  {
   "candidates": [
-   "TowerAdditionalStrongboxChance",
-   "TowerAdditionalStrongbox1"
+   "TowerAdditionalStrongbox1",
+   "TowerAdditionalStrongboxChance"
   ],
   "coe_base": "Breach Precursor Tablet",
   "coe_mod": "Your Maps contain an additional Strongbox",
@@ -1333,8 +1333,8 @@
  },
  {
   "candidates": [
-   "TowerAdditionalStrongboxChance",
-   "TowerAdditionalStrongbox1"
+   "TowerAdditionalStrongbox1",
+   "TowerAdditionalStrongboxChance"
   ],
   "coe_base": "Ritual Precursor Tablet",
   "coe_mod": "Your Maps contain an additional Strongbox",
@@ -1345,8 +1345,8 @@
  },
  {
   "candidates": [
-   "TowerAdditionalStrongboxChance",
-   "TowerAdditionalStrongbox1"
+   "TowerAdditionalStrongbox1",
+   "TowerAdditionalStrongboxChance"
   ],
   "coe_base": "Delirium Precursor Tablet",
   "coe_mod": "Your Maps contain an additional Strongbox",
@@ -1357,8 +1357,8 @@
  },
  {
   "candidates": [
-   "TowerAdditionalStrongboxChance",
-   "TowerAdditionalStrongbox1"
+   "TowerAdditionalStrongbox1",
+   "TowerAdditionalStrongboxChance"
   ],
   "coe_base": "Expedition Precursor Tablet",
   "coe_mod": "Your Maps contain an additional Strongbox",
@@ -1369,8 +1369,8 @@
  },
  {
   "candidates": [
-   "TowerAdditionalStrongboxChance",
-   "TowerAdditionalStrongbox1"
+   "TowerAdditionalStrongbox1",
+   "TowerAdditionalStrongboxChance"
   ],
   "coe_base": "Overseer Precursor Tablet",
   "coe_mod": "Your Maps contain an additional Strongbox",
@@ -1381,8 +1381,8 @@
  },
  {
   "candidates": [
-   "TowerAdditionalStrongboxChance",
-   "TowerAdditionalStrongbox1"
+   "TowerAdditionalStrongbox1",
+   "TowerAdditionalStrongboxChance"
   ],
   "coe_base": "Abyss Precursor Tablet",
   "coe_mod": "Your Maps contain an additional Strongbox",
@@ -1393,8 +1393,8 @@
  },
  {
   "candidates": [
-   "TowerAdditionalStrongboxChance",
-   "TowerAdditionalStrongbox1"
+   "TowerAdditionalStrongbox1",
+   "TowerAdditionalStrongboxChance"
   ],
   "coe_base": "Irradiated Precursor Tablet",
   "coe_mod": "Your Maps contain an additional Strongbox",
@@ -1405,8 +1405,8 @@
  },
  {
   "candidates": [
-   "TowerAdditionalStrongboxChance",
-   "TowerAdditionalStrongbox1"
+   "TowerAdditionalStrongbox1",
+   "TowerAdditionalStrongboxChance"
   ],
   "coe_base": "Temple Precursor Tablet",
   "coe_mod": "Your Maps contain an additional Strongbox",

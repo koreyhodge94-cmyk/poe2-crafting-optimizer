@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { findBase, loadGameData } from "../engine/data";
-import { annul, augment, chaos, exalt, transmute, alchemySample, CraftError } from "../engine/currency";
-import { eligibleMods } from "../engine/pool";
+import { annul, augment, chaos, exalt, transmute, alchemySample, CraftError, itemKey } from "../engine/currency";
+import { affixLimits, eligibleMods } from "../engine/pool";
 import type { Item } from "../engine/types";
 
 const data = loadGameData();
@@ -61,10 +61,38 @@ describe("basic currency", () => {
     expect(o.p).toBeCloseTo(first.weight / total, 12);
   });
 
-  it("greater exalted orb never adds a mod below level 35", () => {
-    const item: Item = { baseId: ring, itemLevel: 82, rarity: "rare", mods: [] };
-    const r = exalt(data, item, { tier: "greater" });
-    for (const o of r.outcomes) expect(data.mods[o.item.mods[0]!.id]!.level).toBeGreaterThanOrEqual(35);
+  it("greater exalted orb: each mod type rolls at level 35+, or only its highest eligible tier if none reach 35", () => {
+    for (const ilvl of [82, 40]) {
+      const item: Item = { baseId: ring, itemLevel: ilvl, rarity: "rare", mods: [] };
+      const plain = eligibleMods(data, item);
+      const r = exalt(data, item, { tier: "greater" });
+      const got = new Set(r.outcomes.map((o) => o.item.mods[0]!.id));
+      const types = new Set(plain.map((e) => data.mods[e.modId]!.type));
+      for (const t of types) {
+        const tiers = plain.filter((e) => data.mods[e.modId]!.type === t).map((e) => e.modId);
+        const above = tiers.filter((id) => data.mods[id]!.level >= 35);
+        const expected = above.length ? above : tiers.filter((id) => data.mods[id]!.level === Math.max(...tiers.map((x) => data.mods[x]!.level)));
+        expect(tiers.filter((id) => got.has(id)).sort()).toEqual([...expected].sort());
+      }
+    }
+  });
+
+  it("uses per-base affix limits (Penumbra Ring: 5 prefixes, 1 suffix)", () => {
+    const pen = findBase(data, "Penumbra Ring");
+    expect(affixLimits(data, { baseId: pen, itemLevel: 82, rarity: "rare", mods: [] })).toEqual({ prefix: 5, suffix: 1 });
+    const jewel = Object.entries(data.bases).find(([, b]) => b.item_class === "Jewel" && b.release_state === "released")![0];
+    expect(affixLimits(data, { baseId: jewel, itemLevel: 82, rarity: "rare", mods: [] })).toEqual({ prefix: 2, suffix: 2 });
+  });
+
+  it("refuses corrupted items", () => {
+    expect(() => exalt(data, { baseId: ring, itemLevel: 82, rarity: "rare", mods: [], corrupted: true })).toThrow(CraftError);
+  });
+
+  it("merges outcomes that are the same item", () => {
+    const item = alchemySample(data, { baseId: ring, itemLevel: 82, rarity: "normal", mods: [] }, seeded(3)).item;
+    const r = chaos(data, item);
+    const keys = r.outcomes.map((o) => itemKey(o.item));
+    expect(new Set(keys).size).toBe(keys.length);
   });
 
   it("sinistral exaltation adds only prefixes", () => {
@@ -81,7 +109,7 @@ describe("basic currency", () => {
   });
 
   it("chaos keeps the mod count and probabilities sum to 1", () => {
-    const item = { ...alchemySample(data, { baseId: ring, itemLevel: 82, rarity: "normal", mods: [] }, seeded(7)) };
+    const item = alchemySample(data, { baseId: ring, itemLevel: 82, rarity: "normal", mods: [] }, seeded(7)).item;
     expect(item.mods).toHaveLength(4);
     const r = chaos(data, item);
     expect(sum(r.outcomes)).toBeCloseTo(1, 10);

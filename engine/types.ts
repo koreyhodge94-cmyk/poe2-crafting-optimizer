@@ -10,6 +10,7 @@ export interface ModDef {
   affix: Affix;
   domain: string;
   text: string | null;
+  type: string;              // mod type: tiers of one modifier share it (used by the Greater/Perfect floor)
   groups: string[];
   level: number;
   stats: StatRange[];
@@ -26,9 +27,10 @@ export interface BaseDef {
   drop_level: number | null;
   release_state: string;
   weight_group: string | null; // community weight table to use for this base
+  affix_limit_delta: { prefix: number; suffix: number }; // from implicits like Penumbra Ring (+2 prefix / -2 suffix)
 }
 
-export type WeightStatus = "measured" | "measured_changed" | "estimated" | "unknown" | "conflict";
+export type WeightStatus = "measured" | "measured_changed" | "estimated" | "unknown" | "conflict" | "scenario";
 export interface WeightEntry { weight: number | null; status: WeightStatus }
 
 export interface GameData {

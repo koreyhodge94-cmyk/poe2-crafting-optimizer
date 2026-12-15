@@ -2,7 +2,7 @@
 // Rules, sources and open questions: docs/mechanics/basic-currency.md
 
 import type { ActionResult, Affix, GameData, Item, Outcome, Rarity, UsedWeight } from "./types";
-import { AFFIX_LIMITS, countAffixes, eligibleMods, isExact, type PoolQuery, type WeightOptions } from "./pool";
+import { affixLimits, countAffixes, eligibleMods, isExact, type PoolQuery, type WeightOptions } from "./pool";
 
 export type Tier = "normal" | "greater" | "perfect";
 
@@ -23,44 +23,67 @@ export interface ActionOptions extends WeightOptions {
 }
 
 function addOne(data: GameData, item: Item, newRarity: Rarity, q: PoolQuery, opts: ActionOptions): ActionResult {
-  let pool = eligibleMods(data, item, { ...q, rarity: newRarity }, opts);
-  let floorWaived = false;
-  if (pool.length === 0 && q.minLevel !== undefined) {
-    // Reported rule: the floor is waived when it would leave nothing to roll. Unconfirmed; flagged.
-    pool = eligibleMods(data, item, { ...q, rarity: newRarity, minLevel: undefined }, opts);
-    floorWaived = true;
-  }
+  const pool = eligibleMods(data, item, { ...q, rarity: newRarity }, opts);
   if (pool.length === 0) throw new CraftError("No modifier can be added to this item");
   const total = pool.reduce((s, e) => s + e.weight, 0);
   const outcomes: Outcome[] = pool.map((e) => ({
-    item: { ...item, rarity: newRarity, mods: [...item.mods.filter((m) => !q.ignoreMods?.includes(m.id)), { id: e.modId }] },
+    item: canonical({ ...item, rarity: newRarity, mods: [...item.mods.filter((m) => !q.ignoreMods?.includes(m.id)), { id: e.modId }] }),
     p: e.weight / total,
   }));
   const weightsUsed: UsedWeight[] = pool.map((e) => ({ modId: e.modId, weight: e.weight, status: e.status }));
-  return { outcomes, weightsUsed, uncertain: floorWaived || pool.some((e) => !isExact(e.status)) };
+  return { outcomes: merge(outcomes), weightsUsed, uncertain: pool.some((e) => !isExact(e.status)) };
+}
+
+/** Same mods in any order are the same item: sort mods so states compare equal. */
+export function canonical(item: Item): Item {
+  return { ...item, mods: [...item.mods].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)) };
+}
+
+export const itemKey = (i: Item) =>
+  `${i.baseId}|${i.itemLevel}|${i.rarity}|${i.corrupted ? 1 : 0}|` +
+  i.mods.map((m) => `${m.id}${m.fractured ? "!" : ""}${m.desecrated ? "~" : ""}`).join(",");
+
+export function merge(outcomes: Outcome[]): Outcome[] {
+  const m = new Map<string, Outcome>();
+  for (const o of outcomes) {
+    const k = itemKey(o.item);
+    const prev = m.get(k);
+    m.set(k, prev ? { item: prev.item, p: prev.p + o.p } : o);
+  }
+  return [...m.values()];
+}
+
+function assertModifiable(item: Item, name: string) {
+  if (item.corrupted) throw new CraftError(`${name} cannot be used on a corrupted item`);
 }
 
 const floor = (kind: string, tier: Tier = "normal") => MIN_LEVEL[kind]?.[tier];
 
 export function transmute(data: GameData, item: Item, opts: ActionOptions = {}): ActionResult {
+  assertModifiable(item, "Orb of Transmutation");
   if (item.rarity !== "normal") throw new CraftError("Orb of Transmutation needs a normal item");
   return addOne(data, item, "magic", { minLevel: floor("transmutation", opts.tier), affix: opts.affix }, opts);
 }
 
 export function augment(data: GameData, item: Item, opts: ActionOptions = {}): ActionResult {
+  assertModifiable(item, "Orb of Augmentation");
   if (item.rarity !== "magic") throw new CraftError("Orb of Augmentation needs a magic item");
   return addOne(data, item, "magic", { minLevel: floor("augmentation", opts.tier), affix: opts.affix }, opts);
 }
 
 export function regal(data: GameData, item: Item, opts: ActionOptions = {}): ActionResult {
+  assertModifiable(item, "Regal Orb");
   if (item.rarity !== "magic") throw new CraftError("Regal Orb needs a magic item");
   return addOne(data, item, "rare", { minLevel: floor("regal", opts.tier), affix: opts.affix }, opts);
 }
 
 export function exalt(data: GameData, item: Item, opts: ActionOptions = {}): ActionResult {
+  assertModifiable(item, "Exalted Orb");
   if (item.rarity !== "rare") throw new CraftError("Exalted Orb needs a rare item");
   const c = countAffixes(data, item);
-  if (c.prefix + c.suffix >= AFFIX_LIMITS.rare.prefix + AFFIX_LIMITS.rare.suffix) throw new CraftError("Item already has six modifiers");
+  const lim = affixLimits(data, item, "rare");
+  const room = (opts.affix ? [opts.affix] : (["prefix", "suffix"] as Affix[])).some((a) => c[a] < lim[a]);
+  if (!room) throw new CraftError("No free modifier slot on this item");
   return addOne(data, item, "rare", { minLevel: floor("exalted", opts.tier), affix: opts.affix }, opts);
 }
 
@@ -70,18 +93,20 @@ function removable(data: GameData, item: Item, affix?: Affix) {
 }
 
 export function annul(data: GameData, item: Item, opts: ActionOptions = {}): ActionResult {
+  assertModifiable(item, "Orb of Annulment");
   if (item.rarity === "normal") throw new CraftError("Orb of Annulment needs a magic or rare item");
   const targets = removable(data, item, opts.affix);
   if (targets.length === 0) throw new CraftError("No modifier can be removed");
   // Assumed uniform over removable mods (standard PoE behaviour; see docs).
   return {
-    outcomes: targets.map((t) => ({ item: { ...item, mods: item.mods.filter((m) => m !== t) }, p: 1 / targets.length })),
+    outcomes: merge(targets.map((t) => ({ item: canonical({ ...item, mods: item.mods.filter((m) => m !== t) }), p: 1 / targets.length }))),
     weightsUsed: [],
     uncertain: false,
   };
 }
 
 export function chaos(data: GameData, item: Item, opts: ActionOptions = {}): ActionResult {
+  assertModifiable(item, "Chaos Orb");
   if (item.rarity !== "rare") throw new CraftError("Chaos Orb needs a rare item");
   const targets = removable(data, item, opts.affix); // Erasure omens restrict which side is removed
   if (targets.length === 0) throw new CraftError("No modifier can be removed");
@@ -94,18 +119,22 @@ export function chaos(data: GameData, item: Item, opts: ActionOptions = {}): Act
     for (const w of after.weightsUsed) used.set(w.modId, w);
     for (const o of after.outcomes) outcomes.push({ item: o.item, p: o.p / targets.length });
   }
-  return { outcomes, weightsUsed: [...used.values()], uncertain };
+  return { outcomes: merge(outcomes), weightsUsed: [...used.values()], uncertain };
 }
 
 /** Orb of Alchemy: 4 random modifiers. Too many combinations to list, so it is sampled. */
-export function alchemySample(data: GameData, item: Item, rng: () => number, opts: ActionOptions = {}): Item {
+export function alchemySample(data: GameData, item: Item, rng: () => number, opts: ActionOptions = {}): { item: Item; uncertain: boolean } {
+  assertModifiable(item, "Orb of Alchemy");
   if (item.rarity === "rare") throw new CraftError("Orb of Alchemy needs a normal or magic item");
   let cur: Item = { ...item, rarity: "rare", mods: [] };
+  let uncertain = false;
+  // Assumed: 4 sequential weighted draws, no forced prefix/suffix split (unverified).
   for (let i = 0; i < 4; i++) {
     const r = addOne(data, cur, "rare", {}, opts);
+    uncertain ||= r.uncertain;
     cur = pick(r.outcomes, rng).item;
   }
-  return cur;
+  return { item: cur, uncertain };
 }
 
 export function pick(outcomes: Outcome[], rng: () => number): Outcome {

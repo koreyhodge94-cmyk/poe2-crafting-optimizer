@@ -91,7 +91,23 @@ def classify_changes(cur, base):
     return out
 
 
-def build_bases(base_items, coe):
+LIMIT_STATS = {"local_maximum_prefixes_allowed_+": "prefix", "local_maximum_suffixes_allowed_+": "suffix"}
+
+
+def affix_limit_delta(implicit_ids, all_mods):
+    """Some base implicits change how many prefixes/suffixes the item may have (e.g. Penumbra Ring)."""
+    delta = {"prefix": 0, "suffix": 0}
+    for mid in implicit_ids:
+        for st in all_mods.get(mid, {}).get("stats", []):
+            side = LIMIT_STATS.get(st["id"])
+            if side:
+                if st["min"] != st["max"]:
+                    raise ValueError(f"Variable affix-limit implicit {mid}")
+                delta[side] += st["min"]
+    return delta
+
+
+def build_bases(base_items, coe, all_mods):
     coe_bases = {b["id_base"]: b["name_base"] for b in coe["bases"]["seq"]}
     coe_by_item = {}
     for bi in coe["bitems"]["seq"]:
@@ -102,7 +118,8 @@ def build_bases(base_items, coe):
             continue
         keep[k] = {"name": v["name"], "item_class": v["item_class"], "tags": v["tags"],
                    "drop_level": v.get("drop_level"), "release_state": v.get("release_state"),
-                   "implicits": v.get("implicits", []), "weight_group": coe_by_item.get(v["name"])}
+                   "implicits": v.get("implicits", []), "weight_group": coe_by_item.get(v["name"]),
+                   "affix_limit_delta": affix_limit_delta(v.get("implicits", []), all_mods)}
     return keep
 
 
@@ -236,7 +253,7 @@ def main():
     mods_out = {}
     for k, v in mods.items():
         mods_out[k] = {"name": v["name"], "affix": v["generation_type"], "domain": v["domain"],
-                       "text": v.get("text"), "groups": v["groups"], "level": v["required_level"],
+                       "text": v.get("text"), "type": v.get("type") or (v["groups"][0] if v["groups"] else k), "groups": v["groups"], "level": v["required_level"],
                        "stats": v["stats"], "spawn": [[s["tag"], s["weight"]] for s in v["spawn_weights"]],
                        "tags": v.get("implicit_tags", []), "adds_tags": v.get("adds_tags", []), "essence_only": v.get("is_essence_only"),
                        **changes[k]}
@@ -278,7 +295,7 @@ def main():
     report["market_rates_per_divine"] = rates
 
     os.makedirs(OUT, exist_ok=True)
-    for name, obj in (("mods", mods_out), ("bases", build_bases(base_items, coe)), ("weights", weights_out), ("currency", currency),
+    for name, obj in (("mods", mods_out), ("bases", build_bases(base_items, coe, cur_all)), ("weights", weights_out), ("currency", currency),
                       ("report", report), ("coe_unmatched", unmatched), ("coe_base_tags", coe_base_tags)):
         with open(os.path.join(OUT, f"{name}.json"), "w") as f:
             json.dump(obj, f, indent=None if name in ("mods", "bases", "weights", "currency") else 1, sort_keys=True)

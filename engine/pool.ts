@@ -8,6 +8,19 @@ export const AFFIX_LIMITS: Record<Rarity, Record<Affix, number>> = {
   magic: { prefix: 1, suffix: 1 },
   rare: { prefix: 3, suffix: 3 },
 };
+/** Item classes with different rare limits. Jewels: 2 prefixes + 2 suffixes (community guides, 1.0). */
+const RARE_LIMITS_BY_CLASS: Record<string, Record<Affix, number>> = { Jewel: { prefix: 2, suffix: 2 } };
+
+/** Affix limits for this item at a given rarity, including base implicits that change them.
+ *  The implicit adjustments are applied to rare items only; their effect on magic items is unverified. */
+export function affixLimits(data: GameData, item: Item, rarity: Rarity = item.rarity): Record<Affix, number> {
+  const base = data.bases[item.baseId];
+  if (!base) throw new Error(`Unknown base ${item.baseId}`);
+  if (rarity !== "rare") return AFFIX_LIMITS[rarity];
+  const l = RARE_LIMITS_BY_CLASS[base.item_class] ?? AFFIX_LIMITS.rare;
+  const d = base.affix_limit_delta ?? { prefix: 0, suffix: 0 };
+  return { prefix: Math.max(0, l.prefix + d.prefix), suffix: Math.max(0, l.suffix + d.suffix) };
+}
 
 /** Mod domain that random rolls come from, by item class. */
 export function rollDomain(itemClass: string): string {
@@ -26,7 +39,7 @@ export interface WeightOptions {
 
 export function weightOf(data: GameData, base: BaseDef, modId: string, opts: WeightOptions = {}): UsedWeight {
   const o = opts.overrides?.[modId];
-  if (o !== undefined) return { modId, weight: o, status: "measured" };
+  if (o !== undefined) return { modId, weight: o, status: "scenario" };
   const entry = base.weight_group ? data.weights[modId]?.[base.weight_group] : undefined;
   const fallback = opts.unknownWeight ?? 500;
   if (!entry) return { modId, weight: fallback, status: "missing" };
@@ -52,7 +65,8 @@ export function countAffixes(data: GameData, item: Item): Record<Affix, number> 
   const c = { prefix: 0, suffix: 0 };
   for (const m of item.mods) {
     const def = data.mods[m.id];
-    if (def) c[def.affix]++;
+    if (!def) throw new Error(`Unknown mod ${m.id} on item`);
+    c[def.affix]++;
   }
   return c;
 }
@@ -73,7 +87,7 @@ export function eligibleMods(data: GameData, item: Item, q: PoolQuery = {}, opts
   const view: Item = { ...item, mods: present };
   const tags = itemTags(data, view);
   const counts = countAffixes(data, view);
-  const limits = AFFIX_LIMITS[q.rarity ?? item.rarity];
+  const limits = affixLimits(data, view, q.rarity ?? item.rarity);
   const groupsTaken = new Set(present.flatMap((m) => data.mods[m.id]?.groups ?? []));
   const domain = rollDomain(base.item_class);
   const out: PoolEntry[] = [];
@@ -82,12 +96,32 @@ export function eligibleMods(data: GameData, item: Item, q: PoolQuery = {}, opts
     if (q.affix && mod.affix !== q.affix) continue;
     if (counts[mod.affix] >= limits[mod.affix]) continue;
     if (mod.level > item.itemLevel) continue;
-    if (q.minLevel !== undefined && mod.level < q.minLevel) continue;
     if (mod.groups.some((g) => groupsTaken.has(g))) continue;
     if (!canSpawnOn(mod, tags)) continue;
     const w = weightOf(data, base, id, opts);
     if (w.weight <= 0) continue;
     out.push({ modId: id, affix: mod.affix, weight: w.weight, status: w.status });
+  }
+  return q.minLevel === undefined ? out : applyLevelFloor(data, out, q.minLevel);
+}
+
+/** Greater/Perfect floor. Tooltip: "Added random modifiers are at least this level or higher, except if a
+ *  specific modifier type would be excluded entirely." Per mod type: keep tiers at or above the floor;
+ *  if none are eligible, keep only the highest eligible tier of that type. */
+export function applyLevelFloor(data: GameData, pool: PoolEntry[], minLevel: number): PoolEntry[] {
+  const byType = new Map<string, PoolEntry[]>();
+  for (const e of pool) {
+    const t = data.mods[e.modId]!.type;
+    byType.set(t, [...(byType.get(t) ?? []), e]);
+  }
+  const out: PoolEntry[] = [];
+  for (const entries of byType.values()) {
+    const above = entries.filter((e) => data.mods[e.modId]!.level >= minLevel);
+    if (above.length) out.push(...above);
+    else {
+      const top = Math.max(...entries.map((e) => data.mods[e.modId]!.level));
+      out.push(...entries.filter((e) => data.mods[e.modId]!.level === top));
+    }
   }
   return out;
 }
