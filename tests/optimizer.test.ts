@@ -38,7 +38,10 @@ function abs(goal: Goal, it: Item): string {
     if (m.unrevealed) { d = `U${def.affix[0]}${m.unrevealed.minLevel ? "a" : ""}${m.unrevealed.lord ?? ""}`; continue; }
     const t = goal.targets.findIndex((g) => g.mods.includes(m.id));
     if (t >= 0) { mask |= 1 << t; if (m.fractured) frac |= 1 << t; if (m.desecrated) d = `T${t}`; continue; }
-    if (m.desecrated) { d = `F${def.affix[0]}H`; continue; } // model: a missed reveal counts as a high non-blocking mod
+    if (m.desecrated) {
+      if (tg.some((g) => def.groups.some((x) => g.has(x)))) return "DESECRATED_BLOCKER"; // not a model state: counts as unknown
+      d = `F${def.affix[0]}H`; continue; // model: a missed reveal counts as a high non-blocking mod
+    }
     const b = tg.findIndex((g) => def.groups.some((x) => g.has(x)));
     if (b >= 0) { if (m.fractured) return DEAD; blk |= 1 << b; if (def.level < LOW) blkLow |= 1 << b; continue; }
     const side = def.affix === "prefix" ? 0 : 1;
@@ -49,7 +52,7 @@ function abs(goal: Goal, it: Item): string {
 
 const LORDS: Record<string, AbyssLord> = { Liege: "amanamu", Blackblooded: "kurgal", Sovereign: "ulaman" };
 /** Follow the plan, but apply every step with the real engine on concrete items. Returns mean cost per finished item. */
-function realEngineCost(goal: Goal, plan: Plan, runs: number, seed: number): { cost: number; unknown: number; errors: number } {
+function realEngineCost(goal: Goal, plan: Plan, runs: number, seed: number, _prices?: unknown): { cost: number; unknown: number; errors: number } {
   const r = rng(seed);
   const tierOf = (n: string): Tier => (n.startsWith("Greater") ? "greater" : n.startsWith("Perfect") ? "perfect" : "normal");
   const sideOf = (n: string): Affix | undefined => (n.includes("Sinistral") ? "prefix" : n.includes("Dextral") ? "suffix" : undefined);
@@ -171,16 +174,78 @@ describe("optimizer", () => {
     for (const x of sens) expect(Number.isFinite(x.expectedCost)).toBe(true);
   });
 
+  it("an unreachable goal costs Infinity", () => {
+    const fireOnRing = Object.keys(data.mods).find((id) => id.startsWith("AddedFireDamageIfBlockedRecently"))!;
+    const plan = optimize(data, { baseId: ring, itemLevel: 82, targets: [{ label: "life", mods: life }, { label: "x", mods: [fireOnRing] }] }, live, { basePrice: 0.05 });
+    expect(plan.expectedCost).toBe(Infinity);
+  });
+
+  /** Compare one optimizer action on the abstract state of `item` with the engine's exact result on `item`. */
+  const oneStep = (goal: Goal, item: Item, action: string, engine: (it: Item) => { item: Item; p: number }[]) => {
+    const plan = optimize(data, goal, live, { basePrice: 0.05, includeAllActions: true });
+    const k = abs(goal, item);
+    const st = plan.allActions![k]?.find((x) => x.action === action);
+    expect(st, `${action} offered on ${k}`).toBeDefined();
+    const exact = new Map<string, number>();
+    for (const o of engine(item)) { const kk = abs(goal, o.item); exact.set(kk, (exact.get(kk) ?? 0) + o.p); }
+    for (const n of st!.next) expect(n.p, n.key).toBeCloseTo(exact.get(n.key) ?? 0, 9);
+    for (const [kk, p] of exact) expect(st!.next.find((n) => n.key === kk)?.p ?? 0, kk).toBeCloseTo(p, 9);
+    return st!;
+  };
+  const lowSuffix = pool.find((e) => e.affix === "suffix" && data.mods[e.modId]!.level < 46 && !fire.includes(e.modId) && !/Resist/.test(e.modId))!.modId;
+
+  it("Whittling with one low mod matches the engine exactly", () => {
+    const item: Item = { baseId: ring, itemLevel: 82, rarity: "rare", mods: [{ id: "IncreasedLife8" }, { id: lowSuffix }] };
+    const st = oneStep(goalOf(46, 46), item, "Chaos Orb + Whittling", (it) => whittlingChaos(data, it).outcomes);
+    expect(st.flags.some((f) => /worst case/.test(f))).toBe(false);
+  });
+
+  it("Whittling with no known-lowest mod assumes the worst alternative (review finding)", () => {
+    const goal = goalOf(46, 46);
+    const plan = optimize(data, goal, live, { basePrice: 0.05, includeAllActions: true });
+    const highSuffix = pool.find((e) => e.affix === "suffix" && data.mods[e.modId]!.level >= 46 && !fire.includes(e.modId) && !/Resist/.test(e.modId))!.modId;
+    const k = abs(goal, { baseId: ring, itemLevel: 82, rarity: "rare", mods: [{ id: "IncreasedLife8" }, { id: highSuffix }] });
+    const st = plan.allActions![k]!.find((x) => x.action === "Chaos Orb + Whittling")!;
+    expect(st.flags.some((f) => /worst case/.test(f))).toBe(true);
+  });
+
+  it("bones (with lord and Necromancy omens) and Light match the engine exactly", () => {
+    const goal: Goal = { baseId: ring, itemLevel: 82, targets: [{ label: "life", mods: life }, { label: "Ulaman res", mods: ["AbyssModArmourJewelleryUlamanSuffixLightningChaosResistance"] }] };
+    const full: Item = { baseId: ring, itemLevel: 82, rarity: "rare", mods: [{ id: "IncreasedLife8" }, { id: lowSuffix }, ...pool.filter((e) => e.affix === "prefix" && !life.includes(e.modId)).slice(0, 1).map((e) => ({ id: e.modId }))] };
+    oneStep(goal, full, "Preserved Collarbone", (it) => desecrate(data, it, { kind: "collarbone", tier: "preserved" }).outcomes);
+    oneStep(goal, full, "Preserved Collarbone + the Sovereign + Dextral Necromancy", (it) => desecrate(data, it, { kind: "collarbone", tier: "preserved" }, { lord: "ulaman", affix: "suffix" }).outcomes);
+    const withDes: Item = { ...full, mods: [...full.mods, { id: "AbyssModRingAmuletUlamanSuffixSkillSpeed", desecrated: true }] };
+    oneStep(goal, withDes, "Orb of Annulment + Light", (it) => annulDesecrated(data, it).outcomes);
+  });
+
   // Regression against the real engine (review: tier-restricted targets were 3x off on single steps).
   const lordGoal: Goal = { baseId: ring, itemLevel: 82, targets: [{ label: "life", mods: life }, { label: "Ulaman lightning/chaos res", mods: ["AbyssModArmourJewelleryUlamanSuffixLightningChaosResistance"] }] };
-  const whittleGoal: Goal = goalOf(54, 0);
+  const whittleGoal: Goal = goalOf(54, 0); // life >= 54 plus any fire res
+  // Omens priced cheaply on purpose so the plan uses Whittling, Abyssal Echoes and Light and the follower checks them.
+  const cheapOmens = { ...live, "Omen of Whittling": { divine: 0.001, lowVolume: false }, "Omen of Abyssal Echoes": { divine: 0.001, lowVolume: false }, "Omen of Light": { divine: 0.001, lowVolume: false } };
+  const omenGoal: Goal = { baseId: ring, itemLevel: 82, targets: [{ label: "life", mods: by(/^IncreasedLife$/, 54) }, { label: "Ulaman res", mods: ["AbyssModArmourJewelleryUlamanSuffixLightningChaosResistance"] }] };
+  it("real-engine simulation agrees with the plan (cheap omens: Whittling, Echoes, Light)", () => {
+    const plan = optimize(data, omenGoal, cheapOmens, { basePrice: 0.05 });
+    const reach = new Set<string>(); const seen = new Set([START]); const st = [START];
+    while (st.length) { const s = plan.policy[st.pop()!]; if (!s) continue; reach.add(s.action); for (const n of s.next) if (!seen.has(n.key)) { seen.add(n.key); st.push(n.key); } }
+    const used = [...reach].filter((a) => /Whittling|Echoes|Light/.test(a));
+    expect(used.some((a) => /Whittling/.test(a))).toBe(true);
+    expect(used.some((a) => /Echoes/.test(a))).toBe(true);
+    const sim = realEngineCost(omenGoal, plan, 600, 13, cheapOmens);
+    console.log("REGRESSION cheap omens", plan.expectedCost.toFixed(4), sim.cost.toFixed(4), (sim.cost / plan.expectedCost).toFixed(3), used.join(", "));
+    expect(sim.unknown).toBe(0);
+    expect(sim.errors).toBe(0);
+    expect(sim.cost / plan.expectedCost).toBeGreaterThan(0.7);
+    expect(sim.cost / plan.expectedCost).toBeLessThan(1.2);
+  }, 600000);
+
   for (const [name, goal, ess] of [["all tiers", goalOf(0, 0), false], ["high tiers", goalOf(46, 46), false], ["essences", goalOf(0, 24), true],
-    ["desecration with a lord mod", lordGoal, false], ["top-tier life only", whittleGoal, false]] as const) {
+    ["desecration with a lord mod", lordGoal, false], ["life >= 54 + any fire res", whittleGoal, false]] as const) {
     it(`real-engine simulation agrees with the plan (${name})`, () => {
       const plan = optimize(data, goal, live, { basePrice: 0.05, ...(ess ? { essences, essenceText } : {}) });
       const sim = realEngineCost(goal, plan, 600, 11);
       console.log("REGRESSION", name, plan.expectedCost.toFixed(4), sim.cost.toFixed(4), (sim.cost / plan.expectedCost).toFixed(3), plan.policy[START]!.action,
-        [...new Set(Object.values(plan.policy).map((x) => x.action.split(" + ")[0]))].join(", "));
+        [...new Set(Object.values(plan.policy).map((x) => x.action))].join(", "));
       expect(sim.unknown).toBe(0);
       expect(sim.errors).toBe(0);
       expect(sim.cost / plan.expectedCost).toBeGreaterThan(0.8);

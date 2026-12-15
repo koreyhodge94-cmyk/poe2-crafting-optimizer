@@ -91,6 +91,7 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
   if (T === 0 || T > 6) throw new Error("Give 1 to 6 targets");
   if (!(opts.basePrice >= 0)) throw new Error("basePrice (divines for a fresh base) is required");
   const notes: string[] = [];
+  for (const t of goal.targets) if (t.mods.length === 0) throw new Error(`Target ${t.label} has no accepted modifier`);
   const side: Affix[] = goal.targets.map((t) => {
     const sides = new Set(t.mods.map((id) => data.mods[id]!.affix));
     if (sides.size !== 1) throw new Error(`Target ${t.label} mixes prefixes and suffixes`);
@@ -236,7 +237,8 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
   const dist = (xs: P[]): Dist => { const d: Dist = new Map(); for (const x of xs) add(d, x.s, x.p); return d; };
 
   // ---- actions -------------------------------------------------------------------------------------------------
-  interface Action { name: string; uses: string[]; cost: number; d: Dist; flags: string[]; unknown: boolean }
+  /** alts: one outcome distribution, or several when the model can't tell which happens; then the worst is assumed. */
+  interface Action { name: string; uses: string[]; cost: number; alts: Dist[]; flags: string[]; unknown: boolean }
   const tiers: [Tier, string, string, string][] = [
     ["normal", "Exalted Orb", "Chaos Orb", "Regal Orb"],
     ["greater", "Greater Exalted Orb", "Greater Chaos Orb", "Greater Regal Orb"],
@@ -272,15 +274,16 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
 
   const WEIGHTS = "uses spawn weights that are not directly measured for 1.0";
   function maker(out: Action[], extraCost = 0) {
-    return (name: string, uses: string[], build: () => Dist, flags: string[] = []) => {
+    return (name: string, uses: string[], build: () => Dist | Dist[], flags: string[] = []) => {
       const c = total(uses);
       if (c === undefined) return;
       inexact = false;
       unknownW = false;
-      let d: Dist;
-      try { d = build(); } catch (e) { if (e instanceof CraftError) return; throw e; }
-      if (d.size === 0) return;
-      out.push({ name, uses, cost: c + extraCost, d, flags: inexact ? [...flags, WEIGHTS] : flags, unknown: unknownW });
+      let built: Dist | Dist[];
+      try { built = build(); } catch (e) { if (e instanceof CraftError) return; throw e; }
+      const alts = (Array.isArray(built) ? built : [built]).filter((d) => d.size > 0);
+      if (alts.length === 0) return;
+      out.push({ name, uses, cost: c + extraCost, alts, flags: inexact ? [...flags, WEIGHTS] : flags, unknown: unknownW });
     };
   }
   const revealCache = new Map<string, ReturnType<typeof reveal>>();
@@ -368,18 +371,18 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
         const erasure = omen ? [`Omen of ${omen} Erasure`] : [];
         if (nonFrac(a) > 0)
           push(`${ch}${omen ? ` + ${omen} Erasure` : ""}`, [ch, ...erasure], () => then(uniform(removals(s, a)), (x) => addMod(x, { minLevel: chMin })));
-        // Omen of Whittling: removes the lowest-level mod. Low non-target mods are below every target. When there is no
-        // low one, the abstract state can't tell which is lowest, so a wanted mod is assumed lost (pessimistic).
+        // Omen of Whittling: removes the lowest-level mod. Low non-target mods are below every target, so if there is one,
+        // the removed mod is one of the lows. Which one, or (with no low) which of the rest, the abstract state can't
+        // tell: every possibility is kept as an alternative and the solver assumes the worst one.
         const cand = removals(s, a).filter((r) => r.low !== "unrevealed");
         if (cand.length > 0) {
           const lows = cand.filter((r) => r.low === true);
-          const targets = cand.filter((r) => r.low === "target");
-          const pick = lows.length ? lows : targets.length ? targets : cand;
-          const flags = [lows.length > 1 ? "which low mod is lowest is unknown; uniform assumed" : "",
-            !lows.length && targets.length ? "no mod is known to be lower than the wanted ones; assumed a wanted mod is removed (pessimistic)" : "",
-            !lows.length && !targets.length && cand.length > 1 ? "which mod is lowest is unknown; uniform assumed" : "",
+          const pool = lows.length ? lows : cand;
+          const distinct = [...new Map(pool.map((r) => [key(r.s), r.s])).values()];
+          const flags = [distinct.length > 1 ? "which mod is the lowest is unknown here; the worst case is assumed" : "",
             omen ? "Whittling with an Erasure omen (lowest within that side) is community-reported, unverified" : ""].filter(Boolean);
-          push(`${ch} + Whittling${omen ? ` + ${omen} Erasure` : ""}`, [ch, "Omen of Whittling", ...erasure], () => then(uniform(pick), (x) => addMod(x, { minLevel: chMin })), flags);
+          push(`${ch} + Whittling${omen ? ` + ${omen} Erasure` : ""}`, [ch, "Omen of Whittling", ...erasure],
+            () => distinct.map((x) => then([{ s: x, p: 1 }], (y) => addMod(y, { minLevel: chMin }))), flags);
         }
       }
     }
@@ -459,14 +462,14 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
   const visit = (s: S) => { const k = key(s); if (!states.has(k)) { states.set(k, s); queue.push(s); } };
   const T0 = Date.now();
   const start = startActions();
-  for (const a of start) for (const { s } of a.d.values()) visit(s);
+  for (const a of start) for (const d of a.alts) for (const { s } of d.values()) visit(s);
   while (queue.length) {
     const s = queue.pop()!;
     const k = key(s);
     if (isGoal(s) || k === DEAD) { acts.set(k, []); continue; }
     const as = actions(s);
     acts.set(k, as);
-    for (const a of as) for (const { s: n } of a.d.values()) visit(n);
+    for (const a of as) for (const d of a.alts) for (const { s: n } of d.values()) visit(n);
   }
 
   if (process.env.OPT_DEBUG) console.log('explored', Date.now() - T0, states.size);
@@ -481,13 +484,18 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
   keys.forEach((k, i) => { if (i > 0 && isGoal(states.get(k)!)) goalAt[i] = 1; });
   // Each compiled action keeps its self-loop apart: repeating an action until the state changes costs
   // (cost + sum over other outcomes p*V) / (1 - p_self), which is exact and makes the sweeps converge much faster.
-  interface CA { a: Action; cost: number; to: Int32Array; p: Float64Array; stay: number; sig: string }
+  interface Part { to: Int32Array; p: Float64Array; stay: number }
+  interface CA { a: Action; cost: number; parts: Part[]; sig: string }
   const compile = (self: number) => (a: Action): CA => {
-    const es = [...a.d].map(([k, e]) => [idx.get(k)!, e.p] as const);
-    const stay = es.filter(([t]) => t === self).reduce((x, [, p]) => x + p, 0);
-    const rest = es.filter(([t]) => t !== self);
-    return { a, cost: a.cost, to: Int32Array.from(rest.map(([t]) => t)), p: Float64Array.from(rest.map(([, p]) => p)), stay,
-      sig: es.map(([t, p]) => `${t}:${p.toPrecision(15)}`).sort().join(";") };
+    const sigs: string[] = [];
+    const parts = a.alts.map((d) => {
+      const es = [...d].map(([k, e]) => [idx.get(k)!, e.p] as const);
+      sigs.push(es.map(([t, p]) => `${t}:${p.toPrecision(15)}`).sort().join(";"));
+      const stay = es.filter(([t]) => t === self).reduce((x, [, p]) => x + p, 0);
+      const rest = es.filter(([t]) => t !== self);
+      return { to: Int32Array.from(rest.map(([t]) => t)), p: Float64Array.from(rest.map(([, p]) => p)), stay };
+    });
+    return { a, cost: a.cost, parts, sig: sigs.sort().join("||") };
   };
   // Drop exactly dominated actions: same outcome distribution, higher price (e.g. a Greater orb whose floor changes nothing).
   const prune = (cs: CA[]) => {
@@ -499,12 +507,13 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
   const V = new Float64Array(keys.length).fill(INF);
   goalAt.forEach((g, i) => { if (g) V[i] = 0; });
   const choice = new Int32Array(keys.length).fill(-1);
-  const qv = (c: CA) => {
+  const qPart = (cost: number, c: Part) => {
     if (c.stay >= 1 - 1e-15) return INF;
-    let v = c.cost;
+    let v = cost;
     for (let e = 0; e < c.to.length; e++) v += c.p[e]! * V[c.to[e]!]!;
     return v / (1 - c.stay);
   };
+  const qv = (c: CA) => { let w = -Infinity; for (const part of c.parts) w = Math.max(w, qPart(c.cost, part)); return w; };
   const maxIt = opts.maxIterations ?? 200000;
   // The restart value R couples every state to START, which makes plain value iteration crawl. Instead: for a fixed R,
   // solve the states (restart costs R), compute g(R) = (best start value) - R, and find the root of g by the secant
@@ -536,10 +545,12 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
     return sv;
   };
   let converged = false;
+  // Every explored state is reachable from START, so the goal is reachable iff some explored state is a goal.
+  const goalReachable = goalAt.some((g) => g === 1);
   let r0 = 1e6;
   let g0 = inner(r0, 1e-6, 50) - r0; // rough: only used for the first secant slope
   let r1 = Math.min(r0, g0 + r0);
-  for (let outer = 0; outer < 100 && itN < maxIt; outer++) {
+  for (let outer = 0; goalReachable && outer < 100 && itN < maxIt; outer++) {
     const before = itN;
     const tol = Math.max(1e-10, Math.min(1e-4, (1e-2 * Math.abs(g0)) / Math.max(1e-9, r1)));
     let g1 = inner(r1, tol) - r1;
@@ -556,12 +567,17 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
   const best = new Map<string, Action | null>();
   keys.forEach((k, i) => { if (!goalAt[i]) best.set(k, choice[i]! >= 0 ? cacts[i]![choice[i]!]!.a : null); });
   const vOf = (k: string) => V[idx.get(k)!]!;
-  const reachable = vStart < INF / 10;
+  const reachable = goalReachable && vStart < INF / 10;
   if (!reachable) notes.push("No combination of the available currency reaches this target.");
   else if (!converged) notes.push("The search stopped before it settled; the expected cost may be slightly off.");
 
-  const q = (a: Action) => { let v = a.cost; for (const [nk, { p }] of a.d) v += p * vOf(nk); return v; };
-  const toStep = (a: Action): Step => ({ action: a.name, uses: a.uses, cost: a.cost, value: q(a), flags: a.flags, next: [...a.d].map(([nk, { p }]) => ({ key: nk, p })) });
+  const qd = (a: Action, d: Dist) => { let v = a.cost; for (const [nk, { p }] of d) v += p * vOf(nk); return v; };
+  // The step shows the worst alternative (the one the solver assumed).
+  const worst = (a: Action) => a.alts.reduce((w, d) => (qd(a, d) > qd(a, w) ? d : w), a.alts[0]!);
+  const toStep = (a: Action): Step => {
+    const d = worst(a);
+    return { action: a.name, uses: a.uses, cost: a.cost, value: qd(a, d), flags: a.flags, next: [...d].map(([nk, { p }]) => ({ key: nk, p })) };
+  };
   const policy: Record<string, Step> = {};
   for (const [k, a] of best) policy[k] = a ? toStep(a) : { action: "Restart with a new base", uses: [], next: [], cost: 0, value: vStart, flags: [] };
 
