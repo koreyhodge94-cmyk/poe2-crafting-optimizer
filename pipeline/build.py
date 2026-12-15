@@ -12,7 +12,7 @@ Weight status values (see docs/weights.md):
   unknown            no measured weight (placeholder "1", or no community entry at all)
   conflict           sources disagree on whether the mod can roll on this base
 """
-import collections, json, os
+import collections, json, os, re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, "data", "raw")
@@ -20,6 +20,9 @@ OUT = os.path.join(ROOT, "data", "build")
 
 AFFIX_DOMAINS = {"item", "desecrated", "flask", "misc", "tablet", "conquerors"}
 AFFIXES = {"prefix", "suffix"}
+COE_MGROUP_DOMAINS = {"1": {"item", "flask", "misc", "tablet", "conquerors"}, "10": {"desecrated"}}
+# Craft of Exile says these bases cannot be recombined, so their weights were estimated from trade listings.
+ESTIMATED_BASE_TAGS = {"jewel", "utility_flask", "tower_augment", "map"}
 
 
 def load_js_json(path):
@@ -40,8 +43,22 @@ def spawn_weight(mod, tags):
     return 0
 
 
-def positive_tags(mod):
-    return sorted(s["tag"] for s in mod["spawn_weights"] if s["weight"] > 0)
+def spawn_list(mod):
+    return [(s["tag"], s["weight"]) for s in mod["spawn_weights"]]
+
+
+_NUM = re.compile(r"\(?[+-]?\d+(?:\.\d+)?(?:\s*-\s*[+-]?\d+(?:\.\d+)?)?\)?")
+_LINK = re.compile(r"\[([^\]|]+)\|([^\]]+)\]|\[([^\]]+)\]")
+
+
+def norm_text(t):
+    """Template form of a mod line, so CoE's '#% increased X' compares with game '(10-20)% increased [X|X]'."""
+    if not t:
+        return ""
+    t = _LINK.sub(lambda m: m.group(2) or m.group(3), t)
+    t = _NUM.sub("#", t.replace("\r", "").replace("\n", ", "))
+    t = t.replace("+#", "#").replace("-#", "#")
+    return re.sub(r"\s+", " ", t).strip().lower()
 
 
 def stat_sig(mod):
@@ -58,8 +75,14 @@ def classify_changes(cur, base):
         changes = []
         if stat_sig(v) != stat_sig(b):
             changes.append("values")
-        if positive_tags(v) != positive_tags(b):
+        if spawn_list(v) != spawn_list(b):
             changes.append("spawn_tags")
+        if sorted(v["groups"]) != sorted(b["groups"]):
+            changes.append("groups")
+        if sorted(v.get("implicit_tags", [])) != sorted(b.get("implicit_tags", [])):
+            changes.append("mod_tags")
+        if v["domain"] != b["domain"]:
+            changes.append("domain")
         if v["required_level"] != b["required_level"]:
             changes.append("level")
         if v["generation_type"] != b["generation_type"]:
@@ -93,6 +116,8 @@ def match_coe(coe, mods, base_items):
     for bi in coe["bitems"]["seq"]:
         items_of_base[bi["id_base"]].append(bi["name_bitem"])
     coe_bases = {b["id_base"]: b for b in coe["bases"]["seq"]}
+    for bid, names in items_of_base.items():  # some CoE bases exist only in bitems
+        coe_bases.setdefault(bid, {"id_base": bid, "name_base": f"{names[0]} (CoE base {bid})"})
     base_tags = {}
     for bid in coe_bases:
         tagsets = [t for n in items_of_base[bid] for t in by_name.get(n, [])]
@@ -112,6 +137,12 @@ def match_coe(coe, mods, base_items):
         cm = coe_mods.get(mid)
         if not cm or cm["affix"] not in AFFIXES:
             continue
+        # CoE mod groups: 1 = Base, 10 = Desecrated, 13 = Essence (essence-granted, weight 0; not random rolls)
+        if cm["id_mgroup"] not in COE_MGROUP_DOMAINS:
+            stats["skipped_essence_group"] += sum(len(t) for t in per_base.values())
+            continue
+        allowed_domains = COE_MGROUP_DOMAINS[cm["id_mgroup"]]
+        coe_text = norm_text(cm["name_modifier"])
         groups = (json.loads(cm["modgroups"]) if cm.get("modgroups") else None) or []
         for bid, tiers in per_base.items():
             tags = base_tags.get(bid)
@@ -119,14 +150,20 @@ def match_coe(coe, mods, base_items):
             if not tags:
                 stats["coe_base_unmapped"] += len(tiers)
                 continue
-            pool = {k for g in groups for k in by_group.get((g, cm["affix"]), []) if spawn_weight(mods[k], tags) > 0}
+            pool = {k for g in groups for k in by_group.get((g, cm["affix"]), [])
+                    if mods[k]["domain"] in allowed_domains and spawn_weight(mods[k], tags) > 0}
             for t in tiers:
                 cands = [k for k in pool if mods[k]["required_level"] == int(t["ilvl"])]
+                if len(cands) > 1:  # siblings in one group: decide by the mod's wording
+                    by_text = [k for k in cands if norm_text(mods[k].get("text")) == coe_text]
+                    if by_text:
+                        cands = by_text
                 if len(cands) > 1 and t.get("nvalues"):
-                    nv = [x if isinstance(x, list) else [x, x] for x in json.loads(t["nvalues"])]
-                    cands = [k for k in cands if [[s["min"], s["max"]] for s in mods[k]["stats"]][:len(nv)] == nv] or cands
+                    nv = [sorted(map(abs, x)) if isinstance(x, list) else [abs(x)] * 2 for x in json.loads(t["nvalues"])]
+                    by_val = [k for k in cands if [sorted((abs(s["min"]), abs(s["max"]))) for s in mods[k]["stats"]][:len(nv)] == nv]
+                    cands = by_val or cands
                 if len(cands) == 1:
-                    weights[cands[0]][bname] = int(t["weighting"])
+                    weights[cands[0]].setdefault(bname, []).append(int(t["weighting"]))
                     stats["matched"] += 1
                 else:
                     stats["ambiguous" if cands else "no_game_mod"] += 1
@@ -157,16 +194,25 @@ def main():
     status_count = collections.Counter()
     for k, per_base in coe_w.items():
         entry = {}
-        for bname, w in per_base.items():
-            if w == 1:
+        for bname, ws in per_base.items():
+            distinct = sorted(set(ws))
+            w = distinct[0]
+            estimated = bool(ESTIMATED_BASE_TAGS & set(coe_base_tags.get(bname, [])))
+            if len(distinct) > 1:
+                st = "conflict"  # two community tiers landed on the same game mod with different weights
+            elif w == 1:
                 st = "unknown"
             elif w == 0:
-                st = "conflict"  # game says it rolls on this base, CoE says weight 0
+                st = "conflict"  # game says it rolls on this base, community weight is 0
+            elif estimated:
+                st = "estimated"
             elif changes[k]["since_0_4"] == "unchanged":
                 st = "measured"
             else:
                 st = "measured_changed"
-            entry[bname] = {"weight": w if w > 1 else None, "status": st}
+            entry[bname] = {"weight": w if w > 1 and len(distinct) == 1 else None, "status": st}
+            if st == "conflict":
+                entry[bname]["source_values"] = distinct
             status_count[st] += 1
         weights_out[k] = entry
 

@@ -8,22 +8,23 @@
   "tablet": 90
  },
  "coe_match": {
-  "ambiguous": 428,
-  "coe_base_unmapped": 1058,
-  "matched": 10062,
-  "no_game_mod": 701
+  "ambiguous": 20,
+  "coe_base_unmapped": 232,
+  "matched": 11238,
+  "no_game_mod": 144,
+  "skipped_essence_group": 615
  },
  "mods_total": 3745,
- "rollable_item_mods_with_no_coe_entry": 1592,
+ "rollable_item_mods_with_no_coe_entry": 1513,
  "since_0_4": {
-  "changed": 825,
+  "changed": 1075,
   "new": 1213,
-  "unchanged": 1707
+  "unchanged": 1457
  },
  "weight_entries_by_status": {
-  "conflict": 30,
-  "measured": 5195,
-  "measured_changed": 2459,
-  "unknown": 2266
+  "estimated": 234,
+  "measured": 4034,
+  "measured_changed": 3645,
+  "unknown": 3325
  }
 }

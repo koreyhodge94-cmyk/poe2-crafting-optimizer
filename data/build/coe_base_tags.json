@@ -203,6 +203,13 @@
   "armour",
   "default"
  ],
+ "Garment (CoE base 51)": [
+  "str_dex_int_armour",
+  "runeforged",
+  "body_armour",
+  "armour",
+  "default"
+ ],
  "Gloves (DEX)": [
   "dex_armour",
   "gloves",
@@ -239,6 +246,27 @@
  "Gloves (STR/INT)": [
   "str_int_armour",
   "gloves",
+  "armour",
+  "default"
+ ],
+ "Grand Cuisses (CoE base 232)": [
+  "str_dex_int_armour",
+  "runeforged",
+  "boots",
+  "armour",
+  "default"
+ ],
+ "Grand Manchettes (CoE base 231)": [
+  "str_dex_int_armour",
+  "runeforged",
+  "gloves",
+  "armour",
+  "default"
+ ],
+ "Grand Visage (CoE base 230)": [
+  "str_dex_int_armour",
+  "runeforged",
+  "helmet",
   "armour",
   "default"
  ],
