@@ -29,6 +29,7 @@ export interface BaseDef {
   release_state: string;
   weight_group: string | null; // community weight table to use for this base
   affix_limit_delta: { prefix: number; suffix: number }; // from implicits like Penumbra Ring (+2 prefix / -2 suffix)
+  max_quality_bonus?: number; // "+X% to Maximum Quality" implicits (Breach Ring +20, Refined Breach Ring +25)
 }
 
 export type WeightStatus = "measured" | "measured_changed" | "estimated" | "unknown" | "conflict" | "scenario";

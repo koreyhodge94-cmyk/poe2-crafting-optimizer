@@ -1,4 +1,4 @@
-"""Forgemaster/Reforging Bench "X of a Kind" recipes (3 of one item -> 1 of the next) from poe2db's Reforging_Bench page.
+"""Reforging Bench "X of a Kind" recipes (3 of one item -> 1 of the next) from poe2db's Reforging_Bench page.
 
 These are fixed conversions, so the optimizer can buy the cheaper route (e.g. 3 Lesser essences -> 1 essence).
 Usage: python3 pipeline/bench_poe2db.py   (writes data/build/bench_recipes.json)

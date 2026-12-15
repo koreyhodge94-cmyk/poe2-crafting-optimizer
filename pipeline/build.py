@@ -119,7 +119,9 @@ def build_bases(base_items, coe, all_mods):
         keep[k] = {"name": v["name"], "item_class": v["item_class"], "tags": v["tags"],
                    "drop_level": v.get("drop_level"), "release_state": v.get("release_state"),
                    "implicits": v.get("implicits", []), "weight_group": coe_by_item.get(v["name"]),
-                   "affix_limit_delta": affix_limit_delta(v.get("implicits", []), all_mods)}
+                   "affix_limit_delta": affix_limit_delta(v.get("implicits", []), all_mods),
+                   "max_quality_bonus": sum(st["max"] for mid in v.get("implicits", []) for st in all_mods.get(mid, {}).get("stats", [])
+                                            if st["id"] == "local_maximum_quality_+")}
     return keep
 
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { findBase, loadGameData } from "../engine/data";
 import { CraftError, exalt } from "../engine/currency";
-import { applyCatalyst, catalysingExalt, flux } from "../engine/catalysts";
+import { applyCatalyst, CATALYST_BOOST_SCENARIOS, catalysingExalt, flux, maxQuality } from "../engine/catalysts";
 import type { Item } from "../engine/types";
 
 const data = loadGameData();
@@ -25,7 +25,7 @@ describe("catalysts and fluxes", () => {
     const plain = exalt(data, base);
     const lifeP = (os: { item: Item; p: number }[]) =>
       sum(os.filter((o) => data.mods[o.item.mods[0]!.id]!.crafting_tags.includes("life")));
-    const cat = catalysingExalt(data, applyCatalyst(data, base, "Flesh Catalyst", 20));
+    const cat = catalysingExalt(data, applyCatalyst(data, base, "Flesh Catalyst", 20), CATALYST_BOOST_SCENARIOS.high!);
     expect(sum(cat.outcomes)).toBeCloseTo(1, 9);
     expect(lifeP(cat.outcomes)).toBeGreaterThan(lifeP(plain.outcomes));
     expect(cat.uncertain).toBe(true);
@@ -44,6 +44,16 @@ describe("catalysts and fluxes", () => {
     const v = flux(data, { ...item, mods: [{ id: "FireResist8" }] }, "Void Flux");
     expect(v.outcomes[0]!.item.mods[0]!.id).toBe("ChaosResist6");
     expect(v.uncertain).toBe(true);
+    // item level is respected: ChaosResist6 is level 81
+    const low = flux(data, { ...item, itemLevel: 75, mods: [{ id: "FireResist7" }] }, "Void Flux");
+    expect(data.mods[low.outcomes[0]!.item.mods[0]!.id]!.level).toBeLessThanOrEqual(75);
     expect(() => flux(data, { ...item, mods: [{ id: "ColdResist2" }] }, "Chilling Flux")).toThrow(CraftError);
+  });
+
+  it("quality cap includes Breach Ring and Essence of the Breach, max 50", () => {
+    expect(maxQuality(data, { baseId: ring, itemLevel: 82, rarity: "rare", mods: [] })).toBe(20);
+    const breach = findBase(data, "Breach Ring");
+    expect(maxQuality(data, { baseId: breach, itemLevel: 82, rarity: "rare", mods: [] })).toBe(40);
+    expect(maxQuality(data, { baseId: breach, itemLevel: 82, rarity: "rare", mods: [{ id: "EssenceBreach", fractured: true }] })).toBe(50);
   });
 });
