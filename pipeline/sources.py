@@ -13,7 +13,7 @@ GAME_PIN = {"commit": "70f3cab9de23ffec9f1f514741074f02380405ab", "patch": "1.0.
 # Baseline used to decide whether a mod changed since community weights were last measured
 # (Craft of Exile changelog: weights last refreshed 2025-12-20, patch 0.4).
 GAME_BASELINE = {"commit": "26f7969", "patch": "0.4.0.4.3"}
-GAME_FILES = ["data/mods.json", "data/base_items.json", "data/item_classes.json"]
+GAME_FILES = ["data/mods.json", "data/base_items.json", "data/item_classes.json", "data/tag_details.json"]
 
 # Community weights: Prohibited Library (Krakenbul) recombinator data, as published by Craft of Exile.
 COE_URL = "https://www.craftofexile.com/json/poe2/main/poec_data.json"

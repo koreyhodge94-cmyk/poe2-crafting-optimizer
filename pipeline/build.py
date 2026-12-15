@@ -245,6 +245,9 @@ def main():
     base_all = json.load(open(os.path.join(RAW, "game/baseline/mods.json")))
     base_items = json.load(open(os.path.join(RAW, "game/current/base_items.json")))
     coe = load_js_json(os.path.join(RAW, "coe/poec_data.json"))
+    # tags the game shows on mods and uses for crafting (Homogenising omens etc.); the rest are internal
+    tag_details = json.load(open(os.path.join(RAW, "game/current/tag_details.json")))
+    crafting_tags = {t for t, d in tag_details.items() if d.get("used_in_crafting")}
 
     mods = affix_mods(cur_all)
     changes = classify_changes(mods, affix_mods(base_all))
@@ -255,7 +258,8 @@ def main():
         mods_out[k] = {"name": v["name"], "affix": v["generation_type"], "domain": v["domain"],
                        "text": v.get("text"), "type": v.get("type") or (v["groups"][0] if v["groups"] else k), "groups": v["groups"], "level": v["required_level"],
                        "stats": v["stats"], "spawn": [[s["tag"], s["weight"]] for s in v["spawn_weights"]],
-                       "tags": v.get("implicit_tags", []), "adds_tags": v.get("adds_tags", []), "essence_only": v.get("is_essence_only"),
+                       "tags": v.get("implicit_tags", []),
+                       "crafting_tags": [t for t in v.get("implicit_tags", []) if t in crafting_tags], "adds_tags": v.get("adds_tags", []), "essence_only": v.get("is_essence_only"),
                        **changes[k]}
 
     weights_out = {}

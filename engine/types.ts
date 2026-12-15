@@ -15,7 +15,8 @@ export interface ModDef {
   level: number;
   stats: StatRange[];
   spawn: [string, number][]; // ordered: first tag the item has decides
-  tags: string[];            // mod tags (e.g. "fire", "attack"), used by some omens
+  tags: string[];            // all mod tags, including internal ones (e.g. "drop", "has_attack_mod")
+  crafting_tags: string[];   // only the tags the game shows and uses for crafting (tag_details used_in_crafting)
   adds_tags: string[];       // tags this mod adds to the item (can block other mods)
   since_0_4: "new" | "changed" | "unchanged";
 }

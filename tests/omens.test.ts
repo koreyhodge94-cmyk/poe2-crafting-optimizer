@@ -48,12 +48,45 @@ describe("omens", () => {
   it("Homogenising Exaltation only adds mods sharing a type, and is flagged", () => {
     const item = fourMod();
     item.mods = item.mods.slice(0, 1);
-    const tags = new Set(data.mods[item.mods[0]!.id]!.tags);
+    const tags = new Set(data.mods[item.mods[0]!.id]!.crafting_tags);
     const r = homogenising(data, item, "exalt");
     expect(r.uncertain).toBe(true);
     for (const o of r.outcomes) {
       const added = o.item.mods.find((m) => m.id !== item.mods[0]!.id)!;
-      expect(data.mods[added.id]!.tags.some((t) => tags.has(t))).toBe(true);
+      expect(data.mods[added.id]!.crafting_tags.some((t) => tags.has(t))).toBe(true);
+    }
+  });
+
+  it("Homogenising ignores internal tags: item rarity can't be matched", () => {
+    const rarity = Object.keys(data.mods).find((k) => k.startsWith("ItemFoundRarityIncrease") && data.mods[k]!.domain === "item")!;
+    expect(data.mods[rarity]!.tags).toContain("drop");
+    expect(data.mods[rarity]!.crafting_tags).toHaveLength(0);
+    expect(() => homogenising(data, { baseId: ring, itemLevel: 82, rarity: "rare", mods: [{ id: rarity }] }, "exalt")).toThrow(CraftError);
+  });
+
+  it("Greater + Homogenising Exaltation adds two matching mods", () => {
+    const item = fourMod();
+    item.mods = item.mods.slice(0, 1);
+    const r = homogenising(data, item, "exalt", {}, 2);
+    expect(r.uncertain).toBe(true);
+    expect(sum(r.outcomes)).toBeCloseTo(1, 9);
+    for (const o of r.outcomes) expect(o.item.mods.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("Whittling + Erasure takes the lowest mod on the chosen side only", () => {
+    for (const affix of ["prefix", "suffix"] as const) {
+      const item = fourMod(11);
+      const side = item.mods.filter((m) => data.mods[m.id]!.affix === affix);
+      if (side.length === 0) continue;
+      const low = Math.min(...side.map((m) => data.mods[m.id]!.level));
+      const lowest = side.filter((m) => data.mods[m.id]!.level === low).map((m) => m.id);
+      const r = whittlingChaos(data, item, { affix });
+      expect(r.uncertain).toBe(true);
+      expect(sum(r.outcomes)).toBeCloseTo(1, 9);
+      for (const o of r.outcomes) {
+        const removed = item.mods.filter((m) => !o.item.mods.some((x) => x.id === m.id)).map((m) => m.id);
+        for (const id of removed) expect(lowest).toContain(id);
+      }
     }
   });
 

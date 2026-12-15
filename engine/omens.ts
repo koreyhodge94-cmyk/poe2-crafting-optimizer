@@ -58,9 +58,11 @@ export function annulDesecrated(data: GameData, item: Item): ActionResult {
   };
 }
 
-/** Omen of Whittling: "your next Chaos Orb will remove the lowest level modifier". Ties: assumed uniform (flagged). */
+/** Omen of Whittling: "your next Chaos Orb will remove the lowest level modifier". Ties: assumed uniform (flagged).
+ *  With Sinistral/Dextral Erasure (opts.affix) the lowest mod is taken within that side only (community report,
+ *  unverified, flagged). */
 export function whittlingChaos(data: GameData, item: Item, opts: ActionOptions = {}): ActionResult {
-  const removable = item.mods.filter((m) => !m.fractured);
+  const removable = item.mods.filter((m) => !m.fractured && (!opts.affix || data.mods[m.id]!.affix === opts.affix));
   if (removable.length === 0) throw new CraftError("No modifier can be removed");
   const low = Math.min(...removable.map((m) => data.mods[m.id]!.level));
   const lowest = removable.filter((m) => data.mods[m.id]!.level === low);
@@ -70,39 +72,61 @@ export function whittlingChaos(data: GameData, item: Item, opts: ActionOptions =
     const r = chaos(data, locked, opts);
     const restore = (it: Item): Item => ({
       ...it,
-      mods: it.mods.map((m) => ({ ...m, fractured: item.mods.find((x) => x.id === m.id)?.fractured })),
+      mods: it.mods.map((m) => {
+        const { fractured: _f, ...rest } = m;
+        return item.mods.find((x) => x.id === m.id)?.fractured ? { ...rest, fractured: true } : rest;
+      }),
     });
     return { ...r, outcomes: r.outcomes.map((o) => ({ item: canonical(restore(o.item)), p: o.p / lowest.length })) };
   });
+  const used = new Map(parts.flatMap((p) => p.weightsUsed).map((w) => [w.modId, w]));
   return {
     outcomes: merge(parts.flatMap((p) => p.outcomes)),
-    weightsUsed: parts.flatMap((p) => p.weightsUsed),
-    uncertain: lowest.length > 1 || parts.some((p) => p.uncertain),
+    weightsUsed: [...used.values()],
+    uncertain: lowest.length > 1 || !!opts.affix || parts.some((p) => p.uncertain),
   };
 }
 
 /** Omens of Homogenising Exaltation / Coronation: "add a Modifier of the same type as an existing Modifier".
- *  "Type" is modelled as sharing a mod tag (e.g. fire, attack) with an existing mod. GGG has not published
- *  the exact rule, so results are always flagged uncertain. */
-export function homogenising(data: GameData, item: Item, orb: "exalt" | "regal", opts: ActionOptions = {}): ActionResult {
-  const tags = new Set(item.mods.flatMap((m) => data.mods[m.id]!.tags));
-  if (tags.size === 0) throw new CraftError("No existing modifier with a type to match");
-  const r = orb === "exalt" ? exalt(data, item, opts) : regal(data, item, opts);
-  const keep = r.outcomes.filter((o) => {
-    const added = o.item.mods.find((m) => !item.mods.some((x) => x.id === m.id));
-    return added && data.mods[added.id]!.tags.some((t) => tags.has(t));
+ *  "Type" is modelled as sharing a crafting tag with an existing mod: only tags the game marks used_in_crafting
+ *  (Fire, Attack, Life, ...). Internal tags such as "drop" (item rarity) don't count, which matches the community
+ *  report that rarity can't be targeted. Whether desecrated mods count is unknown (they are included). Always flagged
+ *  uncertain because GGG has not published the rule.
+ *  count = 2 models stacking with Omen of Greater Exaltation ("the omens apply to both rolls"); the second draw matches
+ *  the item as it is then, including the first added mod (unverified). */
+export function homogenising(data: GameData, item: Item, orb: "exalt" | "regal", opts: ActionOptions = {}, count: 1 | 2 = 1): ActionResult {
+  const once = (it: Item): ActionResult => {
+    const tags = new Set(it.mods.flatMap((m) => data.mods[m.id]!.crafting_tags));
+    if (tags.size === 0) throw new CraftError("No existing modifier with a crafting tag to match");
+    const r = orb === "exalt" ? exalt(data, it, opts) : regal(data, it, opts);
+    const keep = r.outcomes.filter((o) => {
+      const added = o.item.mods.find((m) => !it.mods.some((x) => x.id === m.id));
+      return added && data.mods[added.id]!.crafting_tags.some((t) => tags.has(t));
+    });
+    const total = keep.reduce((s, o) => s + o.p, 0);
+    if (total === 0) throw new CraftError("No modifier of a matching type can be added");
+    return { outcomes: keep.map((o) => ({ ...o, p: o.p / total })), weightsUsed: r.weightsUsed, uncertain: true };
+  };
+  const first = once(item);
+  if (count === 1) return first;
+  if (orb !== "exalt") throw new CraftError("Omen of Greater Exaltation only affects Exalted Orbs");
+  return chain(data, first, (it) => {
+    try {
+      return once(it);
+    } catch (e) {
+      if (e instanceof CraftError) return null;
+      throw e;
+    }
   });
-  const total = keep.reduce((s, o) => s + o.p, 0);
-  if (total === 0) throw new CraftError("No modifier of a matching type can be added");
-  return { outcomes: keep.map((o) => ({ ...o, p: o.p / total })), weightsUsed: r.weightsUsed, uncertain: true };
 }
 
 /** Fracturing Orb: "Fracture a random modifier on a rare item with at least 4 Fracturable modifiers".
- *  Desecrated mods are not fracturable (1.0 patch notes). Uniform choice assumed. */
+ *  "Cannot be used on Fractured items" (item directions text), whatever made the existing mod fractured.
+ *  Desecrated mods are not fracturable (patch notes, secondary source). Uniform choice assumed. */
 export function fracture(data: GameData, item: Item): ActionResult {
   if (item.rarity !== "rare") throw new CraftError("Fracturing Orb needs a rare item");
   if (item.corrupted) throw new CraftError("Fracturing Orb cannot be used on a corrupted item");
-  if (item.mods.some((m) => m.fractured)) throw new CraftError("Item already has a fractured modifier");
+  if (item.mods.some((m) => m.fractured)) throw new CraftError("Fracturing Orb cannot be used on fractured items");
   const fracturable = item.mods.filter((m) => !m.desecrated);
   if (fracturable.length < 4) throw new CraftError("Needs at least 4 fracturable modifiers");
   return {
@@ -116,3 +140,17 @@ export function fracture(data: GameData, item: Item): ActionResult {
 }
 
 export type { Affix };
+
+/** Omens that can no longer drop in 1.0. Old copies still work, but the optimizer must not plan around them by default.
+ *  Source: poe2source.com omen guide (secondary), agreeing with their absence from poe.ninja's 1.0 exchange. */
+export const UNOBTAINABLE_OMENS: Record<string, string> = {
+  "Omen of Greater Annulment": "removed in 0.3.0",
+  "Omen of Sinistral Alchemy": "removed in 0.3.0",
+  "Omen of Dextral Alchemy": "removed in 0.3.0",
+  "Omen of Sinistral Coronation": "removed in 0.3.0",
+  "Omen of Dextral Coronation": "removed in 0.3.0",
+  "Omen of Homogenising Exaltation": "drops disabled in 0.4.0",
+  "Omen of Homogenising Coronation": "drops disabled in 0.4.0",
+  "Omen of Corruption": "not obtainable from 0.5.0",
+  "Omen of Recombination": "removed with the Recombinator in 0.5.0",
+};
