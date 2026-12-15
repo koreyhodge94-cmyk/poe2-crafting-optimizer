@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { findBase, loadGameData } from "../engine/data";
 import { alchemySample, annul, augment, chaos, exalt, pick, regal, transmute, type Tier } from "../engine/currency";
-import { fracture, greaterExalt } from "../engine/omens";
+import { annulDesecrated, fracture, greaterExalt, whittlingChaos } from "../engine/omens";
+import { desecrate, revealPool, type BoneKind } from "../engine/desecration";
 import { applyEssence, type EssenceTable } from "../engine/essence";
 import { eligibleMods } from "../engine/pool";
-import { DEAD, optimize, pricesFromCurrency, shoppingList, START, type Goal, type Plan } from "../engine/optimizer";
-import type { Affix, Item } from "../engine/types";
+import { DEAD, optimize, pricesFromCurrency, shoppingList, START, weightSensitivity, type Goal, type Plan } from "../engine/optimizer";
+import type { AbyssLord, Affix, BoneTier, Item } from "../engine/types";
 
 const data = loadGameData();
 const currency = JSON.parse(readFileSync("data/build/currency.json", "utf8"));
@@ -27,36 +28,75 @@ const goalOf = (minLife: number, minFire: number): Goal => ({
 
 /** Map a concrete item to the optimizer's abstract state key (independent re-implementation for checking). */
 function abs(goal: Goal, it: Item): string {
-  let mask = 0, frac = 0, blk = 0, fp = 0, fs = 0, ffp = 0, ffs = 0;
+  let mask = 0, frac = 0, blk = 0, blkLow = 0;
+  const f = [0, 0, 0, 0], ff = [0, 0];
+  let d = "-";
+  const LOW = Math.min(...goal.targets.flatMap((t) => t.mods.map((id) => data.mods[id]!.level)));
   const tg = goal.targets.map((t) => new Set(t.mods.flatMap((id) => data.mods[id]!.groups)));
   for (const m of it.mods) {
+    const def = data.mods[m.id]!;
+    if (m.unrevealed) { d = `U${def.affix[0]}${m.unrevealed.minLevel ? "a" : ""}${m.unrevealed.lord ?? ""}`; continue; }
     const t = goal.targets.findIndex((g) => g.mods.includes(m.id));
-    if (t >= 0) { mask |= 1 << t; if (m.fractured) frac |= 1 << t; continue; }
-    const b = tg.findIndex((g) => data.mods[m.id]!.groups.some((x) => g.has(x)));
-    if (b >= 0) { if (m.fractured) return DEAD; blk |= 1 << b; continue; }
-    const a = data.mods[m.id]!.affix;
-    if (a === "prefix") { if (m.fractured) ffp++; else fp++; } else if (m.fractured) ffs++; else fs++;
+    if (t >= 0) { mask |= 1 << t; if (m.fractured) frac |= 1 << t; if (m.desecrated) d = `T${t}`; continue; }
+    if (m.desecrated) { d = `F${def.affix[0]}H`; continue; } // model: a missed reveal counts as a high non-blocking mod
+    const b = tg.findIndex((g) => def.groups.some((x) => g.has(x)));
+    if (b >= 0) { if (m.fractured) return DEAD; blk |= 1 << b; if (def.level < LOW) blkLow |= 1 << b; continue; }
+    const side = def.affix === "prefix" ? 0 : 1;
+    if (m.fractured) ff[side]!++; else f[side * 2 + (def.level < LOW ? 0 : 1)]!++;
   }
-  return `${it.rarity === "magic" ? "M" : "R"}|${mask}|${frac}|${blk}|${fp}|${fs}|${ffp}|${ffs}`;
+  return `${it.rarity === "magic" ? "M" : "R"}|${mask}|${frac}|${blk}.${blkLow}|${f.join(",")}|${ff.join(",")}|${d}`;
 }
 
+const LORDS: Record<string, AbyssLord> = { Liege: "amanamu", Blackblooded: "kurgal", Sovereign: "ulaman" };
 /** Follow the plan, but apply every step with the real engine on concrete items. Returns mean cost per finished item. */
 function realEngineCost(goal: Goal, plan: Plan, runs: number, seed: number): { cost: number; unknown: number; errors: number } {
   const r = rng(seed);
   const tierOf = (n: string): Tier => (n.startsWith("Greater") ? "greater" : n.startsWith("Perfect") ? "perfect" : "normal");
   const sideOf = (n: string): Affix | undefined => (n.includes("Sinistral") ? "prefix" : n.includes("Dextral") ? "suffix" : undefined);
+  const tg = goal.targets.map((t) => new Set(t.mods.flatMap((id) => data.mods[id]!.groups)));
   const apply = (name: string, it: Item): Item => {
-    const orb = name.split(" + ")[0]!;
+    const parts = name.split(" + ");
+    const orb = parts[0]!;
     const t = tierOf(orb), a = sideOf(name);
     if (orb === "Orb of Alchemy") return alchemySample(data, it, r).item;
-    const res = orb.endsWith("Transmutation") ? transmute(data, it, { tier: t })
-      : orb.endsWith("Augmentation") ? augment(data, it, { tier: t })
-      : orb.endsWith("Regal Orb") ? regal(data, it, { tier: t })
-      : orb.endsWith("Exalted Orb") ? (name.includes("Greater Exaltation") ? greaterExalt(data, it, { tier: t, affix: a }) : exalt(data, it, { tier: t, affix: a }))
-      : orb.endsWith("Chaos Orb") ? chaos(data, it, { tier: t, affix: a })
-      : orb === "Orb of Annulment" ? annul(data, it, { affix: a })
-      : orb === "Fracturing Orb" ? fracture(data, it)
-      : applyEssence(data, essences, orb, essenceText[orb]!, it);
+    if (orb.startsWith("Reveal")) {
+      // Sample the actual options and take the plan's preferred wanted mod, else a non-blocking option.
+      const { pool, lordPool } = revealPool(data, it);
+      const from = lordPool.length ? lordPool : pool;
+      const order = /\(take (.*)\)/.exec(name)?.[1]?.split(" over ") ?? goal.targets.map((x) => x.label);
+      const draw = () => {
+        const opts: string[] = [];
+        let avail = [...from];
+        for (let k = 0; k < 3 && avail.length; k++) {
+          const tot = avail.reduce((s, e) => s + e.weight, 0);
+          let x = r() * tot;
+          const e = avail.find((y) => (x -= y.weight) < 0) ?? avail[avail.length - 1]!;
+          opts.push(e.modId);
+          avail = avail.filter((y) => y.modId !== e.modId);
+        }
+        return opts;
+      };
+      const sets = name.includes("Abyssal Echoes") ? [...draw(), ...draw()] : draw();
+      const rank = (id: string) => { const i = order.findIndex((lbl) => goal.targets.find((x) => x.label === lbl)!.mods.includes(id)); return i < 0 ? 99 : i; };
+      const nonBlock = (id: string) => !tg.some((g) => data.mods[id]!.groups.some((x) => g.has(x)));
+      const choice = [...sets].sort((x, y) => rank(x) - rank(y))[0]!;
+      const pickId = rank(choice) < 99 ? choice : sets.find(nonBlock) ?? choice;
+      return { ...it, mods: it.mods.map((m) => (m.unrevealed ? { id: pickId, desecrated: true } : m)) };
+    }
+    const boneKinds: Record<string, BoneKind> = { Jawbone: "jawbone", Rib: "rib", Collarbone: "collarbone", Cranium: "cranium" };
+    const bk = Object.keys(boneKinds).find((k) => orb.endsWith(k));
+    let res;
+    if (bk) {
+      const lord = parts.map((p) => LORDS[p.replace(/^the /, "")]).find(Boolean);
+      res = desecrate(data, it, { kind: boneKinds[bk]!, tier: orb.split(" ")[0]!.toLowerCase() as BoneTier }, { ...(lord ? { lord } : {}), ...(a ? { affix: a } : {}) });
+    } else if (orb.endsWith("Transmutation")) res = transmute(data, it, { tier: t });
+    else if (orb.endsWith("Augmentation")) res = augment(data, it, { tier: t });
+    else if (orb.endsWith("Regal Orb")) res = regal(data, it, { tier: t });
+    else if (orb.endsWith("Exalted Orb")) res = name.includes("Greater Exaltation") ? greaterExalt(data, it, { tier: t, affix: a }) : exalt(data, it, { tier: t, affix: a });
+    else if (orb.endsWith("Chaos Orb")) res = name.includes("Whittling") ? whittlingChaos(data, it, { tier: t, affix: a }) : chaos(data, it, { tier: t, affix: a });
+    else if (orb === "Orb of Annulment") res = name.includes("Light") ? annulDesecrated(data, it) : annul(data, it, { affix: a });
+    else if (orb === "Fracturing Orb") res = fracture(data, it);
+    else res = applyEssence(data, essences, orb, essenceText[orb]!, it);
     return pick(res.outcomes, r).item;
   };
   let total = 0, unknown = 0, errors = 0;
@@ -64,12 +104,13 @@ function realEngineCost(goal: Goal, plan: Plan, runs: number, seed: number): { c
     let it: Item | null = null;
     for (let step = 0; step < 50000; step++) {
       const k = it ? abs(goal, it) : START;
-      if (it && k !== DEAD && plan.states[k]?.mask === (1 << goal.targets.length) - 1 && it.rarity === "rare") break;
+      const st0 = plan.states[k];
+      if (it && st0 && st0.mask === (1 << goal.targets.length) - 1 && it.rarity === "rare" && st0.d.k !== "unrevealed") break;
       const st = plan.policy[k];
       if (!st) { unknown++; it = null; continue; }
       if (st.next.length === 0) { it = null; continue; }
       total += st.cost;
-      try { it = apply(st.action, it ?? { baseId: ring, itemLevel: 82, rarity: "normal", mods: [] }); } catch { errors++; it = null; }
+      try { it = apply(st.action, it ?? { baseId: ring, itemLevel: 82, rarity: "normal", mods: [] }); } catch (e) { errors++; if (errors < 3) console.log(st.action, String(e)); it = null; }
     }
   }
   return { cost: total / runs, unknown, errors };
@@ -99,7 +140,7 @@ describe("optimizer", () => {
     const plan = optimize(data, goal, live, { basePrice: 0.02, includeAllActions: true });
     const item: Item = { baseId: ring, itemLevel: 82, rarity: "rare", mods: [{ id: "IncreasedLife8" }, { id: "FireResist1" in data.mods ? "FireResist1" : fire[0]! }] };
     const k = abs(goal, item);
-    expect(k).toMatch(/^R\|1\|0\|2\|/);
+    expect(k).toMatch(/^R\|1\|0\|2\./);
     const ex = plan.allActions![k]!.find((s) => s.action === "Exalted Orb")!;
     expect(ex.next.some((n) => plan.states[n.key]!.mask === 3)).toBe(false);
   });
@@ -120,12 +161,26 @@ describe("optimizer", () => {
     for (const r of plan.reasons) expect(r).toMatch(/: /);
   });
 
+  it("weight sensitivity re-solves with the unknown weight scaled, and factor 1 is the plan itself", () => {
+    const goal: Goal = { baseId: ring, itemLevel: 82, targets: [{ label: "life", mods: life }, { label: "Ulaman res", mods: ["AbyssModArmourJewelleryUlamanSuffixLightningChaosResistance"] }] };
+    const plan = optimize(data, goal, live, { basePrice: 0.05 });
+    expect(plan.unknownWeights).toBe(true);
+    const sens = weightSensitivity(data, goal, live, { basePrice: 0.05 });
+    expect(sens.map((x) => x.factor)).toEqual([0.2, 1, 5]);
+    expect(sens[1]!.expectedCost).toBeCloseTo(plan.expectedCost, 6);
+    for (const x of sens) expect(Number.isFinite(x.expectedCost)).toBe(true);
+  });
+
   // Regression against the real engine (review: tier-restricted targets were 3x off on single steps).
-  for (const [name, minL, minF, ess] of [["all tiers", 0, 0, false], ["high tiers", 46, 46, false], ["essences", 0, 24, true]] as const) {
+  const lordGoal: Goal = { baseId: ring, itemLevel: 82, targets: [{ label: "life", mods: life }, { label: "Ulaman lightning/chaos res", mods: ["AbyssModArmourJewelleryUlamanSuffixLightningChaosResistance"] }] };
+  const whittleGoal: Goal = goalOf(54, 0);
+  for (const [name, goal, ess] of [["all tiers", goalOf(0, 0), false], ["high tiers", goalOf(46, 46), false], ["essences", goalOf(0, 24), true],
+    ["desecration with a lord mod", lordGoal, false], ["top-tier life only", whittleGoal, false]] as const) {
     it(`real-engine simulation agrees with the plan (${name})`, () => {
-      const goal = goalOf(minL, minF);
       const plan = optimize(data, goal, live, { basePrice: 0.05, ...(ess ? { essences, essenceText } : {}) });
       const sim = realEngineCost(goal, plan, 600, 11);
+      console.log("REGRESSION", name, plan.expectedCost.toFixed(4), sim.cost.toFixed(4), (sim.cost / plan.expectedCost).toFixed(3), plan.policy[START]!.action,
+        [...new Set(Object.values(plan.policy).map((x) => x.action.split(" + ")[0]))].join(", "));
       expect(sim.unknown).toBe(0);
       expect(sim.errors).toBe(0);
       expect(sim.cost / plan.expectedCost).toBeGreaterThan(0.8);

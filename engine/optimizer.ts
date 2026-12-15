@@ -1,17 +1,19 @@
 // Optimizer: cheapest expected cost to reach a set of target modifiers, comparing every modelled method.
-// Spec, the state abstraction and its limits: docs/optimizer.md
+// Spec, the state abstraction and its limits: docs/mechanics/optimizer.md
 //
-// The item is abstracted to: which targets are on it (and which of those are fractured), plus how many non-target
-// ("filler") mods sit on each side (and how many fillers are fractured). Transition odds come from the real engine
-// pools for a representative item. Fillers' own mod groups are ignored when building pools (approximation).
+// The item is abstracted to: which targets are on it (fractured or not), which targets are blocked by a non-accepted
+// mod of their own group, how many other ("filler") mods sit on each side split by level class, and the item's
+// desecration state. Transition odds come from the real engine pools for a representative concrete item.
 
-import type { Affix, GameData, Item, ItemMod, ModDef } from "./types";
-import { MIN_LEVEL, type Tier } from "./currency";
+import type { AbyssLord, Affix, BoneTier, GameData, Item, ItemMod, ModDef } from "./types";
+import { CraftError, MIN_LEVEL, type Tier } from "./currency";
 import { affixLimits, eligibleMods, type WeightOptions } from "./pool";
+import { essenceKind, type EssenceTable } from "./essence";
+import { desecrate, reveal, type Bone, type BoneKind } from "./desecration";
+import { UNREVEALED_PREFIX, UNREVEALED_SUFFIX } from "./data";
+
 const START = "START";
 const DEAD = "DEAD";
-import type { EssenceTable } from "./essence";
-import { essenceKind } from "./essence";
 
 export interface Target { label: string; mods: string[] } // acceptable mod ids; all on one side
 export interface Goal { baseId: string; itemLevel: number; targets: Target[] }
@@ -20,19 +22,37 @@ export interface PriceInfo { divine: number; lowVolume: boolean }
 export type Prices = Record<string, PriceInfo>; // by currency name
 
 export interface OptimizerOptions extends WeightOptions {
+  basePrice: number;                    // divines for a fresh normal base (required: a free base makes "restart" look free)
   essences?: EssenceTable;
   essenceText?: Record<string, string>; // essence name -> in-game description (to tell upgrade vs replace)
-  basePrice: number;                    // divines for a fresh normal base (required: a free base makes "restart" look free)
   excluded?: string[];                  // currency names the user doesn't want to use
   maxIterations?: number;
   includeAllActions?: boolean;          // also return every action's outcome distribution per state (tests, UI alternatives)
 }
 
-/** Abstract state. blk: targets blocked by a non-acceptable mod of the target's own mod group (e.g. a too-low tier).
- *  A fractured blocker makes the goal impossible, so it is the DEAD state (only restart is left). */
-export interface S { magic?: boolean; mask: number; frac: number; blk: number; fp: number; fs: number; ffp: number; ffs: number }
-const key = (s: S) => s.mask < 0 ? DEAD : `${s.magic ? "M" : "R"}|${s.mask}|${s.frac}|${s.blk}|${s.fp}|${s.fs}|${s.ffp}|${s.ffs}`;
+/** Desecration state of the item. */
+export type Des =
+  | { k: "none" }
+  | { k: "unrevealed"; side: Affix; ancient: boolean; lord?: AbyssLord }
+  | { k: "target"; t: number }                 // a revealed desecrated mod that is target t
+  | { k: "filler"; side: Affix; low: boolean } // a revealed desecrated non-target mod (not counted in f)
+  ;
 
+/** Abstract state. Fillers: f = [prefix low, prefix high, suffix low, suffix high] (unfractured), ff = [prefix, suffix]
+ *  (fractured). "Low" = mod level below the lowest level any target accepts (so it is below every target).
+ *  blk: targets blocked by a non-accepted mod of their own group; blkLow: which of those blockers are low.
+ *  A fractured blocker makes the goal impossible: that item is DEAD (only restart is left). */
+export interface S {
+  magic?: boolean; mask: number; frac: number; blk: number; blkLow: number;
+  f: [number, number, number, number]; ff: [number, number]; d: Des;
+}
+const desKey = (d: Des) =>
+  d.k === "none" ? "-" : d.k === "unrevealed" ? `U${d.side[0]}${d.ancient ? "a" : ""}${d.lord ?? ""}` : d.k === "target" ? `T${d.t}` : `F${d.side[0]}${d.low ? "L" : "H"}`;
+const key = (s: S) =>
+  s.mask < 0 ? DEAD : `${s.magic ? "M" : "R"}|${s.mask}|${s.frac}|${s.blk}.${s.blkLow}|${s.f.join(",")}|${s.ff.join(",")}|${desKey(s.d)}`;
+const DEAD_STATE: S = { mask: -1, frac: 0, blk: 0, blkLow: 0, f: [0, 0, 0, 0], ff: [0, 0], d: { k: "none" } };
+const fi = (a: Affix, low: boolean) => (a === "prefix" ? 0 : 2) + (low ? 0 : 1);
+const si = (a: Affix) => (a === "prefix" ? 0 : 1);
 
 export interface Step { action: string; uses: string[]; next: { key: string; p: number }[]; cost: number; value: number; flags: string[] }
 
@@ -43,12 +63,16 @@ export interface Plan {
   targets: Target[];
   uncertain: boolean;             // a step the plan can reach uses a weight that isn't "measured", or an unverified rule
   reasons: string[];              // why it is uncertain
+  unknownWeights: boolean;        // a reachable step uses a weight with no measurement at all (see weightSensitivity)
   converged: boolean;
   notes: string[];
   allActions?: Record<string, Step[]>;
 }
 
 const FILLER: Record<Affix, string> = { prefix: "OptimizerFillerPrefix", suffix: "OptimizerFillerSuffix" };
+const LORD_OMEN: Record<AbyssLord, string> = { amanamu: "Omen of the Liege", kurgal: "Omen of the Blackblooded", ulaman: "Omen of the Sovereign" };
+const BONE_NAME: Record<Exclude<BoneKind, "altered_collarbone">, string> = { jawbone: "Jawbone", rib: "Rib", collarbone: "Collarbone", cranium: "Cranium" };
+const BONE_TIER: Record<BoneTier, string> = { gnawed: "Gnawed", preserved: "Preserved", ancient: "Ancient" };
 
 function withFillers(data: GameData): GameData {
   if (data.mods[FILLER.prefix]) return data;
@@ -58,6 +82,8 @@ function withFillers(data: GameData): GameData {
   });
   return { ...data, mods: { ...data.mods, [FILLER.prefix]: mk("prefix"), [FILLER.suffix]: mk("suffix") } };
 }
+
+type P = { s: S; p: number };
 
 export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: OptimizerOptions): Plan {
   const data = withFillers(dataIn);
@@ -71,7 +97,7 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
     return [...sides][0]!;
   });
   const ALL = (1 << T) - 1;
-  // Mod groups each target lives in. A non-acceptable mod in one of these groups blocks the target.
+  // Mod groups each target lives in. A non-accepted mod in one of these groups blocks the target.
   const tGroups = goal.targets.map((t) => new Set(t.mods.flatMap((id) => data.mods[id]!.groups)));
   for (let i = 0; i < T; i++)
     for (let j = i + 1; j < T; j++)
@@ -80,81 +106,125 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
     const sig = new Set(t.mods.map((id) => `${data.mods[id]!.groups.join(",")}|${data.mods[id]!.adds_tags.join(",")}`));
     if (sig.size > 1) notes.push(`${t.label}: the accepted mods differ in mod group or added tags; odds after it rolls use one of them.`);
   });
+  // Level threshold for "low" non-target mods: below every accepted level, so below any target on the item.
+  const LOW = Math.min(...goal.targets.flatMap((t) => t.mods.map((id) => data.mods[id]!.level)));
+  const isLow = (id: string) => data.mods[id]!.level < LOW;
+
   const base: Item = { baseId: goal.baseId, itemLevel: goal.itemLevel, rarity: "rare", mods: [] };
   const lim = affixLimits(data, base, "rare");
+  const magicLim = affixLimits(data, base, "magic");
   const excluded = new Set(opts.excluded ?? []);
   const price = (name: string): number | undefined => (excluded.has(name) ? undefined : prices[name]?.divine);
 
-  // Representative concrete item for a state: one acceptable mod per present target (highest level that rolls here),
-  // plus filler placeholders.
+  // Representative concrete mods.
   const rep = goal.targets.map((t) => [...t.mods].sort((a, b) => data.mods[b]!.level - data.mods[a]!.level).find((id) => data.mods[id]!.level <= goal.itemLevel) ?? t.mods[0]!);
-  // Representative blocker per target: the highest-level non-accepted mod sharing the target's group that rolls here.
-  const blockerRep: (string | undefined)[] = goal.targets.map((t, i) =>
+  const blockerRep = (i: number, low: boolean): string | undefined =>
     Object.entries(data.mods)
-      .filter(([id, m]) => !t.mods.includes(id) && m.affix === side[i] && m.level <= goal.itemLevel && m.groups.some((g) => tGroups[i]!.has(g)))
-      .sort((a, b) => b[1].level - a[1].level)[0]?.[0]);
+      .filter(([id, m]) => !goal.targets[i]!.mods.includes(id) && m.affix === side[i] && m.level <= goal.itemLevel && m.domain !== "desecrated"
+        && m.groups.some((g) => tGroups[i]!.has(g)) && (m.level < LOW) === low)
+      .sort((a, b) => b[1].level - a[1].level)[0]?.[0];
+  const blockerReps = goal.targets.map((_, i) => ({ low: blockerRep(i, true), high: blockerRep(i, false) }));
+
   const concrete = (s: S, rarity: Item["rarity"] = s.magic ? "magic" : "rare"): Item => {
     const mods: ItemMod[] = [];
-    for (let i = 0; i < T; i++) if (s.mask & (1 << i)) mods.push({ id: rep[i]!, fractured: !!(s.frac & (1 << i)) || undefined });
-    for (let i = 0; i < T; i++) if (s.blk & (1 << i)) mods.push({ id: blockerRep[i]! });
-    for (let i = 0; i < s.fp + s.ffp; i++) mods.push({ id: FILLER.prefix });
-    for (let i = 0; i < s.fs + s.ffs; i++) mods.push({ id: FILLER.suffix });
+    for (let i = 0; i < T; i++)
+      if (s.mask & (1 << i)) mods.push({ id: rep[i]!, ...(s.frac & (1 << i) ? { fractured: true } : {}), ...(s.d.k === "target" && s.d.t === i ? { desecrated: true } : {}) });
+    for (let i = 0; i < T; i++)
+      if (s.blk & (1 << i)) { const r = s.blkLow & (1 << i) ? blockerReps[i]!.low : blockerReps[i]!.high; mods.push({ id: r ?? blockerReps[i]!.high ?? blockerReps[i]!.low! }); }
+    const nP = s.f[0] + s.f[1] + s.ff[0], nS = s.f[2] + s.f[3] + s.ff[1];
+    for (let k = 0; k < nP; k++) mods.push({ id: FILLER.prefix, ...(k < s.ff[0] ? { fractured: true } : {}) });
+    for (let k = 0; k < nS; k++) mods.push({ id: FILLER.suffix, ...(k < s.ff[1] ? { fractured: true } : {}) });
+    const d = s.d;
+    if (d.k === "filler") mods.push({ id: FILLER[d.side], desecrated: true });
+    if (d.k === "unrevealed")
+      mods.push({ id: d.side === "prefix" ? UNREVEALED_PREFIX : UNREVEALED_SUFFIX, desecrated: true, unrevealed: { ...(d.ancient ? { minLevel: 40 } : {}), ...(d.lord ? { lord: d.lord } : {}) } });
     return { ...base, rarity, mods };
   };
-  const count = (s: S, a: Affix) => s[a === "prefix" ? "fp" : "fs"] + s[a === "prefix" ? "ffp" : "ffs"] + goal.targets.filter((_, i) => side[i] === a && (s.mask | s.blk) & (1 << i)).length;
-  const magicLim = affixLimits(data, base, "magic");
-  const room = (s: S, a: Affix, rarity: "magic" | "rare" = s.magic ? "magic" : "rare") => (rarity === "rare" ? lim : magicLim)[a] - count(s, a);
+  const count = (s: S, a: Affix) => {
+    let c = a === "prefix" ? s.f[0] + s.f[1] + s.ff[0] : s.f[2] + s.f[3] + s.ff[1];
+    for (let i = 0; i < T; i++) if (side[i] === a && (s.mask | s.blk) & (1 << i)) c++;
+    if ((s.d.k === "unrevealed" || s.d.k === "filler") && s.d.side === a) c++;
+    return c;
+  };
+  const room = (s: S, a: Affix) => (s.magic ? magicLim : lim)[a] - count(s, a);
 
   // ---- primitive transitions --------------------------------------------------------------------------------
-  type Dist = Map<string, { s: S; p: number }>;
+  type Dist = Map<string, P>;
   const add = (d: Dist, s: S, p: number) => {
     const k = key(s);
     const e = d.get(k);
     if (e) e.p += p;
     else d.set(k, { s, p });
   };
-  const poolCache = new Map<string, { target: number[]; blocker: number[]; filler: Record<Affix, number>; inexact: boolean }>();
+  const withF = (s: S, a: Affix, low: boolean, delta: number): S => {
+    const f = [...s.f] as S["f"];
+    f[fi(a, low)]! += delta;
+    return { ...s, f };
+  };
+  interface PoolSplit { target: number[]; blocker: [number, number][]; filler: number[]; inexact: boolean; unknown: boolean }
+  const poolCache = new Map<string, PoolSplit>();
   let inexact = false; // set by addMod while one action's distribution is built
+  let unknownW = false;
   /** Distribution of one added random mod. */
-  function addMod(s: S, q: { affix?: Affix; minLevel?: number; rarity?: "magic" | "rare" }): { s: S; p: number }[] {
-    const rar = q.rarity ?? (s.magic ? "magic" : "rare");
-    const ck = `${key(s)}|${q.affix ?? ""}|${q.minLevel ?? ""}|${rar}`;
+  function addMod(s: S, q: { affix?: Affix; minLevel?: number }): P[] {
+    const rar = s.magic ? "magic" : "rare";
+    // The pool depends only on present targets and blockers, which sides have room, and the query (fillers and
+    // placeholders have no groups or tags).
+    const ck = `${rar}|${s.mask}|${s.blk}.${s.blkLow}|${room(s, "prefix") > 0}|${room(s, "suffix") > 0}|${q.affix ?? ""}|${q.minLevel ?? ""}`;
     let pc = poolCache.get(ck);
     if (!pc) {
-      const pool = eligibleMods(data, concrete(s, rar), { affix: q.affix, minLevel: q.minLevel, rarity: rar }, opts);
-      pc = { target: new Array(T).fill(0), blocker: new Array(T).fill(0), filler: { prefix: 0, suffix: 0 }, inexact: false };
+      const pool = eligibleMods(data, concrete(s), { affix: q.affix, minLevel: q.minLevel, rarity: rar }, opts);
+      pc = { target: new Array(T).fill(0), blocker: goal.targets.map(() => [0, 0]), filler: [0, 0, 0, 0], inexact: false, unknown: false };
       for (const e of pool) {
         if (e.status !== "measured") pc.inexact = true;
+        if (e.status === "unknown" || e.status === "missing") pc.unknown = true;
         const t = goal.targets.findIndex((tg, i) => !(s.mask & (1 << i)) && tg.mods.includes(e.modId));
         if (t >= 0) { pc.target[t]! += e.weight; continue; }
         const groups = data.mods[e.modId]!.groups;
         const b = goal.targets.findIndex((_, i) => !((s.mask | s.blk) & (1 << i)) && groups.some((g) => tGroups[i]!.has(g)));
-        if (b >= 0) pc.blocker[b]! += e.weight;
-        else pc.filler[e.affix] += e.weight;
+        if (b >= 0) pc.blocker[b]![isLow(e.modId) ? 0 : 1] += e.weight;
+        else pc.filler[fi(e.affix, isLow(e.modId))]! += e.weight;
       }
       poolCache.set(ck, pc);
     }
     inexact ||= pc.inexact;
-    const total = pc.target.reduce((a, b) => a + b, 0) + pc.blocker.reduce((a, b) => a + b, 0) + pc.filler.prefix + pc.filler.suffix;
+    unknownW ||= pc.unknown;
+    const total = pc.target.reduce((a, b) => a + b, 0) + pc.blocker.reduce((a, b) => a + b[0] + b[1], 0) + pc.filler.reduce((a, b) => a + b, 0);
     if (total === 0) return [];
-    const out: { s: S; p: number }[] = [];
+    const out: P[] = [];
     pc.target.forEach((w, i) => { if (w > 0) out.push({ s: { ...s, mask: s.mask | (1 << i) }, p: w / total }); });
-    pc.blocker.forEach((w, i) => { if (w > 0) out.push({ s: { ...s, blk: s.blk | (1 << i) }, p: w / total }); });
-    if (pc.filler.prefix > 0) out.push({ s: { ...s, fp: s.fp + 1 }, p: pc.filler.prefix / total });
-    if (pc.filler.suffix > 0) out.push({ s: { ...s, fs: s.fs + 1 }, p: pc.filler.suffix / total });
+    pc.blocker.forEach(([wl, wh], i) => {
+      if (wl > 0) out.push({ s: { ...s, blk: s.blk | (1 << i), blkLow: s.blkLow | (1 << i) }, p: wl / total });
+      if (wh > 0) out.push({ s: { ...s, blk: s.blk | (1 << i) }, p: wh / total });
+    });
+    pc.filler.forEach((w, j) => { if (w > 0) out.push({ s: withF(s, j < 2 ? "prefix" : "suffix", j % 2 === 0, 1), p: w / total }); });
     return out;
   }
-  /** Uniform removal of a non-fractured mod (optionally one side). */
-  function removeMod(s: S, affix?: Affix): { s: S; p: number }[] {
-    const opts2: S[] = [];
+
+  /** The removable (non-fractured) mods of a state, each as the state after removing it. */
+  interface Removal { s: S; affix: Affix; low: boolean | "target" | "unrevealed" }
+  function removals(s: S, affix?: Affix): Removal[] {
+    const out: Removal[] = [];
+    const ok = (a: Affix) => !affix || a === affix;
+    const clearD = (x: S): S => ({ ...x, d: { k: "none" } });
     for (let i = 0; i < T; i++)
-      if (s.mask & (1 << i) && !(s.frac & (1 << i)) && (!affix || side[i] === affix)) opts2.push({ ...s, mask: s.mask & ~(1 << i) });
-    for (let i = 0; i < T; i++) if (s.blk & (1 << i) && (!affix || side[i] === affix)) opts2.push({ ...s, blk: s.blk & ~(1 << i) });
-    if (!affix || affix === "prefix") for (let k = 0; k < s.fp; k++) opts2.push({ ...s, fp: s.fp - 1 });
-    if (!affix || affix === "suffix") for (let k = 0; k < s.fs; k++) opts2.push({ ...s, fs: s.fs - 1 });
-    return opts2.map((x) => ({ s: x, p: 1 / opts2.length }));
+      if (s.mask & (1 << i) && !(s.frac & (1 << i)) && ok(side[i]!)) {
+        const x: S = { ...s, mask: s.mask & ~(1 << i) };
+        out.push({ s: s.d.k === "target" && s.d.t === i ? clearD(x) : x, affix: side[i]!, low: "target" });
+      }
+    for (let i = 0; i < T; i++)
+      if (s.blk & (1 << i) && ok(side[i]!)) out.push({ s: { ...s, blk: s.blk & ~(1 << i), blkLow: s.blkLow & ~(1 << i) }, affix: side[i]!, low: !!(s.blkLow & (1 << i)) });
+    for (const a of ["prefix", "suffix"] as Affix[])
+      for (const low of [true, false]) {
+        if (!ok(a)) continue;
+        for (let k = 0; k < s.f[fi(a, low)]!; k++) out.push({ s: withF(s, a, low, -1), affix: a, low });
+      }
+    if (s.d.k === "filler" && ok(s.d.side)) out.push({ s: clearD(s), affix: s.d.side, low: s.d.low });
+    if (s.d.k === "unrevealed" && ok(s.d.side)) out.push({ s: clearD(s), affix: s.d.side, low: "unrevealed" });
+    return out;
   }
-  const then = (first: { s: S; p: number }[], f: (s: S) => { s: S; p: number }[]): Dist => {
+  const uniform = (rs: Removal[]): P[] => rs.map((r) => ({ s: r.s, p: 1 / rs.length }));
+  const then = (first: P[], f: (s: S) => P[]): Dist => {
     const d: Dist = new Map();
     for (const a of first) {
       const nx = f(a.s);
@@ -163,10 +233,10 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
     }
     return d;
   };
-  const dist = (xs: { s: S; p: number }[]): Dist => { const d: Dist = new Map(); for (const x of xs) add(d, x.s, x.p); return d; };
+  const dist = (xs: P[]): Dist => { const d: Dist = new Map(); for (const x of xs) add(d, x.s, x.p); return d; };
 
   // ---- actions -------------------------------------------------------------------------------------------------
-  interface Action { name: string; uses: string[]; cost: number; d: Dist; flags: string[] }
+  interface Action { name: string; uses: string[]; cost: number; d: Dist; flags: string[]; unknown: boolean }
   const tiers: [Tier, string, string, string][] = [
     ["normal", "Exalted Orb", "Chaos Orb", "Regal Orb"],
     ["greater", "Greater Exalted Orb", "Greater Chaos Orb", "Greater Regal Orb"],
@@ -191,17 +261,30 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
     essenceFor.push({ name, kind, target: t });
   }
 
+  // Bones and lord omens that work on this base (asks the engine, so its rules stay the single source).
+  const bones: { bone: Bone; name: string; lord?: AbyssLord }[] = [];
+  for (const kind of Object.keys(BONE_NAME) as (keyof typeof BONE_NAME)[])
+    for (const tier of Object.keys(BONE_TIER) as BoneTier[])
+      for (const lord of [undefined, "amanamu", "kurgal", "ulaman"] as (AbyssLord | undefined)[]) {
+        try { desecrate(data, base, { kind, tier }, lord ? { lord } : {}); } catch (e) { if (e instanceof CraftError) continue; throw e; }
+        bones.push({ bone: { kind, tier }, name: `${BONE_TIER[tier]} ${BONE_NAME[kind]}`, lord });
+      }
+
   const WEIGHTS = "uses spawn weights that are not directly measured for 1.0";
   function maker(out: Action[], extraCost = 0) {
     return (name: string, uses: string[], build: () => Dist, flags: string[] = []) => {
       const c = total(uses);
       if (c === undefined) return;
       inexact = false;
-      const d = build();
+      unknownW = false;
+      let d: Dist;
+      try { d = build(); } catch (e) { if (e instanceof CraftError) return; throw e; }
       if (d.size === 0) return;
-      out.push({ name, uses, cost: c + extraCost, d, flags: inexact ? [...flags, WEIGHTS] : flags });
+      out.push({ name, uses, cost: c + extraCost, d, flags: inexact ? [...flags, WEIGHTS] : flags, unknown: unknownW });
     };
   }
+  const revealCache = new Map<string, ReturnType<typeof reveal>>();
+  const permutations = (xs: number[]): number[][] => (xs.length <= 1 ? [xs] : xs.flatMap((x, i) => permutations([...xs.slice(0, i), ...xs.slice(i + 1)]).map((r) => [x, ...r])));
 
   function actions(s: S): Action[] {
     const out: Action[] = [];
@@ -214,7 +297,7 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
           const name = tierName(tier, "Orb of Augmentation");
           push(name, [name], () => dist(addMod(s, { minLevel })));
         }
-      const rare = { ...s, magic: undefined };
+      const rare: S = { ...s, magic: undefined };
       for (const [tier, , , rg] of tiers) {
         const minLevel = MIN_LEVEL.regal![tier];
         if (minLevel !== undefined && goal.itemLevel < minLevel) continue;
@@ -227,7 +310,42 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
       }
       return out;
     }
-    const nonFrac = (a?: Affix) => removeMod(s, a).length;
+
+    // Unrevealed desecrated mod: reveal it (free at the Well of Souls), optionally with Omen of Abyssal Echoes.
+    // Nothing else is offered on such a state: revealing is free and never makes the item worse than not revealing.
+    if (s.d.k === "unrevealed") {
+      const d = s.d;
+      const missing = goal.targets.map((_, i) => i).filter((i) => side[i] === d.side && !(s.mask & (1 << i)) && !blocked(s, i));
+      const item = concrete(s);
+      for (const echoes of [false, true])
+        for (const order of permutations(missing)) {
+          if (order.length === 0) continue;
+          const label = `Reveal at the Well of Souls${echoes ? " + Abyssal Echoes" : ""}${order.length > 1 ? ` (take ${order.map((i) => goal.targets[i]!.label).join(" over ")})` : ""}`;
+          push(label, echoes ? ["Omen of Abyssal Echoes"] : [], () => {
+            const wanted = order.flatMap((i) => goal.targets[i]!.mods);
+            // The reveal pool depends on present targets, blockers and the unrevealed mod only (fillers have no groups).
+            const rk = `${s.mask}|${s.blk}.${s.blkLow}|${desKey(d)}|${order.join(",")}|${echoes}`;
+            let r = revealCache.get(rk);
+            if (!r) { r = reveal(data, item, wanted, { ...opts, echoes, lordGuarantee: "all" }); revealCache.set(rk, r); }
+            inexact = true;
+            if (r.weightsUsed.some((w) => w.status === "unknown" || w.status === "missing")) unknownW = true;
+            const res: P[] = [];
+            for (const h of r.hits) {
+              const id = h.item.mods.find((m) => m.desecrated && !m.unrevealed && wanted.includes(m.id))!.id;
+              const t = order.find((i) => goal.targets[i]!.mods.includes(id))!;
+              res.push({ s: { ...s, mask: s.mask | (1 << t), d: { k: "target", t } }, p: h.p });
+            }
+            if (r.miss > 0) res.push({ s: { ...s, d: { k: "filler", side: d.side, low: false } }, p: r.miss });
+            return dist(res);
+          }, ["reveal rules and desecrated-mod weights are community-sourced or unknown",
+            "on a miss the player is assumed to take an option that blocks no target, counted as a high-level mod"]);
+        }
+      if (missing.length === 0)
+        push("Reveal at the Well of Souls", [], () => dist([{ s: { ...s, d: { k: "filler", side: d.side, low: false } }, p: 1 }]));
+      return out;
+    }
+
+    const nonFrac = (a?: Affix) => removals(s, a).length;
     for (const [tier, ex, ch] of tiers) {
       const minLevel = MIN_LEVEL.exalted![tier];
       if (minLevel !== undefined && goal.itemLevel < minLevel) continue;
@@ -246,42 +364,74 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
               return [];
             }), flags);
         }
-        if (nonFrac(a) > 0) {
-          const chMin = MIN_LEVEL.chaos![tier];
-          const erasure = omen ? [`Omen of ${omen} Erasure`] : [];
-          push(`${ch}${omen ? ` + ${omen} Erasure` : ""}`, [ch, ...erasure], () => then(removeMod(s, a), (x) => addMod(x, { minLevel: chMin })));
+        const chMin = MIN_LEVEL.chaos![tier];
+        const erasure = omen ? [`Omen of ${omen} Erasure`] : [];
+        if (nonFrac(a) > 0)
+          push(`${ch}${omen ? ` + ${omen} Erasure` : ""}`, [ch, ...erasure], () => then(uniform(removals(s, a)), (x) => addMod(x, { minLevel: chMin })));
+        // Omen of Whittling: removes the lowest-level mod. Low non-target mods are below every target. When there is no
+        // low one, the abstract state can't tell which is lowest, so a wanted mod is assumed lost (pessimistic).
+        const cand = removals(s, a).filter((r) => r.low !== "unrevealed");
+        if (cand.length > 0) {
+          const lows = cand.filter((r) => r.low === true);
+          const targets = cand.filter((r) => r.low === "target");
+          const pick = lows.length ? lows : targets.length ? targets : cand;
+          const flags = [lows.length > 1 ? "which low mod is lowest is unknown; uniform assumed" : "",
+            !lows.length && targets.length ? "no mod is known to be lower than the wanted ones; assumed a wanted mod is removed (pessimistic)" : "",
+            !lows.length && !targets.length && cand.length > 1 ? "which mod is lowest is unknown; uniform assumed" : "",
+            omen ? "Whittling with an Erasure omen (lowest within that side) is community-reported, unverified" : ""].filter(Boolean);
+          push(`${ch} + Whittling${omen ? ` + ${omen} Erasure` : ""}`, [ch, "Omen of Whittling", ...erasure], () => then(uniform(pick), (x) => addMod(x, { minLevel: chMin })), flags);
         }
       }
     }
     for (const [a, omen] of omenSide) {
-      if (nonFrac(a) > 0) push(`Orb of Annulment${omen ? ` + ${omen} Annulment` : ""}`, ["Orb of Annulment", ...(omen ? [`Omen of ${omen} Annulment`] : [])], () => dist(removeMod(s, a)));
+      if (nonFrac(a) > 0) push(`Orb of Annulment${omen ? ` + ${omen} Annulment` : ""}`, ["Orb of Annulment", ...(omen ? [`Omen of ${omen} Annulment`] : [])], () => dist(uniform(removals(s, a))));
+    }
+    // Omen of Light: the next Annulment removes only the desecrated mod.
+    if (s.d.k === "target" || s.d.k === "filler") {
+      const d = s.d;
+      const after: S = d.k === "target" ? { ...s, mask: s.mask & ~(1 << d.t), d: { k: "none" } } : { ...s, d: { k: "none" } };
+      push("Orb of Annulment + Light", ["Orb of Annulment", "Omen of Light"], () => dist([{ s: after, p: 1 }]));
     }
     // Replace-kind essences: remove a random non-fractured mod (only removals that leave room count), add the target.
-    // A blocker of the target's group must be the removed mod, else the essence can't add the target: those removals don't count either.
+    // A blocker of the target's group must be the removed mod, else the essence can't add the target.
     for (const e of essenceFor) {
       if (e.kind !== "replace" || s.mask & (1 << e.target)) continue;
       const a = side[e.target]!;
-      const rem = removeMod(s).filter((r) => room(r.s, a) > 0 && !blocked(r.s, e.target));
-      const tot = rem.reduce((x, r) => x + r.p, 0);
-      if (tot === 0) continue;
-      push(e.name, [e.name], () => dist(rem.map((r) => ({ s: { ...r.s, mask: r.s.mask | (1 << e.target) }, p: r.p / tot }))),
+      const rem = removals(s).filter((r) => room(r.s, a) > 0 && !blocked(r.s, e.target));
+      if (rem.length === 0) continue;
+      push(e.name, [e.name], () => dist(rem.map((r) => ({ s: { ...r.s, mask: r.s.mask | (1 << e.target) }, p: 1 / rem.length }))),
         ["the engine's replace-essence rule (which mod is removed) is community-sourced"]);
     }
-    // Fracturing Orb: rare, no fractured mod, at least 4 mods; uniform pick. A fractured blocker is a dead item.
-    const mods = count(s, "prefix") + count(s, "suffix");
-    if (s.frac === 0 && s.ffp + s.ffs === 0 && mods >= 4) {
+    // Fracturing Orb: no fractured mod, at least 4 fracturable mods (desecrated ones don't count); uniform pick.
+    if (s.frac === 0 && s.ff[0] + s.ff[1] === 0) {
       const picks: S[] = [];
-      for (let i = 0; i < T; i++) if (s.mask & (1 << i)) picks.push({ ...s, frac: 1 << i });
+      for (let i = 0; i < T; i++) if (s.mask & (1 << i) && !(s.d.k === "target" && s.d.t === i)) picks.push({ ...s, frac: 1 << i });
       for (let i = 0; i < T; i++) if (blocked(s, i)) picks.push(DEAD_STATE);
-      for (let k = 0; k < s.fp; k++) picks.push({ ...s, fp: s.fp - 1, ffp: 1 });
-      for (let k = 0; k < s.fs; k++) picks.push({ ...s, fs: s.fs - 1, ffs: 1 });
-      push("Fracturing Orb", ["Fracturing Orb"], () => dist(picks.map((x) => ({ s: x, p: 1 / picks.length }))));
+      for (const a of ["prefix", "suffix"] as Affix[])
+        for (const low of [true, false])
+          for (let k = 0; k < s.f[fi(a, low)]!; k++) { const x = withF(s, a, low, -1); const ff = [...x.ff] as S["ff"]; ff[si(a)]++; picks.push({ ...x, ff }); }
+      if (picks.length >= 4) push("Fracturing Orb", ["Fracturing Orb"], () => dist(picks.map((x) => ({ s: x, p: 1 / picks.length }))));
     }
+    // Desecration: a bone adds an unrevealed mod (a random side when both are open, else it replaces a random mod).
+    if (s.d.k === "none")
+      for (const b of bones)
+        for (const [a, omen] of omenSide) {
+          const uses = [b.name, ...(b.lord ? [LORD_OMEN[b.lord]] : []), ...(omen ? [`Omen of ${omen} Necromancy`] : [])];
+          const label = `${b.name}${b.lord ? ` + ${LORD_OMEN[b.lord].replace("Omen of ", "")}` : ""}${omen ? ` + ${omen} Necromancy` : ""}`;
+          const sides = a ? [a] : (["prefix", "suffix"] as Affix[]);
+          const open = sides.filter((x) => room(s, x) > 0);
+          const un = (x: S, sd: Affix): S => ({ ...x, d: { k: "unrevealed", side: sd, ancient: b.bone.tier === "ancient", ...(b.lord ? { lord: b.lord } : {}) } });
+          if (open.length > 0) push(label, uses, () => dist(open.map((x) => ({ s: un(s, x), p: 1 / open.length }))), open.length > 1 ? ["50/50 side split assumed (community)"] : []);
+          else {
+            const rs = removals(s, a);
+            if (rs.length) push(label, uses, () => dist(rs.map((r) => ({ s: un(r.s, r.affix), p: 1 / rs.length }))), ["full item: uniform removal assumed (community)"]);
+          }
+        }
     return out;
   }
 
   // Start options from a fresh normal base.
-  const empty: S = { mask: 0, frac: 0, blk: 0, fp: 0, fs: 0, ffp: 0, ffs: 0 };
+  const empty: S = { mask: 0, frac: 0, blk: 0, blkLow: 0, f: [0, 0, 0, 0], ff: [0, 0], d: { k: "none" } };
   function startActions(): Action[] {
     const out: Action[] = [];
     const push = maker(out, opts.basePrice);
@@ -302,11 +452,12 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
   }
 
   // ---- explore the state graph ---------------------------------------------------------------------------------
-  const isGoal = (s: S) => s.mask === ALL && !s.magic;
+  const isGoal = (s: S) => s.mask === ALL && !s.magic && s.d.k !== "unrevealed";
   const states = new Map<string, S>();
   const acts = new Map<string, Action[]>();
   const queue: S[] = [];
   const visit = (s: S) => { const k = key(s); if (!states.has(k)) { states.set(k, s); queue.push(s); } };
+  const T0 = Date.now();
   const start = startActions();
   for (const a of start) for (const { s } of a.d.values()) visit(s);
   while (queue.length) {
@@ -318,38 +469,98 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
     for (const a of as) for (const { s: n } of a.d.values()) visit(n);
   }
 
+  if (process.env.OPT_DEBUG) console.log('explored', Date.now() - T0, states.size);
   // ---- value iteration (minimise expected divines); restarting is always allowed --------------------------------
+  // Compiled to flat arrays: index 0 is START; every other state has an index. Gauss-Seidel sweeps.
   const INF = 1e12;
-  const V = new Map<string, number>();
-  for (const [k, s] of states) V.set(k, isGoal(s) ? 0 : INF);
-  let vStart = INF;
-  const best = new Map<string, Action | null>();
+  // Order: states closest to the goal first (most targets present), START last, so each sweep reuses fresh values.
+  const pop = (n: number) => { let c = 0; for (let x = n; x > 0; x &= x - 1) c++; return c; };
+  const keys = [START, ...[...states.keys()].sort((x, y) => pop(Math.max(0, states.get(y)!.mask)) - pop(Math.max(0, states.get(x)!.mask)))];
+  const idx = new Map(keys.map((k, i) => [k, i]));
+  const goalAt = new Uint8Array(keys.length);
+  keys.forEach((k, i) => { if (i > 0 && isGoal(states.get(k)!)) goalAt[i] = 1; });
+  // Each compiled action keeps its self-loop apart: repeating an action until the state changes costs
+  // (cost + sum over other outcomes p*V) / (1 - p_self), which is exact and makes the sweeps converge much faster.
+  interface CA { a: Action; cost: number; to: Int32Array; p: Float64Array; stay: number; sig: string }
+  const compile = (self: number) => (a: Action): CA => {
+    const es = [...a.d].map(([k, e]) => [idx.get(k)!, e.p] as const);
+    const stay = es.filter(([t]) => t === self).reduce((x, [, p]) => x + p, 0);
+    const rest = es.filter(([t]) => t !== self);
+    return { a, cost: a.cost, to: Int32Array.from(rest.map(([t]) => t)), p: Float64Array.from(rest.map(([, p]) => p)), stay,
+      sig: es.map(([t, p]) => `${t}:${p.toPrecision(15)}`).sort().join(";") };
+  };
+  // Drop exactly dominated actions: same outcome distribution, higher price (e.g. a Greater orb whose floor changes nothing).
+  const prune = (cs: CA[]) => {
+    const bestBySig = new Map<string, CA>();
+    for (const c of cs) { const o = bestBySig.get(c.sig); if (!o || c.cost < o.cost) bestBySig.set(c.sig, c); }
+    return cs.filter((c) => bestBySig.get(c.sig) === c);
+  };
+  const cacts: CA[][] = keys.map((k, i) => prune((i === 0 ? start : acts.get(k) ?? []).map(compile(i))));
+  const V = new Float64Array(keys.length).fill(INF);
+  goalAt.forEach((g, i) => { if (g) V[i] = 0; });
+  const choice = new Int32Array(keys.length).fill(-1);
+  const qv = (c: CA) => {
+    if (c.stay >= 1 - 1e-15) return INF;
+    let v = c.cost;
+    for (let e = 0; e < c.to.length; e++) v += c.p[e]! * V[c.to[e]!]!;
+    return v / (1 - c.stay);
+  };
   const maxIt = opts.maxIterations ?? 200000;
-  const q = (a: Action) => { let v = a.cost; for (const [nk, { p }] of a.d) v += p * V.get(nk)!; return v; };
-  let converged = false;
-  for (let it = 0; it < maxIt; it++) {
-    let delta = 0;
-    for (const [k, as] of acts) {
-      if (isGoal(states.get(k)!)) continue;
-      let bv = vStart; // restart
-      let ba: Action | null = null;
-      for (const a of as) { const v = q(a); if (v < bv) { bv = v; ba = a; } }
-      delta = Math.max(delta, Math.abs(bv - V.get(k)!) / Math.max(1e-9, bv));
-      V.set(k, bv);
-      best.set(k, ba);
+  // The restart value R couples every state to START, which makes plain value iteration crawl. Instead: for a fixed R,
+  // solve the states (restart costs R), compute g(R) = (best start value) - R, and find the root of g by the secant
+  // method. g is concave and decreasing, so the root is the true expected cost.
+  let itN = 0;
+  const inner = (R: number, tol: number, cap = Infinity): number => {
+    const startN = itN;
+    for (let i = 1; i < keys.length; i++) if (!goalAt[i] && V[i]! > R) V[i] = R;
+    for (;;) {
+      itN++;
+      let delta = 0;
+      for (let i = 1; i < keys.length; i++) {
+        if (goalAt[i]) continue;
+        const cs = cacts[i]!;
+        let bv = R;
+        let ba = -1;
+        for (let c = 0; c < cs.length; c++) { const v = qv(cs[c]!); if (v < bv) { bv = v; ba = c; } }
+        const old = V[i]!;
+        if (old !== bv) delta = Math.max(delta, Math.abs(bv - old) / Math.max(1e-9, bv));
+        V[i] = bv;
+        choice[i] = ba;
+      }
+      if (delta < tol || itN >= maxIt || itN - startN >= cap) break;
     }
-    let sv = INF;
-    let sa: Action | null = null;
-    for (const a of start) { const v = q(a); if (v < sv) { sv = v; sa = a; } }
-    delta = Math.max(delta, Math.abs(sv - vStart) / Math.max(1e-9, sv));
-    vStart = sv;
-    best.set(START, sa);
-    if (delta < 1e-12) { converged = true; break; }
+    let sv = INF, sa = -1;
+    cacts[0]!.forEach((c, k) => { const v = qv(c); if (v < sv) { sv = v; sa = k; } });
+    V[0] = sv;
+    choice[0] = sa;
+    return sv;
+  };
+  let converged = false;
+  let r0 = 1e6;
+  let g0 = inner(r0, 1e-6, 50) - r0; // rough: only used for the first secant slope
+  let r1 = Math.min(r0, g0 + r0);
+  for (let outer = 0; outer < 100 && itN < maxIt; outer++) {
+    const before = itN;
+    const tol = Math.max(1e-10, Math.min(1e-4, (1e-2 * Math.abs(g0)) / Math.max(1e-9, r1)));
+    let g1 = inner(r1, tol) - r1;
+    if (Math.abs(g1) <= 1e-9 * Math.max(1e-9, r1) && tol > 1e-10) g1 = inner(r1, 1e-10) - r1; // confirm at full precision
+
+    if (Math.abs(g1) <= 1e-9 * Math.max(1e-9, r1)) { converged = itN < maxIt; break; }
+    const next = g1 === g0 ? r1 + g1 : r1 - (g1 * (r1 - r0)) / (g1 - g0);
+    r0 = r1; g0 = g1;
+    r1 = next > 0 ? next : r1 / 2;
   }
+  if (!converged && process.env.OPT_DEBUG) console.log("not converged", r1);
+  if (process.env.OPT_DEBUG) console.log('explore+solve', Date.now() - T0, 'sweeps', itN);
+  const vStart = V[0]!;
+  const best = new Map<string, Action | null>();
+  keys.forEach((k, i) => { if (!goalAt[i]) best.set(k, choice[i]! >= 0 ? cacts[i]![choice[i]!]!.a : null); });
+  const vOf = (k: string) => V[idx.get(k)!]!;
   const reachable = vStart < INF / 10;
   if (!reachable) notes.push("No combination of the available currency reaches this target.");
   else if (!converged) notes.push("The search stopped before it settled; the expected cost may be slightly off.");
 
+  const q = (a: Action) => { let v = a.cost; for (const [nk, { p }] of a.d) v += p * vOf(nk); return v; };
   const toStep = (a: Action): Step => ({ action: a.name, uses: a.uses, cost: a.cost, value: q(a), flags: a.flags, next: [...a.d].map(([nk, { p }]) => ({ key: nk, p })) });
   const policy: Record<string, Step> = {};
   for (const [k, a] of best) policy[k] = a ? toStep(a) : { action: "Restart with a new base", uses: [], next: [], cost: 0, value: vStart, flags: [] };
@@ -359,39 +570,55 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
   const stack = [START];
   const reasons = new Set<string>();
   const used = new Set<string>();
+  let unknownWeights = false;
   while (stack.length) {
-    const st = policy[stack.pop()!];
+    const k = stack.pop()!;
+    const a = best.get(k);
+    const st = policy[k];
     if (!st) continue;
+    if (a?.unknown) unknownWeights = true;
     st.flags.forEach((f) => reasons.add(`${st.action}: ${f}`));
     st.uses.forEach((u) => used.add(u));
     for (const n of st.next) if (!seen.has(n.key)) { seen.add(n.key); stack.push(n.key); }
   }
   if (!converged) reasons.add("value iteration did not converge");
+  if (unknownWeights) notes.push("Some steps use mods with no measured weight; see weightSensitivity for how much that can move the cost.");
   for (const u of used) if (prices[u]?.lowVolume) notes.push(`${u}: thin market, price may be off.`);
-  notes.push("Not yet in the comparison: Whittling omens, Crystallisation omens, desecration, reforging, corruption, catalysts.");
+  notes.push("Not yet in the comparison: Crystallisation omens, reforging, corruption, catalysts, Altered Collarbone.");
   notes.push("Odds treat non-target mods as interchangeable and ignore their mod groups (approximation; see docs/mechanics/optimizer.md).");
   const allActions = opts.includeAllActions ? Object.fromEntries([...acts].map(([k, as]) => [k, as.map(toStep)])) : undefined;
   return {
     expectedCost: reachable ? vStart : Infinity, policy, states: Object.fromEntries(states), targets: goal.targets,
-    uncertain: reasons.size > 0, reasons: [...reasons], converged, notes, allActions,
+    uncertain: reasons.size > 0, reasons: [...reasons], unknownWeights, converged, notes, allActions,
   };
 }
 
 const NO_ROOM = "second add had no room on some outcomes (what the game does then is unverified)";
-const DEAD_STATE: S = { mask: -1, frac: 0, blk: 0, fp: 0, fs: 0, ffp: 0, ffs: 0 };
+
+/** How much the answer depends on weights nobody has measured (desecrated mods, some weapon classes): re-solve with the
+ *  unknown weight set to each factor times the default (500). This is a sensitivity check, not an estimate. */
+export function weightSensitivity(data: GameData, goal: Goal, prices: Prices, opts: OptimizerOptions, factors = [0.2, 1, 5]):
+  { factor: number; unknownWeight: number; expectedCost: number; start: string }[] {
+  const baseW = opts.unknownWeight ?? 500;
+  return factors.map((f) => {
+    const p = optimize(data, goal, prices, { ...opts, unknownWeight: baseW * f });
+    return { factor: f, unknownWeight: baseW * f, expectedCost: p.expectedCost, start: p.policy[START]?.action ?? "" };
+  });
+}
 
 /** Average currency used per finished item when following the plan from a fresh base (Monte Carlo).
  *  "Base" counts the fresh bases bought (one per start). Runs that don't finish within maxSteps are reported, not averaged. */
 export function shoppingList(plan: Plan, rng: () => number, runs = 20000, maxSteps = 5000): { counts: Record<string, number>; successRate: number; unfinished: number } {
   const counts: Record<string, number> = {};
   let ok = 0;
+  const ALL = (1 << plan.targets.length) - 1;
   for (let r = 0; r < runs; r++) {
     const c: Record<string, number> = {};
     let k = START;
     let done = false;
     for (let step = 0; step < maxSteps; step++) {
       const s = plan.states[k];
-      if (s && s.mask === (1 << plan.targets.length) - 1 && !s.magic) { done = true; break; }
+      if (s && s.mask === ALL && !s.magic && s.d.k !== "unrevealed") { done = true; break; }
       const st = plan.policy[k];
       if (!st || st.next.length === 0) { k = START; continue; }
       if (k === START) c["Base"] = (c["Base"] ?? 0) + 1;

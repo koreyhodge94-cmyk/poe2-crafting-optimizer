@@ -5,10 +5,10 @@ Code: `engine/optimizer.ts`. Tests: `tests/optimizer.test.ts`.
 
 ## Input
 - Base, item level, and 1 to 6 **targets**. A target is a list of acceptable mod ids on one side (for example every life tier at or above T3).
-- Prices in divines per currency name, from poe.ninja (`pricesFromCurrency`). Anything without a price, or in `excluded`, is not used. A price with under 1 divine of daily volume is flagged as a thin market.
+- Prices in divines per currency name, from poe.ninja (`pricesFromCurrency`). Anything without a price, or in `excluded`, is not used. `basePrice` (divines for a fresh base) is required.
 
 ## State model (approximation, stated in every plan)
-The item is reduced to: magic or rare; which targets are present and which of those are fractured; which targets are **blocked** by a mod of their own group that isn't accepted (e.g. a T1 life roll when T7+ is wanted); and how many other ("filler") mods are on each side, fractured or not. A fractured blocker makes the item dead (only restart is left). The goal is reached only on a rare item.
+The item is reduced to: magic or rare; which targets are present and which of those are fractured; which targets are **blocked** by a mod of their own group that isn't accepted (e.g. a T1 life roll when T7+ is wanted); how many other ("filler") mods are on each side, fractured or not, with unfractured fillers split into **low** (level below the lowest level any target accepts, so below every target) and **high**; and the **desecration state**: none, an unrevealed mod (its side, Ancient floor, lord omen), a revealed desecrated target, or a revealed desecrated non-target. A fractured blocker makes the item dead (only restart is left). The goal is reached only on a rare item with nothing unrevealed.
 Transition odds come from the real engine pool (`eligibleMods`) for a representative item: the highest-level accepted mod per present target, the highest-level blocker per blocked target, plus filler placeholders.
 Shortcuts, all listed in `plan.notes`:
 - Fillers have no mod groups, so a filler never blocks another filler. In the game it does, which makes targets slightly more likely. The model therefore **overestimates cost** a little (see the regression numbers below).
@@ -20,16 +20,25 @@ Shortcuts, all listed in `plan.notes`:
 |---|---|---|
 | Start | Orb of Alchemy (4 random adds), Orb of Transmutation (normal/Greater/Perfect) | engine rules (reviewed) |
 | Magic | Augmentation (all tiers), Regal (all tiers), upgrade-kind essences for a target, restart | engine rules; essence kind read from game text |
-| Rare | Exalted (all tiers) ± Sinistral/Dextral Exaltation ± Greater Exaltation; Chaos (all tiers) ± Sinistral/Dextral Erasure; Annulment ± Sinistral/Dextral Annulment; replace-kind essences; Fracturing Orb (4+ mods, none fractured); restart | engine rules (reviewed); Greater Exaltation combined with a side omen putting both adds on that side is **unverified** |
+| Rare | Exalted (all tiers) ± Sinistral/Dextral Exaltation ± Greater Exaltation; Chaos (all tiers) ± Sinistral/Dextral Erasure ± Whittling; Annulment ± Sinistral/Dextral Annulment; Annulment + Light; replace-kind essences; Fracturing Orb (4+ fracturable mods, none fractured, desecrated mods don't count); bones (every bone and tier the engine accepts on the base) ± lord omen ± Sinistral/Dextral Necromancy; restart | engine rules (reviewed); Greater Exaltation combined with a side omen putting both adds on that side is **unverified** |
+| Unrevealed | Reveal at the Well of Souls ± Abyssal Echoes, one action per preference order when two missing targets share the side | `reveal()` (exact option odds, reviewed); a lord omen makes all three options that lord's (community evidence) |
+
+**Desecration details.** Bones and lord omens are offered only where the engine's `desecrate` accepts them (bone class, Gnawed item level 64 cap, Ancient item level 40, lord omens on weapons and jewellery at item level 65+). Both sides open: 50/50 (assumed, flagged). Full item: the bone removes a uniformly random removable mod on the allowed side and the new mod takes that side (flagged). While a mod is unrevealed, revealing is the only step offered (it is free and can only help). On a miss the player is assumed to pick an option that blocks no target, and it counts as a high-level desecrated mod (flagged). Desecrated-mod weights are unknown, so every reveal is flagged and `plan.unknownWeights` is set.
+
+**Whittling details.** Whittling removes the lowest-level removable mod (the unrevealed placeholder excluded, as in the engine). If there are low fillers or low blockers, one of them is removed (uniform among them when there are several, flagged). If not, the abstract state can't tell which mod is lowest, so the model **assumes a wanted mod is removed** when one is removable (pessimistic, flagged), else a uniform high mod. With an Erasure omen the lowest is taken within that side (community report, flagged).
 Greater/Perfect floors use `MIN_LEVEL` and the per-type rule in `applyLevelFloor`. Currency with a floor above the item level is not offered.
 Essences with more than one possible mod for the class, and Essence of the Breach, are skipped for now.
 
 ## Not yet compared
-Whittling omens (need mod levels in the state), desecration, reforging, corruption, catalysts, Crystallisation omens. Each is modelled in the engine; adding them here is the next step.
+Reforging, corruption, catalysts, Crystallisation omens, the Altered Collarbone, Omen of Putrefaction. Each except the last is modelled in the engine; adding them here is the next step.
 
 ## Solver
-Value iteration (Gauss-Seidel) on the reachable state graph: V(goal)=0, V(s)=min(restart, min over actions of cost + Σ p·V(next)). Restart costs `basePrice` (required) plus the value of starting over. Iteration runs until the relative change is under 1e-12; `plan.converged` and a note report if it stops early. No reachable plan gives `expectedCost = Infinity`.
-`plan.uncertain` / `plan.reasons` come only from steps the plan can reach: steps whose pool uses weights that aren't `measured`, and unverified rules (Greater Exaltation with a side omen, a second add without room, replace-essence removal, Alchemy as 4 adds).
+Bellman equations on the reachable state graph: V(goal)=0, V(s)=min(R, min over actions of cost + Σ p·V(next)), where R, the value of restarting, equals the best start action's value (its price includes `basePrice`).
+- For a fixed R the states are solved by Gauss-Seidel sweeps over flat arrays. Each action's self-loop is solved in closed form ((cost + Σ other p·V) / (1 − p_self), exact for "repeat until something changes"), and actions with an identical outcome distribution but a higher price are dropped (exact).
+- R itself is the root of g(R) = (best start value given R) − R, found by the secant method (g is concave and decreasing). Converged means |g| ≤ 1e-9·R; otherwise `plan.converged` is false and a note says so. No reachable plan gives `expectedCost = Infinity`.
+- Runtime on a Gold Ring: 2 targets 1–10 s, 3 high-tier targets about 25 s (29,000 states).
+`plan.uncertain` / `plan.reasons` come only from steps the plan can reach: steps whose pool uses weights that aren't `measured`, and unverified rules (Greater Exaltation with a side omen, a second add without room, replace-essence removal, Alchemy as 4 adds, desecration side/removal, reveal rules, Whittling assumptions).
+`weightSensitivity` re-solves with the weight used for unmeasured mods scaled by 0.2×, 1× and 5× (default 500). It is a sensitivity check that shows how much the answer leans on unknown weights, not an estimate of them.
 `shoppingList` follows the plan by Monte Carlo and returns the average count of each currency per finished item, with `Base` counting fresh bases bought. Unfinished runs are reported, not averaged.
 Thin market: fewer than 10 units traded per day on poe.ninja (heuristic).
 
@@ -44,6 +53,10 @@ Thin market: fewer than 10 units traded per day on poe.ninja (heuristic).
 | any life + any fire res | 0.800 div | 0.714 div | 0.89 |
 | life ≥ level 46 + fire ≥ 46 | 2.586 div | 2.609 div | 1.01 |
 | any life + fire ≥ 24, essences on | 0.220 div | 0.204 div | 0.93 |
+| any life + Ulaman lightning/chaos res (lord mod, needs desecration) | 0.726 div | 0.639 div | 0.88 |
+| life ≥ level 54 only | 2.803 div | 2.352 div | 0.84 |
+
+In every case the model errs on the expensive side (fillers never block each other in the model; Whittling is pessimistic). The real-engine follower samples reveal options with the engine's `revealPool` and picks the plan's preferred target, else an option that blocks nothing.
 
 The test fails if the ratio leaves 0.8–1.2, if the engine refuses a step, or if a state appears that the plan doesn't know.
 
