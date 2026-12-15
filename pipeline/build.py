@@ -91,14 +91,18 @@ def classify_changes(cur, base):
     return out
 
 
-def build_bases(base_items):
+def build_bases(base_items, coe):
+    coe_bases = {b["id_base"]: b["name_base"] for b in coe["bases"]["seq"]}
+    coe_by_item = {}
+    for bi in coe["bitems"]["seq"]:
+        coe_by_item.setdefault(bi["name_bitem"], coe_bases.get(bi["id_base"], f"{bi['name_bitem']} (CoE base {bi['id_base']})"))
     keep = {}
     for k, v in base_items.items():
-        if v.get("domain") not in ("item", "flask", "misc", "undefined") or not v.get("tags"):
+        if v.get("domain") not in ("item", "flask", "misc", "undefined") or not v.get("tags") or v["name"].startswith("[DNT"):
             continue
         keep[k] = {"name": v["name"], "item_class": v["item_class"], "tags": v["tags"],
                    "drop_level": v.get("drop_level"), "release_state": v.get("release_state"),
-                   "implicits": v.get("implicits", [])}
+                   "implicits": v.get("implicits", []), "weight_group": coe_by_item.get(v["name"])}
     return keep
 
 
@@ -234,7 +238,7 @@ def main():
         mods_out[k] = {"name": v["name"], "affix": v["generation_type"], "domain": v["domain"],
                        "text": v.get("text"), "groups": v["groups"], "level": v["required_level"],
                        "stats": v["stats"], "spawn": [[s["tag"], s["weight"]] for s in v["spawn_weights"]],
-                       "tags": v.get("implicit_tags", []), "essence_only": v.get("is_essence_only"),
+                       "tags": v.get("implicit_tags", []), "adds_tags": v.get("adds_tags", []), "essence_only": v.get("is_essence_only"),
                        **changes[k]}
 
     weights_out = {}
@@ -274,7 +278,7 @@ def main():
     report["market_rates_per_divine"] = rates
 
     os.makedirs(OUT, exist_ok=True)
-    for name, obj in (("mods", mods_out), ("bases", build_bases(base_items)), ("weights", weights_out), ("currency", currency),
+    for name, obj in (("mods", mods_out), ("bases", build_bases(base_items, coe)), ("weights", weights_out), ("currency", currency),
                       ("report", report), ("coe_unmatched", unmatched), ("coe_base_tags", coe_base_tags)):
         with open(os.path.join(OUT, f"{name}.json"), "w") as f:
             json.dump(obj, f, indent=None if name in ("mods", "bases", "weights", "currency") else 1, sort_keys=True)

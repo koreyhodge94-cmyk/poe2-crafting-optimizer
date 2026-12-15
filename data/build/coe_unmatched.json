@@ -1453,8 +1453,8 @@
  },
  {
   "candidates": [
-   "AbyssModGenWeaponKurgalSuffixAttackCostEfficiency",
-   "AbyssModAllMacesKurgalSuffixCostEfficiencyOfAttackSkills"
+   "AbyssModAllMacesKurgalSuffixCostEfficiencyOfAttackSkills",
+   "AbyssModGenWeaponKurgalSuffixAttackCostEfficiency"
   ],
   "coe_base": "One Hand Mace",
   "coe_mod": "#% increased Cost Efficiency of Attacks",
@@ -1465,8 +1465,8 @@
  },
  {
   "candidates": [
-   "AbyssModGenWeaponKurgalSuffixAttackCostEfficiency",
-   "AbyssModAllMacesKurgalSuffixCostEfficiencyOfAttackSkills"
+   "AbyssModAllMacesKurgalSuffixCostEfficiencyOfAttackSkills",
+   "AbyssModGenWeaponKurgalSuffixAttackCostEfficiency"
   ],
   "coe_base": "One Hand Mace",
   "coe_mod": "#% increased Cost Efficiency of Attacks",
@@ -1477,8 +1477,8 @@
  },
  {
   "candidates": [
-   "AbyssModGenWeaponKurgalSuffixAttackCostEfficiency",
-   "AbyssModAllMacesKurgalSuffixCostEfficiencyOfAttackSkills"
+   "AbyssModAllMacesKurgalSuffixCostEfficiencyOfAttackSkills",
+   "AbyssModGenWeaponKurgalSuffixAttackCostEfficiency"
   ],
   "coe_base": "Two Hand Mace",
   "coe_mod": "#% increased Cost Efficiency of Attacks",
@@ -1489,8 +1489,8 @@
  },
  {
   "candidates": [
-   "AbyssModGenWeaponKurgalSuffixAttackCostEfficiency",
-   "AbyssModAllMacesKurgalSuffixCostEfficiencyOfAttackSkills"
+   "AbyssModAllMacesKurgalSuffixCostEfficiencyOfAttackSkills",
+   "AbyssModGenWeaponKurgalSuffixAttackCostEfficiency"
   ],
   "coe_base": "Two Hand Mace",
   "coe_mod": "#% increased Cost Efficiency of Attacks",

@@ -1,0 +1,65 @@
+// Core data types. Field names mirror data/build/*.json produced by pipeline/build.py.
+
+export type Affix = "prefix" | "suffix";
+export type Rarity = "normal" | "magic" | "rare";
+
+export interface StatRange { id: string; min: number; max: number }
+
+export interface ModDef {
+  name: string;
+  affix: Affix;
+  domain: string;
+  text: string | null;
+  groups: string[];
+  level: number;
+  stats: StatRange[];
+  spawn: [string, number][]; // ordered: first tag the item has decides
+  tags: string[];            // mod tags (e.g. "fire", "attack"), used by some omens
+  adds_tags: string[];       // tags this mod adds to the item (can block other mods)
+  since_0_4: "new" | "changed" | "unchanged";
+}
+
+export interface BaseDef {
+  name: string;
+  item_class: string;
+  tags: string[];
+  drop_level: number | null;
+  release_state: string;
+  weight_group: string | null; // community weight table to use for this base
+}
+
+export type WeightStatus = "measured" | "measured_changed" | "estimated" | "unknown" | "conflict";
+export interface WeightEntry { weight: number | null; status: WeightStatus }
+
+export interface GameData {
+  mods: Record<string, ModDef>;
+  bases: Record<string, BaseDef>;
+  weights: Record<string, Record<string, WeightEntry>>; // modId -> weight group -> entry
+}
+
+export interface ItemMod {
+  id: string;
+  fractured?: boolean;
+  desecrated?: boolean;
+}
+
+export interface Item {
+  baseId: string;
+  itemLevel: number;
+  rarity: Rarity;
+  mods: ItemMod[];
+  corrupted?: boolean;
+}
+
+/** A weight actually used in a calculation, with where it came from. */
+export interface UsedWeight { modId: string; weight: number; status: WeightStatus | "missing" }
+
+export interface Outcome { item: Item; p: number }
+
+/** Result of applying an action: the full distribution of next states, plus which weights it relied on. */
+export interface ActionResult {
+  outcomes: Outcome[];
+  weightsUsed: UsedWeight[];
+  /** True when any weight in a pool that mattered was not measured: probabilities are not exact. */
+  uncertain: boolean;
+}
