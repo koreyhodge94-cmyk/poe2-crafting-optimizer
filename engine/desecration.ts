@@ -14,7 +14,18 @@ const CASTER_WEAPONS = ["Wand", "Staff", "Sceptre"];
 const JEWELLERY = ["Amulet", "Ring", "Belt"];
 const GNAWED_MAX_ITEM_LEVEL = 64; // "Maximum Item Level: 64"
 const ANCIENT_MIN_MOD_LEVEL = 40; // "Minimum Modifier Level: 40"
-const LORD_TAG: Record<AbyssLord, string> = { amanamu: "amanamu_mod", kurgal: "kurgal_mod", ulaman: "ulaman_mod" };
+const LORD_NAME: Record<AbyssLord, RegExp> = { amanamu: /Amanamu/, kurgal: /Kurgal/, ulaman: /Ulaman/ };
+const LORD_LEVEL = 65; // every lord mod in 1.0.0.4 is level 65
+const MARK_OF_ABYSS = ["EssenceAbyssPrefix", "EssenceAbyssSuffix"];
+
+/** Which lord a desecrated mod belongs to. Taken from the mod's name ("Amanamu's", "of Ulaman"), because ~50 lord
+ *  mods (swords, daggers, traps, one talisman suffix) have a missing or mismatched lord tag in the data. */
+export function lordOf(data: GameData, modId: string): AbyssLord | undefined {
+  const m = data.mods[modId]!;
+  if (m.domain !== "desecrated") return undefined;
+  for (const [lord, re] of Object.entries(LORD_NAME) as [AbyssLord, RegExp][]) if (re.test(m.name)) return lord;
+  return undefined;
+}
 
 function isWeapon(data: GameData, item: Item): boolean {
   const b = data.bases[item.baseId]!;
@@ -50,7 +61,9 @@ export function desecrate(data: GameData, item: Item, bone: Bone, opts: Desecrat
   if (bone.kind === "altered_collarbone" && bone.tier !== "preserved") throw new CraftError("Altered Collarbone has one tier only");
   const b = data.bases[item.baseId]!;
   if (opts.lord && !(isWeapon(data, item) || JEWELLERY.includes(b.item_class)))
-    throw new CraftError("Lord omens only affect Weapon or Jewellery desecration");
+    throw new CraftError("Lord omens only affect Weapon or Jewellery desecration"); // quivers excluded by the text (unverified)
+  if (opts.lord && item.itemLevel < LORD_LEVEL)
+    throw new CraftError(`Abyss Lord modifiers need item level ${LORD_LEVEL}; this omen can't succeed here`);
 
   const info = {
     ...(bone.tier === "ancient" ? { minLevel: ANCIENT_MIN_MOD_LEVEL } : {}),
@@ -58,6 +71,16 @@ export function desecrate(data: GameData, item: Item, bone: Bone, opts: Desecrat
     ...(bone.kind === "altered_collarbone" ? { breach: true } : {}),
   };
   const placeholder = (side: Affix): ItemMod => ({ id: side === "prefix" ? UNREVEALED_PREFIX : UNREVEALED_SUFFIX, desecrated: true, unrevealed: info });
+
+  // "Desecrating an item with the Mark of the Abyssal Lord modifier always removes that modifier, replacing it with an
+  // Unrevealed Desecrated modifier of a higher tier." (keyword text). What "higher tier" means for the options is unknown.
+  const mark = item.mods.find((m) => MARK_OF_ABYSS.includes(m.id));
+  if (mark) {
+    const side = data.mods[mark.id]!.affix;
+    if (opts.affix && opts.affix !== side) throw new CraftError("Necromancy omen side conflicts with the Mark of the Abyssal Lord");
+    const marked = { ...placeholder(side), unrevealed: { ...info, mark: true } };
+    return { outcomes: [{ item: canonical({ ...item, mods: [...item.mods.filter((m) => m !== mark), marked] }), p: 1 }], uncertain: true };
+  }
 
   const counts = countAffixes(data, item);
   const limits = affixLimits(data, item);
@@ -94,7 +117,7 @@ export function revealPool(data: GameData, item: Item, opts: WeightOptions = {})
 
   const normal = eligibleMods(data, view, { affix: side, rarity: "rare" }, opts);
   const tags = itemTags(data, view);
-  if (info.breach) tags.add("breach_desecration");
+  if (info.breach && JEWELLERY.includes(base.item_class)) tags.add("breach_desecration");
   const groupsTaken = new Set(view.mods.flatMap((m) => data.mods[m.id]!.groups));
   const special: PoolEntry[] = [];
   for (const [id, mod] of Object.entries(data.mods)) {
@@ -105,7 +128,7 @@ export function revealPool(data: GameData, item: Item, opts: WeightOptions = {})
   }
   let pool = [...normal, ...special];
   if (info.minLevel !== undefined) pool = applyLevelFloor(data, pool, info.minLevel); // assumed same per-type rule as Greater orbs
-  const lordPool = info.lord ? pool.filter((e) => data.mods[e.modId]!.tags.includes(LORD_TAG[info.lord!])) : [];
+  const lordPool = info.lord ? pool.filter((e) => lordOf(data, e.modId) === info.lord) : [];
   if (info.lord && lordPool.length === 0) throw new CraftError(`No ${info.lord} modifier can appear on this item`);
   return { pool, lordPool, side };
 }
@@ -121,8 +144,14 @@ export interface RevealResult {
 }
 
 export interface RevealOptions extends WeightOptions {
-  echoes?: boolean; // Omen of Abyssal Echoes: "you can reroll the options once" (rerolls only when nothing wanted is offered)
+  /** Omen of Abyssal Echoes: "you can reroll the options once". Community: you can still pick from the first set,
+   *  so the player always rerolls and takes the best of both sets. */
+  echoes?: boolean;
   options?: number; // options offered, default 3 (community: "a choice of one of three modifiers")
+  /** Lord omens: "all" = every option is from that lord (community: poe2db note and a forum report), "one" = only one is. */
+  lordGuarantee?: "all" | "one";
+  /** Scenario: options never share a mod group (unverified either way). Default false. */
+  distinctGroups?: boolean;
 }
 
 /** Reveal at the Well of Souls when the player wants any of `wanted` (in order of preference). Options are drawn
@@ -131,12 +160,21 @@ export function reveal(data: GameData, item: Item, wanted: string[], opts: Revea
   const { pool, lordPool, side } = revealPool(data, item, opts);
   const n = opts.options ?? 3;
   const pref = new Map(wanted.map((id, i) => [id, i]));
-  const firstPool = lordPool.length ? lordPool : pool;
-  const dist = optionDistribution(pool, firstPool, pref, n);
+  const all = lordPool.length && (opts.lordGuarantee ?? "all") === "all";
+  const dist = optionDistribution(all ? lordPool : pool, lordPool.length ? lordPool : pool, pref, n, opts.distinctGroups ? data : undefined);
   let hitP = dist.hits;
   let miss = dist.miss;
   if (opts.echoes) {
-    hitP = hitP.map((p) => p * (1 + dist.miss));
+    // best of two independent sets: P(best rank <= i) = 1 - (1 - C_i)^2
+    let c = 0;
+    let prev = 0;
+    hitP = dist.hits.map((h) => {
+      c += h;
+      const cur = 1 - (1 - c) * (1 - c);
+      const out = cur - prev;
+      prev = cur;
+      return out;
+    });
     miss = dist.miss * dist.miss;
   }
   const target = item.mods.find((m) => m.unrevealed)!;
@@ -156,7 +194,9 @@ export function reveal(data: GameData, item: Item, wanted: string[], opts: Revea
 
 /** Exact P(best wanted option = wanted[i]) for n options drawn without replacement (n <= 3). The first option comes
  *  from firstPool (a lord omen's guarantee) and the rest from the full pool. O(|first| * |pool| * |wanted|). */
-function optionDistribution(pool: PoolEntry[], firstPool: PoolEntry[], pref: Map<string, number>, n: number): { hits: number[]; miss: number } {
+function optionDistribution(
+  pool: PoolEntry[], firstPool: PoolEntry[], pref: Map<string, number>, n: number, groupsFrom?: GameData,
+): { hits: number[]; miss: number } {
   if (n < 1 || n > 3) throw new Error("options must be 1 to 3");
   const k = pref.size;
   const hits = new Array<number>(k).fill(0);
@@ -164,25 +204,31 @@ function optionDistribution(pool: PoolEntry[], firstPool: PoolEntry[], pref: Map
   const firstTotal = firstPool.reduce((s, e) => s + e.weight, 0);
   const rank = (e: PoolEntry | undefined) => (e ? pref.get(e.modId) ?? Infinity : Infinity);
   const wantedEntries = pool.filter((e) => pref.has(e.modId));
+  // blocked(x, y): y can't be offered after x (same mod, or a shared group when groupsFrom is given)
+  const groups = new Map(pool.map((e) => [e.modId, new Set(groupsFrom ? groupsFrom.mods[e.modId]!.groups : [])]));
+  const blocked = (x: PoolEntry, y: PoolEntry) => x.modId === y.modId || [...groups.get(y.modId)!].some((g) => groups.get(x.modId)!.has(g));
+  const blockedWeight = new Map(firstPool.map((a) => [a.modId, pool.filter((y) => blocked(a, y)).reduce((s, y) => s + y.weight, 0)]));
   const add = (best: number, p: number) => {
     if (best !== Infinity) hits[best]! += p;
   };
   for (const a of firstPool) {
     const pa = a.weight / firstTotal;
     if (n === 1) { add(rank(a), pa); continue; }
-    const rest1 = total - a.weight;
+    const rest1 = total - blockedWeight.get(a.modId)!;
     if (rest1 <= 0) { add(rank(a), pa); continue; }
     for (const b of pool) {
-      if (b.modId === a.modId) continue;
+      if (blocked(a, b)) continue;
       const pb = pa * (b.weight / rest1);
       const best2 = Math.min(rank(a), rank(b));
       if (n === 2) { add(best2, pb); continue; }
-      const rest2 = rest1 - b.weight;
+      const rest2 = groupsFrom
+        ? total - pool.filter((y) => blocked(a, y) || blocked(b, y)).reduce((s, y) => s + y.weight, 0)
+        : rest1 - b.weight;
       if (rest2 <= 0) { add(best2, pb); continue; }
       // third option: only a wanted mod ranked better than best2 changes the result
       let better = 0;
       for (const c of wantedEntries) {
-        if (c.modId === a.modId || c.modId === b.modId) continue;
+        if (blocked(a, c) || blocked(b, c)) continue;
         const rc = pref.get(c.modId)!;
         if (rc < best2) { const pc = pb * (c.weight / rest2); hits[rc]! += pc; better += pc; }
       }

@@ -62,7 +62,8 @@ export function annulDesecrated(data: GameData, item: Item): ActionResult {
  *  With Sinistral/Dextral Erasure (opts.affix) the lowest mod is taken within that side only (community report,
  *  unverified, flagged). */
 export function whittlingChaos(data: GameData, item: Item, opts: ActionOptions = {}): ActionResult {
-  const removable = item.mods.filter((m) => !m.fractured && (!opts.affix || data.mods[m.id]!.affix === opts.affix));
+  // An unrevealed desecrated mod has no real level; it is left out of the comparison (unverified, flagged).
+  const removable = item.mods.filter((m) => !m.fractured && !m.unrevealed && (!opts.affix || data.mods[m.id]!.affix === opts.affix));
   if (removable.length === 0) throw new CraftError("No modifier can be removed");
   const low = Math.min(...removable.map((m) => data.mods[m.id]!.level));
   const lowest = removable.filter((m) => data.mods[m.id]!.level === low);
@@ -83,7 +84,7 @@ export function whittlingChaos(data: GameData, item: Item, opts: ActionOptions =
   return {
     outcomes: merge(parts.flatMap((p) => p.outcomes)),
     weightsUsed: [...used.values()],
-    uncertain: lowest.length > 1 || !!opts.affix || parts.some((p) => p.uncertain),
+    uncertain: lowest.length > 1 || !!opts.affix || item.mods.some((m) => m.unrevealed) || parts.some((p) => p.uncertain),
   };
 }
 

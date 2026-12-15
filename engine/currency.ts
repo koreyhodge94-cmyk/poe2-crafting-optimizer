@@ -1,7 +1,7 @@
 // Basic crafting currency. Each function returns the exact distribution of results after one use.
 // Rules, sources and open questions: docs/mechanics/basic-currency.md
 
-import type { ActionResult, Affix, GameData, Item, Outcome, Rarity, UsedWeight } from "./types";
+import type { ActionResult, Affix, GameData, Item, Outcome, Rarity, UnrevealedInfo, UsedWeight } from "./types";
 import { affixLimits, countAffixes, eligibleMods, isExact, type PoolQuery, type WeightOptions } from "./pool";
 
 export type Tier = "normal" | "greater" | "perfect";
@@ -39,10 +39,12 @@ export function canonical(item: Item): Item {
   return { ...item, mods: [...item.mods].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)) };
 }
 
+const unrevealedKey = (u: UnrevealedInfo) => `?${u.minLevel ?? ""}/${u.lord ?? ""}/${u.breach ? 1 : 0}/${u.mark ? 1 : 0}`;
+
 export const itemKey = (i: Item) =>
   `${i.baseId}|${i.itemLevel}|${i.rarity}|${i.corrupted ? 1 : 0}|` +
   i.mods
-    .map((m) => `${m.id}${m.fractured ? "!" : ""}${m.desecrated ? "~" : ""}${m.unrevealed ? JSON.stringify(m.unrevealed) : ""}`)
+    .map((m) => `${m.id}${m.fractured ? "!" : ""}${m.desecrated ? "~" : ""}${m.unrevealed ? unrevealedKey(m.unrevealed) : ""}`)
     .join(",");
 
 export function merge(outcomes: Outcome[]): Outcome[] {

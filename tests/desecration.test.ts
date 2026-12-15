@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { findBase, loadGameData, UNREVEALED_PREFIX, UNREVEALED_SUFFIX } from "../engine/data";
 import { CraftError, exalt } from "../engine/currency";
-import { desecrate, reveal, revealPool } from "../engine/desecration";
+import { desecrate, lordOf, reveal, revealPool } from "../engine/desecration";
+import { itemKey } from "../engine/currency";
+import { whittlingChaos } from "../engine/omens";
 import { eligibleMods } from "../engine/pool";
 import type { Item } from "../engine/types";
 
@@ -89,12 +91,79 @@ describe("desecration", () => {
     expect(e.miss).toBeCloseTo(pMiss * pMiss, 10);
   });
 
-  it("lord omen guarantees one option from that lord", () => {
+  it("lord omen: all options from that lord by default, one with lordGuarantee 'one'", () => {
     const amulet = findBase(data, "Gold Amulet");
     const withU: Item = { baseId: amulet, itemLevel: 82, rarity: "rare", mods: [{ id: UNREVEALED_PREFIX, desecrated: true, unrevealed: { lord: "amanamu" } }] };
     const { lordPool } = revealPool(data, withU);
     expect(lordPool.length).toBeGreaterThan(0);
     const r = reveal(data, withU, lordPool.map((e) => e.modId));
     expect(r.miss).toBeCloseTo(0, 12);
+    const one = reveal(data, withU, [lordPool[0]!.modId], { lordGuarantee: "one" });
+    const all = reveal(data, withU, [lordPool[0]!.modId]);
+    expect(all.hits[0]!.p).toBeGreaterThan(one.hits[0]!.p);
+  });
+
+  it("lord membership comes from the mod name (sword mods lack lord tags)", () => {
+    const swordMods = Object.keys(data.mods).filter((k) => k.startsWith("AbyssMod1HSword") && /Amanamu/.test(k));
+    expect(swordMods.length).toBeGreaterThan(0);
+    for (const k of swordMods) expect(lordOf(data, k)).toBe("amanamu");
+  });
+
+  it("brute force: echoes and distinct groups", () => {
+    const withU: Item = { baseId: ring, itemLevel: 82, rarity: "rare", mods: [{ id: UNREVEALED_SUFFIX, desecrated: true, unrevealed: {} }] };
+    const { pool } = revealPool(data, withU);
+    const sorted = [...pool].sort((a, b) => b.weight - a.weight);
+    const wanted = [sorted[3]!.modId, sorted[0]!.modId];
+    for (const distinct of [false, true]) {
+      const blocked = (x: string, y: string) =>
+        x === y || (distinct && data.mods[y]!.groups.some((g) => data.mods[x]!.groups.includes(g)));
+      const probs = [0, 0];
+      const W = (ex: string[]) => pool.filter((e) => !ex.some((x) => blocked(x, e.modId))).reduce((s, e) => s + e.weight, 0);
+      const W0 = W([]);
+      for (const a of pool) {
+        const W1 = W([a.modId]);
+        for (const b of pool) {
+          if (blocked(a.modId, b.modId)) continue;
+          const W2 = W([a.modId, b.modId]);
+          for (const c of pool) {
+            if (blocked(a.modId, c.modId) || blocked(b.modId, c.modId)) continue;
+            const p = (a.weight / W0) * (b.weight / W1) * (c.weight / W2);
+            const ranks = [a, b, c].map((e) => wanted.indexOf(e.modId)).filter((r) => r >= 0);
+            if (ranks.length) probs[Math.min(...ranks)]! += p;
+          }
+        }
+      }
+      const r = reveal(data, withU, wanted, { distinctGroups: distinct });
+      expect(r.hits[0]!.p).toBeCloseTo(probs[0]!, 10);
+      expect(r.hits[1]!.p).toBeCloseTo(probs[1]!, 10);
+      // echoes = best of two independent sets
+      const e = reveal(data, withU, wanted, { distinctGroups: distinct, echoes: true });
+      const c0 = probs[0]!, c1 = probs[0]! + probs[1]!;
+      expect(e.hits[0]!.p).toBeCloseTo(1 - (1 - c0) ** 2, 10);
+      expect(e.hits[1]!.p).toBeCloseTo((1 - (1 - c1) ** 2) - (1 - (1 - c0) ** 2), 10);
+    }
+  });
+
+  it("item keys don't depend on field order; Gnawed + lord omen is rejected", () => {
+    const a: Item = { baseId: ring, itemLevel: 82, rarity: "rare", mods: [{ id: UNREVEALED_PREFIX, desecrated: true, unrevealed: { minLevel: 40, lord: "kurgal" } }] };
+    const b: Item = { baseId: ring, itemLevel: 82, rarity: "rare", mods: [{ id: UNREVEALED_PREFIX, desecrated: true, unrevealed: { lord: "kurgal", minLevel: 40 } }] };
+    expect(itemKey(a)).toBe(itemKey(b));
+    expect(() => desecrate(data, { ...rareWith(ring, 2), itemLevel: 60 }, { kind: "collarbone", tier: "gnawed" }, { lord: "kurgal" })).toThrow(/item level 65/);
+  });
+
+  it("Mark of the Abyssal Lord is always replaced on its own side", () => {
+    const item: Item = { ...rareWith(ring, 2), mods: [...rareWith(ring, 2).mods.filter((m) => data.mods[m.id]!.affix === "prefix").slice(0, 1), { id: "EssenceAbyssSuffix" }] };
+    const r = desecrate(data, item, { kind: "collarbone", tier: "preserved" });
+    expect(r.outcomes).toHaveLength(1);
+    const mods = r.outcomes[0]!.item.mods;
+    expect(mods.some((m) => m.id === "EssenceAbyssSuffix")).toBe(false);
+    expect(mods.find((m) => m.id === UNREVEALED_SUFFIX)?.unrevealed?.mark).toBe(true);
+  });
+
+  it("Whittling ignores the unrevealed placeholder and flags the result", () => {
+    const d = desecrate(data, rareWith(ring, 4), { kind: "collarbone", tier: "preserved" }).outcomes[0]!.item;
+    const r = whittlingChaos(data, d);
+    expect(r.uncertain).toBe(true);
+    for (const o of r.outcomes) expect(o.item.mods.some((m) => m.unrevealed)).toBe(true);
   });
 });

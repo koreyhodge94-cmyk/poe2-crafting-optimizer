@@ -54,6 +54,7 @@ export interface UnrevealedInfo {
   minLevel?: number;   // Ancient bones: "Minimum Modifier Level: 40"
   lord?: AbyssLord;    // Omen of the Liege / Blackblooded / Sovereign
   breach?: boolean;    // Altered Collarbone: "chance for otherworldly modifiers"
+  mark?: boolean;      // replaced a Mark of the Abyssal Lord ("of a higher tier"; effect on options unknown)
 }
 
 export interface Item {
