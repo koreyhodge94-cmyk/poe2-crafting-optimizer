@@ -1,6 +1,6 @@
 // Runs the engine off the main thread: loads data/build/*.json, lists target mods, solves and builds the guide.
 import { buildGameData, findBase } from "../engine/data";
-import { eligibleMods } from "../engine/pool";
+import { affixLimits, eligibleMods } from "../engine/pool";
 import { revealPool } from "../engine/desecration";
 import { bloodPool, MATERIALS } from "../engine/reforge";
 import { lowLevel, optimize, pricesFromCurrency, weightSensitivity, type Prices } from "../engine/optimizer";
@@ -34,7 +34,8 @@ async function init(baseUrl: string) {
   for (const [id, b] of Object.entries(data.bases)) {
     if (b.release_state !== "released" || !EQUIPMENT.has(b.item_class) || seen.has(b.name)) continue;
     seen.add(b.name);
-    list.push({ id, name: b.name, itemClass: b.item_class });
+    const it: Item = { baseId: id, itemLevel: 82, rarity: "rare", mods: [] };
+    list.push({ id, name: b.name, itemClass: b.item_class, limits: { magic: affixLimits(data, it, "magic"), rare: affixLimits(data, it, "rare") } });
   }
   list.sort((a, b) => a.name.localeCompare(b.name));
   post({ type: "ready", bases: list, pricesFetchedAt: report.prices_fetched_at ?? null, prices });

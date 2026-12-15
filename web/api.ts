@@ -9,7 +9,7 @@ export interface TargetOption {
   source: "normal" | "desecrated" | "bloodforged";
   tiers: { id: string; level: number; text: string }[]; // best first
 }
-export interface BaseInfo { id: string; name: string; itemClass: string }
+export interface BaseInfo { id: string; name: string; itemClass: string; limits: Record<"magic" | "rare", Record<"prefix" | "suffix", number>> }
 
 export type ToWorker =
   | { type: "init"; baseUrl: string }

@@ -4,7 +4,7 @@ Code: `engine/corruption.ts`. Tests: `tests/corruption.test.ts`. Corruption ench
 
 Status labels: **Text** = in-game wording, **Data** = 1.0.0.4 export, **Community** = guides, **Assumed** = our choice.
 
-Corruption is a last step: "Corrupted items cannot be modified again" (Vaal Orb directions). The optimizer should offer it only as an optional gamble after the target item is finished, with the chance of keeping the item intact.
+Corruption is a last step: "Corrupted items cannot be modified again" (Vaal Orb directions). The optimizer offers the Vaal Orb as a last gamble on an unfinished rare item (only its "affixes randomised" outcome can complete the goal; every miss is lost), see `docs/mechanics/optimizer.md`. Corrupting a finished item for an enchant or socket is a separate choice after the craft.
 
 ## Vaal Orb
 

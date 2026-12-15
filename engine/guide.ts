@@ -36,7 +36,7 @@ const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
 /** Plain-language description of an abstract item state. */
 export function describeState(goal: Goal, s: S, low: number): string[] {
-  if (s.mask < 0) return ["Dead item: a fractured mod blocks one of your targets. Start over."];
+  if (s.mask < 0) return ["This item can't reach your goal any more (a fractured wrong tier, or it was corrupted). Start over."];
   const out: string[] = [s.magic ? "Magic item" : "Rare item"];
   const T = goal.targets.length;
   const has: string[] = [], missing: string[] = [];
@@ -67,7 +67,7 @@ export function describeState(goal: Goal, s: S, low: number): string[] {
 
 /** What changed between two states, in a few words. */
 export function describeChange(goal: Goal, a: S | undefined, b: S, low?: number): string {
-  if (b.mask < 0) return "a blocking tier is fractured: the item is dead";
+  if (b.mask < 0) return "the item can no longer reach the goal: start over";
   const T = goal.targets.length;
   const bits: string[] = [];
   if (a?.magic && !b.magic) bits.push("becomes rare");
@@ -86,6 +86,14 @@ export function describeChange(goal: Goal, a: S | undefined, b: S, low?: number)
   const fb = [...b.f, ...b.ff];
   const lvl = (j: number) => (low === undefined || j >= 4 ? "" : j % 2 === 0 ? ` (level below ${low})` : ` (level ${low}+)`);
   const names = ["prefix", "prefix", "suffix", "suffix", "fractured prefix", "fractured suffix"];
+  // Fracturing Orb on a filler: one unfractured count drops and the matching fractured count rises by the same amount.
+  for (const side of [0, 1]) {
+    const gained = fb[4 + side]! - fa[4 + side]!;
+    for (const j of [side * 2, side * 2 + 1]) {
+      const lost = fa[j]! - fb[j]!;
+      if (gained > 0 && lost === gained) { bits.push(`fractures ${gained === 1 ? "a" : gained} ${names[j]}${gained > 1 ? "es" : ""} you don't need${lvl(j)}`); fa[j] = fb[j]!; fa[4 + side] = fb[4 + side]!; break; }
+    }
+  }
   fb.forEach((n, j) => {
     const dlt = n - fa[j]!;
     const what = (k: number) => `${k === 1 ? "a" : k} ${names[j]}${k > 1 ? "es" : ""} you don't need${lvl(j)}`;
@@ -155,7 +163,7 @@ export function buildGuide(data: GameData, goal: Goal, plan: Plan, prices: Price
     if (chance < minVisit || k === DEAD) continue;
     const s = plan.states[k]!;
     const st = plan.policy[k]!;
-    situations.push({ key: k, visitChance: chance, order: v.order / v.n, item: describeState(goal, s, low), action: st.next.length ? st.action : "Start over with a new base (this item isn't worth more currency)", uses: st.uses, stepCost: st.cost, outcomes: outcomesOf(goal, plan, s, st.next, low), flags: st.flags });
+    situations.push({ key: k, visitChance: chance, order: v.order / v.n, item: describeState(goal, s, low), action: st.next.length ? st.action : "Start over with a new base (this item isn't worth more currency)", uses: st.uses, stepCost: st.cost, outcomes: outcomesOf(goal, plan, s, st.next, low, st.action), flags: st.flags });
   }
   situations.sort((a, b) => a.order - b.order);
   return {
@@ -172,11 +180,13 @@ export function buildGuide(data: GameData, goal: Goal, plan: Plan, prices: Price
   };
 }
 
-function outcomesOf(goal: Goal, plan: Plan, from: S | undefined, next: { key: string; p: number }[], low: number): Outcome[] {
+function outcomesOf(goal: Goal, plan: Plan, from: S | undefined, next: { key: string; p: number }[], low: number, action = ""): Outcome[] {
+  const corrupts = action === "Vaal Orb";
   const byText = new Map<string, number>();
   for (const n of next) {
     const s = plan.states[n.key];
-    const text = n.key === DEAD || !s ? "the item is dead (a blocking tier was fractured)" : describeChange(goal, from, s, low);
+    const text = n.key === DEAD || !s ? (corrupts ? "misses: the item is corrupted and can't be changed again, start over" : "the item can no longer reach the goal: start over")
+      : describeChange(goal, from, s, low) + (corrupts ? " (the item is now corrupted)" : "");
     byText.set(text, (byText.get(text) ?? 0) + n.p);
   }
   return [...byText].map(([text, p]) => ({ text, p })).sort((a, b) => b.p - a.p);

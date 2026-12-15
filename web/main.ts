@@ -19,6 +19,8 @@ let options: TargetOption[] = [];
 interface ChosenTarget { opt: TargetOption; minTier: number; label: string }
 let chosen: ChosenTarget[] = [];
 let lastGoal: Goal | undefined;
+let lastSides: Affix[] = [];
+let lastBase: BaseInfo | undefined;
 let plan: Extract<FromWorker, { type: "solved" }>["plan"] | undefined;
 let guide: Guide | undefined;
 let lowLevel = 0;
@@ -114,12 +116,17 @@ function renderTargets() {
 function solve(alsoFrom?: S[]) {
   const b = currentBase();
   if (!b || !chosen.length) return;
+  const bpRaw = $<HTMLInputElement>("base-price").value.trim();
+  const basePrice = Number(bpRaw);
+  if (bpRaw === "" || !Number.isFinite(basePrice) || basePrice < 0) { status("Enter what one base item costs you (in divines; 0 only if you really have spare bases)."); return; }
   const targets: Target[] = chosen.map((c) => ({ label: `${c.label} (T${c.minTier + 1}+)`, mods: c.opt.tiers.slice(0, c.minTier + 1).map((t) => t.id) }));
+  lastSides = chosen.map((c) => c.opt.affix);
+  lastBase = b;
   lastGoal = { baseId: b.id, itemLevel: Number(ilvlInput.value) || 82, targets };
   $<HTMLButtonElement>("solve").disabled = true;
   status("Starting…");
   send({
-    type: "solve", goal: lastGoal, basePrice: Number($<HTMLInputElement>("base-price").value) || 0, priceOverrides,
+    type: "solve", goal: lastGoal, basePrice, priceOverrides,
     excluded: $<HTMLInputElement>("excluded").value.split(",").map((s) => s.trim()).filter(Boolean),
     markSide: $<HTMLSelectElement>("mark-side").value as "kept" | "either", sensitivity: $<HTMLInputElement>("sensitivity").checked,
     ...(alsoFrom ? { alsoFrom } : {}),
@@ -146,6 +153,7 @@ function renderResult(sens?: { factor: number; expectedCost: number; start: stri
       <div><span>9 in 10 crafts cost at most</span><b>${div(g.costPercentiles.p90)} div</b></div>
       <div><span>Bases used (average / 90%)</span><b>${g.bases.average.toFixed(1)} / ${g.bases.p90}</b></div>
     </div>
+    ${g.successRate < 1 ? `<p class="warn">${(100 * (1 - g.successRate)).toFixed(1)}% of the simulated crafts did not finish within the step limit, so the "at most" figures above are too low. Treat them as a lower bound.</p>` : ""}
     <p class="hint">"Low" mods below mean modifier level under ${g.lowLevel}, which is below every tier you accept. Hold Alt in game to see a mod's level.</p>`;
   // Group "<action>: <reason>" by reason so each caveat is listed once with the steps it affects.
   const byReason = new Map<string, Set<string>>();
@@ -162,7 +170,9 @@ function renderResult(sens?: { factor: number; expectedCost: number; start: stri
       <td class="num">${l.name === "Base item" ? div(l.unitPrice) : `<input data-n="${esc(l.name)}" type="number" step="any" min="0" value="${l.unitPrice}" />`}</td>
       <td class="num">${l.average.toFixed(1)}</td><td class="num">${l.p90}</td><td class="num">${div(l.averageCost)}</td></tr>`).join("");
   $("shopping").querySelectorAll<HTMLInputElement>("input").forEach((inp) => inp.addEventListener("change", () => {
-    priceOverrides[inp.dataset.n!] = Number(inp.value);
+    const v = Number(inp.value);
+    if (inp.value.trim() === "" || !Number.isFinite(v) || v < 0) { delete priceOverrides[inp.dataset.n!]; inp.value = String(plan && guide ? guide.shopping.find((l) => l.name === inp.dataset.n)?.unitPrice ?? "" : ""); return; }
+    priceOverrides[inp.dataset.n!] = v;
     $("recalc").classList.remove("hidden");
   }));
   ["tracker", "all-steps"].forEach((id) => $(id).classList.remove("hidden"));
@@ -182,7 +192,7 @@ function stepHtml(key: string, clickable: boolean) {
     <p class="do"><b>Start over with a new base.</b> Spending more on this item costs more on average than starting fresh.</p>
     ${clickable ? `<div class="outcomes"><button class="outcome" data-k="${START}"><span>I started over</span></button></div>` : ""}</div>`;
   const cost = st.uses.map((u) => `${esc(u)} (${div((priceOverrides[u] ?? prices[u]?.divine) ?? 0)} div)`).join(" + ");
-  const outs = st.next.map((n) => ({ ...n, text: plan!.states[n.key] ? describeChange(lastGoal!, key === START ? undefined : s, plan!.states[n.key]!, lowLevel) : "the item is dead" }))
+  const outs = st.next.map((n) => ({ ...n, text: n.key !== DEAD && plan!.states[n.key] ? describeChange(lastGoal!, key === START ? undefined : s, plan!.states[n.key]!, lowLevel) + (st.action === "Vaal Orb" ? " (the item is now corrupted)" : "") : st.action === "Vaal Orb" ? "misses: the item is corrupted and can't be changed again, start over" : "the item can no longer reach the goal: start over" }))
     .sort((a, b) => b.p - a.p);
   // merge identical texts for the static list; keep separate buttons when they lead to different states
   return `<div class="step">
@@ -208,7 +218,7 @@ function renderItemForm() {
   if (!lastGoal) return;
   const tsel = (i: number) => `<label>${esc(lastGoal!.targets[i]!.label)}<select id="f-t${i}">
       <option value="none">not on the item</option><option value="has">on the item</option><option value="frac">on the item, fractured</option>
-      <option value="des">on the item, desecrated</option><option value="blkL">a wrong tier below level ${lowLevel} is on it</option><option value="blkH">a wrong tier (level ${lowLevel}+) is on it</option></select></label>`;
+      <option value="des">on the item, desecrated</option><option value="blkL">a wrong tier below level ${lowLevel} is on it</option><option value="blkH">a wrong tier (level ${lowLevel}+) is on it</option><option value="blkF">a wrong tier is on it, fractured</option></select></label>`;
   const num = (id: string, label: string) => `<label>${label}<input id="${id}" type="number" min="0" max="6" value="0" /></label>`;
   $("item-form").innerHTML = `<div class="form-grid">
     <label>Rarity<select id="f-rar"><option value="rare">Rare</option><option value="magic">Magic</option></select></label>
@@ -218,7 +228,9 @@ function renderItemForm() {
     ${num("f-fp", "Fractured other prefixes")}${num("f-fs", "Fractured other suffixes")}
     <label>Desecration<select id="f-d"><option value="none">none</option><option value="Up">unrevealed prefix</option><option value="Us">unrevealed suffix</option>
       <option value="Fp">another prefix is desecrated</option><option value="Fs">another suffix is desecrated</option></select></label>
-  </div>`;
+  </div>
+  <p class="hint">An unrevealed mod is assumed to come from a normal bone (not Ancient) without a lord omen.</p>
+  <p id="item-msg" class="warn"></p>`;
 }
 $("apply-item").addEventListener("click", () => {
   if (!lastGoal || !plan) return;
@@ -235,6 +247,18 @@ $("apply-item").addEventListener("click", () => {
   const d = v("f-d");
   if (d === "Up" || d === "Us") s.d = { k: "unrevealed", side: (d === "Up" ? "prefix" : "suffix") as Affix, ancient: false };
   if (d === "Fp" || d === "Fs") s.d = { k: "filler", side: (d === "Fp" ? "prefix" : "suffix") as Affix, low: false };
+  const msg = (t: string) => { $("item-msg").textContent = t; };
+  msg("");
+  const sel = lastGoal.targets.map((_, i) => v(`f-t${i}`));
+  if (sel.includes("blkF")) { msg("A fractured wrong tier can never be removed, so this item can't reach your goal. Start over with a new base."); return; }
+  if (sel.includes("des") && d !== "none") { msg("Only one mod can be desecrated: choose either a desecrated target or a Desecration option, not both."); return; }
+  if (sel.filter((x) => x === "des").length > 1) { msg("Only one mod can be desecrated."); return; }
+  const sideCount = (a: Affix) => sel.reduce((c, x, i) => c + (x !== "none" && lastSides[i] === a ? 1 : 0), 0)
+    + (a === "prefix" ? s.f[0]! + s.f[1]! + s.ff[0]! : s.f[2]! + s.f[3]! + s.ff[1]!) + ((d === "Up" || d === "Fp") && a === "prefix" ? 1 : 0) + ((d === "Us" || d === "Fs") && a === "suffix" ? 1 : 0);
+  const lim = lastBase?.limits[s.magic ? "magic" : "rare"];
+  for (const a of ["prefix", "suffix"] as Affix[])
+    if (lim && sideCount(a) > lim[a]) { msg(`That is ${sideCount(a)} ${a}es, but a ${s.magic ? "magic" : "rare"} item of this base can have at most ${lim[a]}. Check the counts.`); return; }
+  if (!s.magic && s.mask === (1 << lastGoal.targets.length) - 1 && s.d.k !== "unrevealed") { msg("That item already has every mod you want: it's finished."); return; }
   const k = stateKey(s);
   if (plan.policy[k] || plan.states[k]) { history.push(current); current = k; renderTracker(); return; }
   pendingJump = k;

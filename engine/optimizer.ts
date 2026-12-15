@@ -12,6 +12,10 @@ import { essenceKind, type EssenceTable } from "./essence";
 import { desecrate, reveal, type Bone, type BoneKind } from "./desecration";
 import { BLOODMARK_SUFFIX, FORGEMARK_PREFIX, FORGEMARK_SUFFIX, UNREVEALED_PREFIX, UNREVEALED_SUFFIX } from "./data";
 import { applyMark, bloodPool, MATERIALS } from "./reforge";
+import { vaal } from "./corruption";
+
+/** Essences made by corrupting an essence monster (community list). */
+const CORRUPTED_ESSENCES = new Set(["Essence of Hysteria", "Essence of Insanity", "Essence of Horror", "Essence of Delirium"]);
 
 const START = "START";
 const DEAD = "DEAD";
@@ -105,6 +109,11 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
     return [...sides][0]!;
   });
   const ALL = (1 << T) - 1;
+  // Vaal Orb chance of the "affixes randomised" outcome. Community: 1/4 each where a special outcome exists. Classes
+  // without one (rings, amulets, belts...) are only assumed to split 1/3 each, so the optimizer uses the lower 1/4
+  // everywhere (conservative). Undefined where the engine doesn't model the Vaal Orb.
+  let vaalReroll: number | undefined;
+  try { vaalReroll = Math.min(0.25, vaal(data, { baseId: goal.baseId, itemLevel: goal.itemLevel, rarity: "rare", mods: [] }).reroll); } catch { vaalReroll = undefined; }
   // Mod groups each target lives in. A non-accepted mod in one of these groups blocks the target.
   const tGroups = goal.targets.map((t) => new Set(t.mods.flatMap((id) => data.mods[id]!.groups)));
   for (let i = 0; i < T; i++)
@@ -268,6 +277,9 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
     ["perfect", "Perfect Exalted Orb", "Perfect Chaos Orb", "Perfect Regal Orb"],
   ];
   const tierName = (tier: Tier, orb: string) => (tier === "normal" ? orb : `${tier === "greater" ? "Greater" : "Perfect"} ${orb}`);
+  // Crystallisation omens work on "Alloy, Perfect or Corrupted" essences (game text). Essence of the Abyss / Breach
+  // are not named by that text, so they get no Crystallisation variant.
+  const crystallisable = (name: string) => / Alloy$/.test(name) || name.startsWith("Perfect ") || CORRUPTED_ESSENCES.has(name);
   const omenSide: [Affix | undefined, string | undefined][] = [[undefined, undefined], ["prefix", "Sinistral"], ["suffix", "Dextral"]];
   const total = (names: string[]) => { let c = 0; for (const n of names) { const p = price(n); if (p === undefined) return undefined; c += p; } return c; };
   const blocked = (s: S, i: number) => !!(s.blk & (1 << i));
@@ -452,6 +464,22 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
         }
       }
     }
+    // Vaal Orb as a last gamble: only the "1-3 affixes randomised" branch can change mods (k Chaos-style steps, k uniform
+    // 1..3). The item is corrupted afterwards and can't be crafted further, so any result that isn't the goal is lost.
+    if (vaalReroll !== undefined && s.d.k === "none" && nonFrac() > 0) {
+      const r = vaalReroll;
+      push("Vaal Orb", ["Vaal Orb"], () => {
+        const d: Dist = new Map();
+        let cur: P[] = [{ s, p: 1 }];
+        for (let k = 1; k <= 3; k++) {
+          cur = [...then(cur, (x) => (x.mask < 0 ? [] : [...then(uniform(removals(x)), (y) => addMod(y, {})).values()])).values()];
+          for (const x of cur) add(d, x.s.mask === ALL && x.s.d.k !== "unrevealed" ? x.s : DEAD_STATE, (r / 3) * x.p);
+        }
+        add(d, DEAD_STATE, 1 - r);
+        return d;
+      }, ["Vaal Orb: the 1-in-4 chance to randomise 1-3 mods (Chaos-style) is community-sourced, and on classes without a special outcome it is an assumption",
+        "a corrupted item that misses the goal is treated as lost"]);
+    }
     for (const [a, omen] of omenSide) {
       if (nonFrac(a) > 0) push(`Orb of Annulment${omen ? ` + ${omen} Annulment` : ""}`, ["Orb of Annulment", ...(omen ? [`Omen of ${omen} Annulment`] : [])], () => dist(uniform(removals(s, a))));
     }
@@ -466,10 +494,16 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
     for (const e of essenceFor) {
       if (e.kind !== "replace" || s.mask & (1 << e.target)) continue;
       const a = side[e.target]!;
-      const rem = removals(s).filter((r) => room(r.s, a) > 0 && !blocked(r.s, e.target));
-      if (rem.length === 0) continue;
-      push(e.name, [e.name], () => dist(rem.map((r) => ({ s: { ...r.s, mask: r.s.mask | (1 << e.target) }, p: 1 / rem.length }))),
-        ["the engine's replace-essence rule (which mod is removed) is community-sourced"]);
+      // Omen of Sinistral / Dextral Crystallisation: the removed mod is a prefix / suffix.
+      for (const [ra, omen] of omenSide) {
+        if (omen && !crystallisable(e.name)) continue;
+        const rem = removals(s, ra).filter((r) => room(r.s, a) > 0 && !blocked(r.s, e.target));
+        if (rem.length === 0) continue;
+        push(`${e.name}${omen ? ` + ${omen} Crystallisation` : ""}`, [e.name, ...(omen ? [`Omen of ${omen} Crystallisation`] : [])],
+          () => dist(rem.map((r) => ({ s: { ...r.s, mask: r.s.mask | (1 << e.target) }, p: 1 / rem.length }))),
+          ["the engine's replace-essence rule (which mod is removed) is community-sourced",
+            ...(omen && CORRUPTED_ESSENCES.has(e.name) ? ["which essences count as 'Corrupted' for Crystallisation omens is community-sourced"] : [])]);
+      }
     }
     // Fracturing Orb: no fractured mod, at least 4 fracturable mods (desecrated ones don't count); uniform pick.
     if (s.frac === 0 && s.ff[0] + s.ff[1] === 0) {
@@ -667,7 +701,7 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
   if (!converged) reasons.add("value iteration did not converge");
   if (unknownWeights) notes.push("Some steps use mods with no measured weight; see weightSensitivity for how much that can move the cost.");
   for (const u of used) if (prices[u]?.lowVolume) notes.push(`${u}: thin market, price may be off.`);
-  notes.push("Not yet in the comparison: Crystallisation omens, Upgrading Forgemarks, corruption, catalysts, Altered Collarbone.");
+  notes.push("Not in the comparison: catalysts and Omen of Catalysing Exaltation (their boost is unpublished), Upgrading Forgemarks, Altered Collarbone.");
   notes.push("Odds treat non-target mods as interchangeable and ignore their mod groups (approximation; see docs/mechanics/optimizer.md).");
   const allActions = opts.includeAllActions ? Object.fromEntries([...acts].map(([k, as]) => [k, as.map(toStep)])) : undefined;
   return {

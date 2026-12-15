@@ -40,5 +40,8 @@ describe("guide", () => {
     const t: S = { ...s, f: [1, 0, 0, 3] };
     expect(describeChange(goal, s, t, 10)).toBe("adds a suffix you don't need (level 10+)");
     expect(stateKey(s)).toBe("R|1|0|2.2|1,0,0,2|0,0|-");
+    // Fracturing Orb on a filler: nothing is added or removed
+    expect(describeChange(goal, s, { ...s, f: [1, 0, 0, 1], ff: [0, 1] }, 10)).toBe("fractures a suffix you don't need (level 10+)");
+    expect(describeChange(goal, s, { ...s, mask: -1 }, 10)).toBe("the item can no longer reach the goal: start over");
   });
 });

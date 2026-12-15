@@ -6,8 +6,9 @@ import { seededRng } from "../engine/rng";
 import { alchemySample, annul, augment, chaos, exalt, pick, regal, transmute, type Tier } from "../engine/currency";
 import { annulDesecrated, fracture, greaterExalt, whittlingChaos } from "../engine/omens";
 import { desecrate, revealPool, type BoneKind } from "../engine/desecration";
-import { applyMark, reforge, reforgeSample } from "../engine/reforge";
+import { applyMark, MATERIALS, reforge, reforgeSample } from "../engine/reforge";
 import { applyEssence, type EssenceTable } from "../engine/essence";
+import { vaal, vaalRerollSample } from "../engine/corruption";
 import { eligibleMods } from "../engine/pool";
 import { DEAD, optimize, pricesFromCurrency, shoppingList, START, weightSensitivity, type Goal, type Plan } from "../engine/optimizer";
 import type { AbyssLord, Affix, BoneTier, Item } from "../engine/types";
@@ -52,6 +53,7 @@ function abs(goal: Goal, it: Item): string {
     const side = def.affix === "prefix" ? 0 : 1;
     if (m.fractured) ff[side]!++; else f[side * 2 + (def.level < LOW ? 0 : 1)]!++;
   }
+  if (it.corrupted && !(mask === (1 << goal.targets.length) - 1 && it.rarity === "rare")) return DEAD; // corrupted miss: lost
   return `${it.rarity === "magic" ? "M" : "R"}|${mask}|${frac}|${blk}.${blkLow}|${f.join(",")}|${ff.join(",")}|${d}${mk.length ? `|${mk.sort().join(",")}` : ""}`;
 }
 
@@ -118,7 +120,13 @@ function realEngineCost(goal: Goal, plan: Plan, runs: number, seed: number, _pri
     else if (orb.endsWith("Chaos Orb")) res = name.includes("Whittling") ? whittlingChaos(data, it, { tier: t, affix: a }) : chaos(data, it, { tier: t, affix: a });
     else if (orb === "Orb of Annulment") res = name.includes("Light") ? annulDesecrated(data, it) : annul(data, it, { affix: a });
     else if (orb === "Fracturing Orb") res = fracture(data, it);
-    else res = applyEssence(data, essences, orb, essenceText[orb]!, it);
+    else if (orb === "Vaal Orb") {
+      const v = vaal(data, it);
+      if (r() < v.reroll) return vaalRerollSample(data, it, r).item;
+      const fixed = v.outcomes.map((o) => ({ ...o, p: o.p / (1 - v.reroll) }));
+      return pick(fixed, r).item;
+    }
+    else res = applyEssence(data, essences, orb, essenceText[orb]!, it, a ? { removeAffix: a } : {});
     return pick(res.outcomes, r).item;
   };
   let total = 0, unknown = 0, errors = 0;
@@ -251,6 +259,66 @@ describe("optimizer", () => {
       oneStep(goal, marked, "Reforge at the Reforging Bench", (it) => reforge(data, it).outcomes, plan);
     }
   });
+
+  it("replace essences with Sinistral / Dextral Crystallisation match the engine exactly", () => {
+    const goal: Goal = { baseId: ring, itemLevel: 82, targets: [{ label: "life", mods: life }, { label: "mana %", mods: ["EssenceIncreasedManaPercent1"] }] };
+    const plan = optimize(data, goal, live, { basePrice: 0.05, includeAllActions: true, essences, essenceText });
+    const prefixFiller = pool.find((e) => e.affix === "prefix" && !life.includes(e.modId) && !data.mods[e.modId]!.groups.some((g) => data.mods["EssenceIncreasedManaPercent1"]!.groups.includes(g)))!.modId;
+    const highSuffix = pool.find((e) => e.affix === "suffix" && data.mods[e.modId]!.level >= 46 && !/Resist/.test(e.modId))!.modId;
+    const item: Item = { baseId: ring, itemLevel: 82, rarity: "rare", mods: [{ id: "IncreasedLife8" }, { id: prefixFiller }, { id: lowSuffix }, { id: highSuffix }] };
+    const name = "Perfect Essence of the Mind";
+    for (const [omen, a] of [[undefined, undefined], ["Sinistral", "prefix"], ["Dextral", "suffix"]] as const)
+      oneStep(goal, item, omen ? `${name} + ${omen} Crystallisation` : name,
+        (it) => applyEssence(data, essences, name, essenceText[name]!, it, a ? { removeAffix: a } : {}).outcomes, plan);
+    // Essence of the Breach is not "Alloy, Perfect or Corrupted": no Crystallisation variant.
+    for (const steps of Object.values(plan.allActions!)) for (const st of steps) expect(st.action).not.toMatch(/(Abyss|Breach) \+ .*Crystallisation/);
+  });
+
+  it("Vaal Orb as a last gamble matches sampled engine results", () => {
+    const goal = goalOf(0, 0);
+    const plan = optimize(data, goal, live, { basePrice: 0.05, includeAllActions: true });
+    const item: Item = { baseId: ring, itemLevel: 82, rarity: "rare", mods: [{ id: "IncreasedLife8" }, { id: lowSuffix }] };
+    const st = plan.allActions![abs(goal, item)]!.find((x) => x.action === "Vaal Orb")!;
+    expect(st).toBeDefined();
+    const pGoal = st.next.filter((n) => n.key !== DEAD).reduce((a, n) => a + n.p, 0);
+    const r = rng(99); const N = 20000; let hit = 0;
+    for (let i = 0; i < N; i++) {
+      const reroll = Math.min(0.25, vaal(data, item).reroll); // the optimizer's conservative chance (1/3 on rings is only assumed)
+      const out = r() < reroll ? vaalRerollSample(data, item, r).item : item; // non-reroll outcomes keep the mods (a miss here)
+      if (abs(goal, { ...out, corrupted: true }) !== DEAD) hit++;
+    }
+    const se = Math.sqrt(pGoal * (1 - pGoal) / N);
+    expect(Math.abs(hit / N - pGoal)).toBeLessThan(4 * se + 1e-9);
+    // never offered with an unrevealed desecrated mod or with marks
+    let checked = 0;
+    for (const [k, steps] of Object.entries(plan.allActions!)) {
+      const parts = k.split("|");
+      if (parts[6]?.startsWith("U") || parts[7]) { checked++; expect(steps.some((x) => x.action === "Vaal Orb"), k).toBe(false); }
+    }
+    expect(checked).toBeGreaterThan(0);
+    console.log("VAAL one-step", pGoal.toFixed(4), (hit / N).toFixed(4));
+  });
+
+  // 3 and 4 targets: the reforging savings measured on the model, checked by following the plan with the real engine.
+  const cold = by(/^ColdResistance$/), light = by(/^LightningResistance$/);
+  const noReforge = Object.keys(MATERIALS);
+  for (const [name, goal] of [
+    ["3 targets: life, fire, cold >= 46", { baseId: ring, itemLevel: 82, targets: [{ label: "life", mods: by(/^IncreasedLife$/, 46) }, { label: "fire", mods: by(/^FireResistance$/, 46) }, { label: "cold", mods: by(/^ColdResistance$/, 46) }] }],
+    ["4 targets: any life, fire, cold, lightning", { baseId: ring, itemLevel: 82, targets: [{ label: "life", mods: life }, { label: "fire", mods: fire }, { label: "cold", mods: cold }, { label: "lightning", mods: light }] }],
+  ] as [string, Goal][]) {
+    it(`real-engine simulation agrees with the plan (${name}), and reforging saves currency`, () => {
+      const plan = optimize(data, goal, live, { basePrice: 0.05 });
+      const without = optimize(data, goal, live, { basePrice: 0.05, excluded: noReforge });
+      const sim = realEngineCost(goal, plan, 400, 21);
+      const save = 1 - plan.expectedCost / without.expectedCost;
+      console.log("REGRESSION", name, plan.expectedCost.toFixed(4), sim.cost.toFixed(4), (sim.cost / plan.expectedCost).toFixed(3), "no-reforge", without.expectedCost.toFixed(4), "saving", (100 * save).toFixed(1) + "%");
+      expect(sim.unknown).toBe(0);
+      expect(sim.errors).toBe(0);
+      expect(sim.cost / plan.expectedCost).toBeGreaterThan(0.75);
+      expect(sim.cost / plan.expectedCost).toBeLessThan(1.1);
+      expect(plan.expectedCost).toBeLessThanOrEqual(without.expectedCost + 1e-9);
+    }, 1200000);
+  }
 
   // Regression against the real engine (review: tier-restricted targets were 3x off on single steps).
   const lordGoal: Goal = { baseId: ring, itemLevel: 82, targets: [{ label: "life", mods: life }, { label: "Ulaman lightning/chaos res", mods: ["AbyssModArmourJewelleryUlamanSuffixLightningChaosResistance"] }] };
