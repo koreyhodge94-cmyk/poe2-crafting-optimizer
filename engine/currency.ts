@@ -23,6 +23,10 @@ export interface ActionOptions extends WeightOptions {
 }
 
 function addOne(data: GameData, item: Item, newRarity: Rarity, q: PoolQuery, opts: ActionOptions): ActionResult {
+  // Keyword text: "Currency with a Minimum Modifier Level cannot be used on items with an item level below the
+  // Minimum Modifier Level."
+  if (q.minLevel !== undefined && item.itemLevel < q.minLevel)
+    throw new CraftError(`This currency needs item level ${q.minLevel} or higher`);
   const pool = eligibleMods(data, item, { ...q, rarity: newRarity }, opts);
   if (pool.length === 0) throw new CraftError("No modifier can be added to this item");
   const total = pool.reduce((s, e) => s + e.weight, 0);
@@ -44,7 +48,7 @@ const unrevealedKey = (u: UnrevealedInfo) => `?${u.minLevel ?? ""}/${u.lord ?? "
 export const itemKey = (i: Item) =>
   `${i.baseId}|${i.itemLevel}|${i.rarity}|${i.corrupted ? 1 : 0}|` +
   i.mods
-    .map((m) => `${m.id}${m.fractured ? "!" : ""}${m.desecrated ? "~" : ""}${m.unrevealed ? unrevealedKey(m.unrevealed) : ""}`)
+    .map((m) => `${m.id}${m.fractured ? "!" : ""}${m.desecrated ? "~" : ""}${m.unrevealed ? unrevealedKey(m.unrevealed) : ""}${m.mark ? `#${m.mark.kind}/${m.mark.minLevel ?? ""}/${m.mark.vial ?? ""}` : ""}`)
     .join(",");
 
 export function merge(outcomes: Outcome[]): Outcome[] {

@@ -14,7 +14,7 @@ Status labels: **Text** is in-game wording (item text or the game's keyword text
 | Cranium: "Rare Jewel" | Jewel. *Unstable Desecration* (an increasing chance to destroy some jewels each time) is not modelled | Text |
 | Vertebrae (Waystones) | not modelled; out of scope | — |
 | Gnawed: "Maximum Item Level: 64" | item level 64 or lower | Text |
-| Ancient: "Minimum Modifier Level: 40" | revealed options use the same per-type floor as Greater orbs | Text; how the floor works here is Assumed |
+| Ancient: "Minimum Modifier Level: 40" | revealed options use the per-type floor; item level below 40 is rejected | Text: the Minimum Modifier Level keyword says "Added random Modifiers are at least this level or higher, except if a specific Modifier type would be excluded entirely" and "cannot be used on items with an item level below the Minimum Modifier Level". That it applies to reveal options is Assumed |
 | "Desecrating an item adds an Unrevealed Desecrated modifier. If modifiers are full then a random modifier is also removed." | placeholder mod `DesecratedUnrevealedPrefix/Suffix` that takes a slot | Text |
 | Both sides open: either side | 50/50 | Community (mobalytics); the split is Assumed (flagged) |
 | Full: random removal, the desecrated mod takes the removed mod's side | uniform over non-fractured mods | Community; uniformity Assumed (flagged) |

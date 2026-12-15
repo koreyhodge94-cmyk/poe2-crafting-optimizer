@@ -58,6 +58,8 @@ export function desecrate(data: GameData, item: Item, bone: Bone, opts: Desecrat
   if (!boneFits(data, item, bone)) throw new CraftError(`A ${bone.kind} cannot be used on this item class`);
   if (item.mods.some((m) => m.desecrated)) throw new CraftError("Items with Desecrated Modifiers cannot be Desecrated again");
   if (bone.tier === "gnawed" && item.itemLevel > GNAWED_MAX_ITEM_LEVEL) throw new CraftError("Gnawed bones only work up to item level 64");
+  // "Currency with a Minimum Modifier Level cannot be used on items with an item level below the Minimum Modifier Level."
+  if (bone.tier === "ancient" && item.itemLevel < ANCIENT_MIN_MOD_LEVEL) throw new CraftError("Ancient bones need item level 40 or higher");
   if (bone.kind === "altered_collarbone" && bone.tier !== "preserved") throw new CraftError("Altered Collarbone has one tier only");
   const b = data.bases[item.baseId]!;
   if (opts.lord && !(isWeapon(data, item) || JEWELLERY.includes(b.item_class)))

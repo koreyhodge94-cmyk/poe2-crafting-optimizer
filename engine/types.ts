@@ -46,6 +46,15 @@ export interface ItemMod {
   desecrated?: boolean;
   /** Set on an Unrevealed Desecrated modifier (id DesecratedUnrevealedPrefix/Suffix): what the reveal draws from. */
   unrevealed?: UnrevealedInfo;
+  /** Set on a Forgemark / Bloodmark placeholder (id Forgemark/Bloodmark + side), or on a mod carrying an Upgrading Forgemark. */
+  mark?: MarkInfo;
+}
+
+export type Bloodvial = "komaki" | "eldra" | "rithva" | "sevira";
+export interface MarkInfo {
+  kind: "forgemark" | "bloodmark" | "upgrading";
+  minLevel?: number;   // Greater 35, Perfect 50 (keyword text); Bloodmarks: the Bloodforged pool
+  vial?: Bloodvial;
 }
 
 export type BoneTier = "gnawed" | "preserved" | "ancient";
