@@ -1,11 +1,11 @@
 {
  "coe/poec_data.json": {
-  "fetched_at": "2026-12-15T08:34:54Z",
+  "fetched_at": "2026-12-15T08:43:00Z",
   "sha256": "346c103a6440cc71531faf8e1f62db25e9237969b8bee85776bf334a0788e6d9",
   "source": "https://www.craftofexile.com/json/poe2/main/poec_data.json"
  },
  "coe/poec_prices.json": {
-  "fetched_at": "2026-12-15T08:34:54Z",
+  "fetched_at": "2026-12-15T08:43:00Z",
   "sha256": "9ec72474a1e4f09e68ee31997960dd0cca2c49425e5a6360905b82897ccb100e",
   "source": "https://www.craftofexile.com/json/poe2/prices/poec_prices.json"
  },
@@ -36,5 +36,83 @@
   "patch": "1.0.0.4",
   "sha256": "f56574ac09794186980ff9db1384c292a8db6bece38657c52d6fd8fbe37f392f",
   "source": "https://github.com/repoe-fork/poe2"
+ },
+ "ninja/Abyss.json": {
+  "fetched_at": "2026-12-15T08:43:03Z",
+  "league": "Conquerors of Wraeclast",
+  "sha256": "ff8cc1c5b740bae7e362731503eb9d1f5d573b2b3766e02e09add19ed0c3446c",
+  "source": "https://poe.ninja/poe2/api/economy/exchange/current/overview?league=Conquerors+of+Wraeclast&type=Abyss"
+ },
+ "ninja/Breach.json": {
+  "fetched_at": "2026-12-15T08:43:13Z",
+  "league": "Conquerors of Wraeclast",
+  "sha256": "7454395aa6df2884384b07798eb81ffca0aa1cf35062c2cdac96deecbc67dd4a",
+  "source": "https://poe.ninja/poe2/api/economy/exchange/current/overview?league=Conquerors+of+Wraeclast&type=Breach"
+ },
+ "ninja/Currency.json": {
+  "fetched_at": "2026-12-15T08:43:01Z",
+  "league": "Conquerors of Wraeclast",
+  "sha256": "6d1ee08c804a6252f1378e236c8d6e334bf4a9afb0302873329006540d439447",
+  "source": "https://poe.ninja/poe2/api/economy/exchange/current/overview?league=Conquerors+of+Wraeclast&type=Currency"
+ },
+ "ninja/Delirium.json": {
+  "fetched_at": "2026-12-15T08:43:12Z",
+  "league": "Conquerors of Wraeclast",
+  "sha256": "1d52dea43e53be487516397c57fb64a8e1a49f66d337aa27dff5cebc6188857b",
+  "source": "https://poe.ninja/poe2/api/economy/exchange/current/overview?league=Conquerors+of+Wraeclast&type=Delirium"
+ },
+ "ninja/Essences.json": {
+  "fetched_at": "2026-12-15T08:43:04Z",
+  "league": "Conquerors of Wraeclast",
+  "sha256": "5f7ae9b2c45d88e95b3f46f3de8ae68c0d23b8d5dd9ba415e1c70f678638be72",
+  "source": "https://poe.ninja/poe2/api/economy/exchange/current/overview?league=Conquerors+of+Wraeclast&type=Essences"
+ },
+ "ninja/Expedition.json": {
+  "fetched_at": "2026-12-15T08:43:11Z",
+  "league": "Conquerors of Wraeclast",
+  "sha256": "4600f903b53387d4074af2b6edca7568ef4665ee8274650ddf7b497d0ccc038d",
+  "source": "https://poe.ninja/poe2/api/economy/exchange/current/overview?league=Conquerors+of+Wraeclast&type=Expedition"
+ },
+ "ninja/Forgemarks.json": {
+  "fetched_at": "2026-12-15T08:43:16Z",
+  "league": "Conquerors of Wraeclast",
+  "sha256": "46fe18bec956f41e85a384629f4d2467bfd97151ba93b14c182c59879fb2721f",
+  "source": "https://poe.ninja/poe2/api/economy/exchange/current/overview?league=Conquerors+of+Wraeclast&type=Forgemarks"
+ },
+ "ninja/Fragments.json": {
+  "fetched_at": "2026-12-15T08:43:02Z",
+  "league": "Conquerors of Wraeclast",
+  "sha256": "2b9bd9554b94664b0b73340e331f3fa62d452621bd72ca47fd8de71f13b5722c",
+  "source": "https://poe.ninja/poe2/api/economy/exchange/current/overview?league=Conquerors+of+Wraeclast&type=Fragments"
+ },
+ "ninja/Idols.json": {
+  "fetched_at": "2026-12-15T08:43:07Z",
+  "league": "Conquerors of Wraeclast",
+  "sha256": "78f1855c0f1900803074dc51b907d0410e8e41de40819114025c656da6fe9016",
+  "source": "https://poe.ninja/poe2/api/economy/exchange/current/overview?league=Conquerors+of+Wraeclast&type=Idols"
+ },
+ "ninja/Ritual.json": {
+  "fetched_at": "2026-12-15T08:43:10Z",
+  "league": "Conquerors of Wraeclast",
+  "sha256": "f167b6debce44d4f8d2f1d65808cab8bb361290f192c9bc7990599c63d441848",
+  "source": "https://poe.ninja/poe2/api/economy/exchange/current/overview?league=Conquerors+of+Wraeclast&type=Ritual"
+ },
+ "ninja/Runes.json": {
+  "fetched_at": "2026-12-15T08:43:08Z",
+  "league": "Conquerors of Wraeclast",
+  "sha256": "b0763eb4113232047f8684e2320e4e740a23e296300cbb392ddc77f06fbda225",
+  "source": "https://poe.ninja/poe2/api/economy/exchange/current/overview?league=Conquerors+of+Wraeclast&type=Runes"
+ },
+ "ninja/SoulCores.json": {
+  "fetched_at": "2026-12-15T08:43:06Z",
+  "league": "Conquerors of Wraeclast",
+  "sha256": "723024bc48db80a94e5df4590a7e4770d38746a30ba420a1ac5d61667f2497dd",
+  "source": "https://poe.ninja/poe2/api/economy/exchange/current/overview?league=Conquerors+of+Wraeclast&type=SoulCores"
+ },
+ "ninja/Verisium.json": {
+  "fetched_at": "2026-12-15T08:43:15Z",
+  "league": "Conquerors of Wraeclast",
+  "sha256": "919f332b6a91e7c8bb9f4fac8a8998d1d3540a4df933b4e4fe21714e162028b5",
+  "source": "https://poe.ninja/poe2/api/economy/exchange/current/overview?league=Conquerors+of+Wraeclast&type=Verisium"
  }
 }

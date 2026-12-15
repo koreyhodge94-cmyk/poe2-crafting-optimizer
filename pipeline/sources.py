@@ -20,6 +20,12 @@ COE_URL = "https://www.craftofexile.com/json/poe2/main/poec_data.json"
 COE_PRICES_URL = "https://www.craftofexile.com/json/poe2/prices/poec_prices.json"
 UA = {"User-Agent": "Mozilla/5.0 (poe2-crafting-optimizer data pipeline)"}
 
+# Market data: poe.ninja PoE2 exchange (refreshes about hourly). Used for prices and to see which items trade live.
+NINJA_LEAGUE = "Conquerors of Wraeclast"
+NINJA_TYPES = ["Currency", "Fragments", "Abyss", "Essences", "SoulCores", "Idols", "Runes", "Ritual",
+               "Expedition", "Delirium", "Breach", "Verisium", "Forgemarks"]
+NINJA_UA = {"User-Agent": "poe2-crafting-optimizer/0.1 (personal crafting tool; low volume)"}
+
 
 def sha256(path):
     h = hashlib.sha256()
@@ -62,11 +68,28 @@ def fetch_url(url, name):
     return {name: {"source": url, "fetched_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "sha256": sha256(dest)}}
 
 
+def fetch_ninja():
+    import urllib.parse
+    out = {}
+    for t in NINJA_TYPES:
+        q = urllib.parse.urlencode({"league": NINJA_LEAGUE, "type": t})
+        url = f"https://poe.ninja/poe2/api/economy/exchange/current/overview?{q}"
+        dest = os.path.join(RAW, "ninja", f"{t}.json")
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        with urllib.request.urlopen(urllib.request.Request(url, headers=NINJA_UA), timeout=60) as r, open(dest, "wb") as f:
+            f.write(r.read())
+        out[f"ninja/{t}.json"] = {"source": url, "league": NINJA_LEAGUE,
+                                  "fetched_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "sha256": sha256(dest)}
+        time.sleep(1)
+    return out
+
+
 def main():
     manifest = {}
     manifest.update(fetch_game())
     manifest.update(fetch_url(COE_URL, "coe/poec_data.json"))
     manifest.update(fetch_url(COE_PRICES_URL, "coe/poec_prices.json"))
+    manifest.update(fetch_ninja())
     with open(os.path.join(ROOT, "data", "sources.lock.json"), "w") as f:
         json.dump(manifest, f, indent=1, sort_keys=True)
     print(json.dumps(manifest, indent=1))

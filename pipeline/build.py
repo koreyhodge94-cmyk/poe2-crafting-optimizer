@@ -172,6 +172,53 @@ def match_coe(coe, mods, base_items):
     return weights, stats, unmatched, {coe_bases[b]["name_base"]: list(t) for b, t in base_tags.items()}
 
 
+NINJA_ALIASES = {  # poe.ninja short ids
+    "alch": "Orb of Alchemy", "annul": "Orb of Annulment", "aug": "Orb of Augmentation", "transmute": "Orb of Transmutation",
+    "regal": "Regal Orb", "vaal": "Vaal Orb", "chance": "Orb of Chance", "bauble": "Glassblower's Bauble",
+    "etcher": "Arcanist's Etcher", "scrap": "Armourer's Scrap", "whetstone": "Blacksmith's Whetstone",
+    "gcp": "Gemcutter's Prism", "wisdom": "Scroll of Wisdom", "artificers": "Artificer's Orb", "mirror": "Mirror of Kalandra",
+    "divine": "Divine Orb", "exalted": "Exalted Orb", "chaos": "Chaos Orb",
+}
+CURRENCY_CLASSES = {"StackableCurrency", "Omen", "SoulCore", "Currency", "IncubatorStackable"}
+
+
+def slug(name):
+    return re.sub(r"[^a-z0-9]+", "-", name.lower().replace("'", "")).strip("-")
+
+
+def build_currency(base_items):
+    """Crafting items from the game data, with live market data where poe.ninja has it.
+
+    'traded' only proves the item exists in the current league. Absence from poe.ninja does NOT prove
+    an item is gone (low-volume items are missing too); those stay 'data_only' until checked by hand.
+    """
+    market = {}
+    ninja_dir = os.path.join(RAW, "ninja")
+    rates = {}
+    for fn in sorted(os.listdir(ninja_dir)) if os.path.isdir(ninja_dir) else []:
+        d = json.load(open(os.path.join(ninja_dir, fn)))
+        rates = d["core"]["rates"] or rates
+        for line in d["lines"]:
+            market[line["id"]] = {"category": fn[:-5], "divine": line["primaryValue"],
+                                  "volume_divine": line.get("volumePrimaryValue")}
+    out = {}
+    for k, v in base_items.items():
+        if v["item_class"] not in CURRENCY_CLASSES or v.get("release_state") == "unreleased" or not v["name"].strip():
+            continue
+        name = v["name"]
+        sid = slug(name)
+        alias = next((a for a, n in NINJA_ALIASES.items() if n == name), None)
+        m = market.get(sid) or (market.get(alias) if alias else None)
+        if name.startswith("Thaumaturgic Flux (Level "):
+            m = market.get("thaumaturgic-flux-" + name.split()[-1].rstrip(")"))
+        prop = v.get("properties", {})
+        out[k] = {"name": name, "item_class": v["item_class"], "description": prop.get("description"),
+                  "directions": prop.get("directions"), "drop_level": v.get("drop_level"),
+                  "release_state": v.get("release_state"), "tags": v.get("tags", []),
+                  "live": "traded" if m else "data_only", "market": m}
+    return out, rates
+
+
 def main():
     cur_all = json.load(open(os.path.join(RAW, "game/current/mods.json")))
     base_all = json.load(open(os.path.join(RAW, "game/baseline/mods.json")))
@@ -222,11 +269,15 @@ def main():
               "coe_match": match_stats, "weight_entries_by_status": status_count,
               "rollable_item_mods_with_no_coe_entry": len(no_entry)}
 
+    currency, rates = build_currency(base_items)
+    report["currency"] = collections.Counter(c["live"] for c in currency.values())
+    report["market_rates_per_divine"] = rates
+
     os.makedirs(OUT, exist_ok=True)
-    for name, obj in (("mods", mods_out), ("bases", build_bases(base_items)), ("weights", weights_out),
+    for name, obj in (("mods", mods_out), ("bases", build_bases(base_items)), ("weights", weights_out), ("currency", currency),
                       ("report", report), ("coe_unmatched", unmatched), ("coe_base_tags", coe_base_tags)):
         with open(os.path.join(OUT, f"{name}.json"), "w") as f:
-            json.dump(obj, f, indent=None if name in ("mods", "bases", "weights") else 1, sort_keys=True)
+            json.dump(obj, f, indent=None if name in ("mods", "bases", "weights", "currency") else 1, sort_keys=True)
     print(json.dumps(report, indent=1))
 
 
