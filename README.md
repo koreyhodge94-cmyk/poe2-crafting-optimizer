@@ -13,6 +13,8 @@ v0: data pipeline only.
 ```
 python3 pipeline/sources.py   # download pinned sources into data/raw/
 python3 pipeline/build.py     # build data/build/*.json and the coverage report
+python3 pipeline/essences_poe2db.py  # essence table from poe2db (fails if any row doesn't match a game mod exactly)
+npm test                      # engine tests
 ```
 
 ## Sources

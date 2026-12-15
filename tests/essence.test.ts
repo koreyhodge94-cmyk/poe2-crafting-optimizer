@@ -13,6 +13,32 @@ const desc = (n: string) => Object.values(currency).find((c) => c.name === n)!.d
 const bow = findBase(data, Object.values(data.bases).find((b) => b.weight_group === "Bow")!.name);
 
 describe("essences", () => {
+  it("uses the 1.0 table (regressions found in review)", () => {
+    expect(essences["Perfect Essence of Sorcery"]!["Wand"]).toEqual(["EssenceSpellSkillLevel1HPrefix1"]);
+    expect(essences["Celestial Alloy"]!["One Hand Sword"]).toEqual(["AlloyAccuracyCritChanceHybrid1"]);
+    expect(essences["Swift Alloy"]!["Belt"]).toBeUndefined();
+    expect(essences["Essence of Abrasion"]!["Crossbow"]).toEqual(["LocalAddedPhysicalDamageTwoHand5"]);
+    expect(essences["Essence of Haste"]!["TrapTool"]).toBeDefined();
+  });
+
+  it("Essence of the Breach adds a fractured modifier", () => {
+    const ring = findBase(data, "Gold Ring");
+    const pool = eligibleMods(data, { baseId: ring, itemLevel: 82, rarity: "rare", mods: [] });
+    const picks = [pool.find((e) => e.affix === "suffix")!.modId];
+    const item: Item = { baseId: ring, itemLevel: 82, rarity: "rare", mods: picks.map((id) => ({ id })) };
+    const r = applyEssence(data, essences, "Essence of the Breach", desc("Essence of the Breach"), item);
+    for (const o of r.outcomes) expect(o.item.mods.some((m) => m.fractured)).toBe(true);
+  });
+
+  it("Essence of the Infinite picks one attribute; probabilities sum to 1 and are flagged", () => {
+    const body = findBase(data, Object.values(data.bases).find((b) => b.item_class === "Body Armour" && b.release_state === "released")!.name);
+    const r = applyEssence(data, essences, "Essence of the Infinite", desc("Essence of the Infinite"),
+      { baseId: body, itemLevel: 82, rarity: "magic", mods: [] });
+    expect(r.outcomes).toHaveLength(3);
+    expect(r.outcomes.reduce((s, o) => s + o.p, 0)).toBeCloseTo(1, 12);
+    expect(r.uncertain).toBe(true);
+  });
+
   it("every essence and alloy in the table has a recognised in-game description", () => {
     for (const name of Object.keys(essences)) expect(() => essenceKind(desc(name))).not.toThrow();
   });
@@ -24,7 +50,7 @@ describe("essences", () => {
     expect(r.outcomes).toHaveLength(1);
     const out = r.outcomes[0]!.item;
     expect(out.rarity).toBe("rare");
-    expect(out.mods.map((m) => m.id)).toContain(essences["Greater Essence of Haste"]!.mods["Bow"]![0]);
+    expect(out.mods.map((m) => m.id)).toContain(essences["Greater Essence of Haste"]!["Bow"]![0]);
   });
 
   it("perfect essence removes one mod and adds its guaranteed mod; probabilities sum to 1", () => {

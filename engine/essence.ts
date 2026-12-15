@@ -4,9 +4,13 @@ import type { ActionResult, Affix, GameData, Item, Outcome } from "./types";
 import { affixLimits, countAffixes } from "./pool";
 import { CraftError, canonical, merge } from "./currency";
 
+/** Essence name -> game item class -> possible guaranteed mod ids (data/build/essences.json, from poe2db). */
 export interface EssenceTable {
-  [name: string]: { corrupt: boolean; mods: Record<string, string[]> }; // weight group -> guaranteed mod ids
+  [name: string]: Record<string, string[]>;
 }
+
+/** Essences whose added mod is fractured. In-game text: "...a new guaranteed Fractured Crafted modifier". */
+const FRACTURED_RESULT = new Set(["Essence of the Breach"]);
 
 export type EssenceKind = "upgrade" | "replace";
 
@@ -35,35 +39,42 @@ export function applyEssence(
   const base = data.bases[item.baseId]!;
   const entry = table[name];
   if (!entry) throw new CraftError(`Unknown essence ${name}`);
-  const options = base.weight_group ? entry.mods[base.weight_group] : undefined;
-  if (!options?.length) throw new CraftError(`${name} cannot be used on ${base.name}`);
-  if (options.length > 1) throw new Error(`${name} lists several mods for ${base.weight_group}; rule not modelled`);
-  const modId = options[0]!;
-  const mod = data.mods[modId]!;
-  const groups = new Set(mod.groups);
-
+  const options = entry[base.item_class];
+  if (!options?.length) throw new CraftError(`${name} cannot be used on ${base.item_class}`);
   const kind = essenceKind(description);
+  const fractured = FRACTURED_RESULT.has(name);
   const outcomes: Outcome[] = [];
+  let uncertain = kind === "replace" || options.length > 1;
+
+  // Several possible mods (Essence of the Infinite: Str/Dex/Int; Essence of the Abyss: prefix or suffix):
+  // assumed equally likely among those that fit (unverified).
+  const fitting = (it: Item) =>
+    options.filter((id) => {
+      const mod = data.mods[id]!;
+      const groups = new Set(mod.groups);
+      if (it.mods.some((m) => data.mods[m.id]!.groups.some((g) => groups.has(g)))) return false;
+      return countAffixes(data, it)[mod.affix] < affixLimits(data, it, "rare")[mod.affix];
+    });
+
   if (kind === "upgrade") {
     if (item.rarity !== "magic") throw new CraftError(`${name} needs a magic item`);
-    if (item.mods.some((m) => data.mods[m.id]!.groups.some((g) => groups.has(g))))
-      throw new CraftError(`${name}: the item already has a modifier of this kind`);
-    const lim = affixLimits(data, item, "rare");
-    if (countAffixes(data, item)[mod.affix] >= lim[mod.affix]) throw new CraftError(`${name}: no free ${mod.affix} slot`);
-    outcomes.push({ item: canonical({ ...item, rarity: "rare", mods: [...item.mods, { id: modId }] }), p: 1 });
+    const fit = fitting(item);
+    if (fit.length === 0) throw new CraftError(`${name}: no room for its modifier on this item`);
+    for (const id of fit)
+      outcomes.push({ item: canonical({ ...item, rarity: "rare", mods: [...item.mods, { id, fractured: fractured || undefined }] }), p: 1 / fit.length });
   } else {
     if (item.rarity !== "rare") throw new CraftError(`${name} needs a rare item`);
-    let targets = item.mods.filter((m) => !m.fractured && (!opts.removeAffix || data.mods[m.id]!.affix === opts.removeAffix));
-    // Assumption (unverified): a removal is only possible if it leaves room for the guaranteed mod
-    // and removes any mod that would clash with it; other removals cannot happen.
-    targets = targets.filter((t) => {
-      const rest = item.mods.filter((m) => m !== t);
-      if (rest.some((m) => data.mods[m.id]!.groups.some((g) => groups.has(g)))) return false;
-      return countAffixes(data, { ...item, mods: rest })[mod.affix] < affixLimits(data, item, "rare")[mod.affix];
-    });
-    if (targets.length === 0) throw new CraftError(`${name}: no modifier can be replaced`);
-    for (const t of targets)
-      outcomes.push({ item: canonical({ ...item, mods: [...item.mods.filter((m) => m !== t), { id: modId }] }), p: 1 / targets.length });
+    const targets = item.mods.filter((m) => !m.fractured && (!opts.removeAffix || data.mods[m.id]!.affix === opts.removeAffix));
+    // Assumption (unverified): removal is uniform among removable mods; if the guaranteed mod then
+    // has no room, that removal is not possible (so only room-making removals are counted).
+    const viable = targets.map((t) => ({ t, fit: fitting({ ...item, mods: item.mods.filter((m) => m !== t) }) })).filter((x) => x.fit.length);
+    if (viable.length === 0) throw new CraftError(`${name}: no modifier can be replaced`);
+    for (const { t, fit } of viable)
+      for (const id of fit)
+        outcomes.push({
+          item: canonical({ ...item, mods: [...item.mods.filter((m) => m !== t), { id, fractured: fractured || undefined }] }),
+          p: 1 / viable.length / fit.length,
+        });
   }
-  return { outcomes: merge(outcomes), weightsUsed: [], uncertain: kind === "replace" };
+  return { outcomes: merge(outcomes), weightsUsed: [], uncertain };
 }
