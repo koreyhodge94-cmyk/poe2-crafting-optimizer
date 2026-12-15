@@ -78,6 +78,21 @@ export interface PoolQuery {
   ignoreMods?: string[];    // treat these existing mods as absent (e.g. the one a Chaos Orb removes)
 }
 
+const byDomainCache = new WeakMap<GameData, Map<string, [string, ModDef][]>>();
+function modsInDomain(data: GameData, domain: string): [string, ModDef][] {
+  let m = byDomainCache.get(data);
+  if (!m) {
+    m = new Map();
+    for (const e of Object.entries(data.mods)) {
+      const list = m.get(e[1].domain) ?? [];
+      list.push(e);
+      m.set(e[1].domain, list);
+    }
+    byDomainCache.set(data, m);
+  }
+  return m.get(domain) ?? [];
+}
+
 export interface PoolEntry { modId: string; affix: Affix; weight: number; status: WeightStatus | "missing" }
 
 export function eligibleMods(data: GameData, item: Item, q: PoolQuery = {}, opts: WeightOptions = {}): PoolEntry[] {
@@ -91,8 +106,7 @@ export function eligibleMods(data: GameData, item: Item, q: PoolQuery = {}, opts
   const groupsTaken = new Set(present.flatMap((m) => data.mods[m.id]?.groups ?? []));
   const domain = rollDomain(base.item_class);
   const out: PoolEntry[] = [];
-  for (const [id, mod] of Object.entries(data.mods)) {
-    if (mod.domain !== domain) continue;
+  for (const [id, mod] of modsInDomain(data, domain)) {
     if (q.affix && mod.affix !== q.affix) continue;
     if (counts[mod.affix] >= limits[mod.affix]) continue;
     if (mod.level > item.itemLevel) continue;

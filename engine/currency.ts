@@ -129,8 +129,14 @@ export function alchemySample(data: GameData, item: Item, rng: () => number, opt
   let cur: Item = { ...item, rarity: "rare", mods: [] };
   let uncertain = false;
   // Assumed: 4 sequential weighted draws, no forced prefix/suffix split (unverified).
-  for (let i = 0; i < 4; i++) {
-    const r = addOne(data, cur, "rare", {}, opts);
+  // Sinistral/Dextral Alchemy omens ("maximum number of prefix/suffix modifiers"): fill that side first.
+  const lim = affixLimits(data, cur, "rare");
+  const other: Affix | undefined = opts.affix === "prefix" ? "suffix" : opts.affix === "suffix" ? "prefix" : undefined;
+  const sides: (Affix | undefined)[] = opts.affix
+    ? [...Array(Math.min(4, lim[opts.affix])).fill(opts.affix), ...Array(Math.max(0, 4 - lim[opts.affix])).fill(other)]
+    : [undefined, undefined, undefined, undefined];
+  for (const side of sides) {
+    const r = addOne(data, cur, "rare", { affix: side }, opts);
     uncertain ||= r.uncertain;
     cur = pick(r.outcomes, rng).item;
   }
