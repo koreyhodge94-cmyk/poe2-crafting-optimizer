@@ -240,6 +240,26 @@ def build_currency(base_items):
     return out, rates
 
 
+def build_essences(coe, mods_all, mods_affix):
+    """Essence / Alloy -> guaranteed mod per weight group, from Craft of Exile's table.
+    Every mod id is checked against the current game data; unknown ids are reported, not kept."""
+    coe_bases = {b["id_base"]: b["name_base"] for b in coe["bases"]["seq"]}
+    out, problems = {}, []
+    for e in coe["essences"]["seq"]:
+        per = {}
+        for bid, options in json.loads(e["tiers"]).items():
+            ids = [o["id"] for opt in options for o in opt]
+            ok = [i for i in ids if i in mods_affix]
+            for i in ids:
+                if i not in mods_affix:
+                    problems.append({"essence": e["name_essence"], "base": coe_bases.get(bid, bid), "mod": i,
+                                     "in_game_data": i in mods_all})
+            if ok:
+                per[coe_bases.get(bid, f"CoE base {bid}")] = ok
+        out[e["name_essence"]] = {"corrupt": e.get("corrupt") == "1", "mods": per}
+    return out, problems
+
+
 def main():
     cur_all = json.load(open(os.path.join(RAW, "game/current/mods.json")))
     base_all = json.load(open(os.path.join(RAW, "game/baseline/mods.json")))
@@ -291,11 +311,13 @@ def main():
               "rollable_item_mods_with_no_coe_entry": len(no_entry)}
 
     currency, rates = build_currency(base_items)
+    essences, essence_problems = build_essences(coe, cur_all, mods)
+    report["essences"] = {"count": len(essences), "unresolved_mod_ids": len(essence_problems)}
     report["currency"] = collections.Counter(c["live"] for c in currency.values())
     report["market_rates_per_divine"] = rates
 
     os.makedirs(OUT, exist_ok=True)
-    for name, obj in (("mods", mods_out), ("bases", build_bases(base_items, coe, cur_all)), ("weights", weights_out), ("currency", currency),
+    for name, obj in (("mods", mods_out), ("bases", build_bases(base_items, coe, cur_all)), ("weights", weights_out), ("currency", currency), ("essences", essences), ("essence_problems", essence_problems),
                       ("report", report), ("coe_unmatched", unmatched), ("coe_base_tags", coe_base_tags)):
         with open(os.path.join(OUT, f"{name}.json"), "w") as f:
             json.dump(obj, f, indent=None if name in ("mods", "bases", "weights", "currency") else 1, sort_keys=True)

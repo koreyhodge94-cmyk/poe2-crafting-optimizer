@@ -1,0 +1,6124 @@
+{
+ "Adaptive Alloy": {
+  "corrupt": false,
+  "mods": {
+   "Chaos Staff": [
+    "AlloyDamageAsExtraFireTwoHandWhileMissingRunicWard1"
+   ],
+   "Chaos Wand": [
+    "AlloyDamageAsExtraFireWhileMissingRunicWard1"
+   ],
+   "Fire Staff": [
+    "AlloyDamageAsExtraFireTwoHandWhileMissingRunicWard1"
+   ],
+   "Fire Wand": [
+    "AlloyDamageAsExtraFireWhileMissingRunicWard1"
+   ],
+   "Gloves (DEX)": [
+    "AlloyAttackSpeedIfMissingWardRecently1"
+   ],
+   "Gloves (DEX/INT)": [
+    "AlloyAttackSpeedIfMissingWardRecently1"
+   ],
+   "Gloves (INT)": [
+    "AlloyAttackSpeedIfMissingWardRecently1"
+   ],
+   "Gloves (STR)": [
+    "AlloyAttackSpeedIfMissingWardRecently1"
+   ],
+   "Gloves (STR/DEX)": [
+    "AlloyAttackSpeedIfMissingWardRecently1"
+   ],
+   "Gloves (STR/INT)": [
+    "AlloyAttackSpeedIfMissingWardRecently1"
+   ],
+   "Ice Staff": [
+    "AlloyDamageAsExtraFireTwoHandWhileMissingRunicWard1"
+   ],
+   "Ice Wand": [
+    "AlloyDamageAsExtraFireWhileMissingRunicWard1"
+   ],
+   "Lightning Staff": [
+    "AlloyDamageAsExtraFireTwoHandWhileMissingRunicWard1"
+   ],
+   "Lightning Wand": [
+    "AlloyDamageAsExtraFireWhileMissingRunicWard1"
+   ],
+   "Physical Staff": [
+    "AlloyDamageAsExtraFireTwoHandWhileMissingRunicWard1"
+   ],
+   "Physical Wand": [
+    "AlloyDamageAsExtraFireWhileMissingRunicWard1"
+   ],
+   "Sceptre": [
+    "AlloyPuppetMasterChance1"
+   ],
+   "Staff": [
+    "AlloyDamageAsExtraFireTwoHandWhileMissingRunicWard1"
+   ],
+   "Wand": [
+    "AlloyDamageAsExtraFireWhileMissingRunicWard1"
+   ]
+  }
+ },
+ "Celestial Alloy": {
+  "corrupt": false,
+  "mods": {
+   "Bow": [
+    "AlloyAccuracyAttackSpeedHybrid1"
+   ],
+   "Chaos Staff": [
+    "AlloySpellLevelManaHybrid1"
+   ],
+   "Chaos Wand": [
+    "AlloySpellLevelManaHybrid1"
+   ],
+   "Crossbow": [
+    "AlloyAccuracyAttackSpeedHybrid1"
+   ],
+   "Dagger": [
+    "AlloyAccuracyAttackSpeedHybrid1"
+   ],
+   "Fire Staff": [
+    "AlloySpellLevelManaHybrid1"
+   ],
+   "Fire Wand": [
+    "AlloySpellLevelManaHybrid1"
+   ],
+   "Flail": [
+    "AlloyAccuracyAttackSpeedHybrid1"
+   ],
+   "Ice Staff": [
+    "AlloySpellLevelManaHybrid1"
+   ],
+   "Ice Wand": [
+    "AlloySpellLevelManaHybrid1"
+   ],
+   "Lightning Staff": [
+    "AlloySpellLevelManaHybrid1"
+   ],
+   "Lightning Wand": [
+    "AlloySpellLevelManaHybrid1"
+   ],
+   "One Hand Axe": [
+    "AlloyAccuracyAttackSpeedHybrid1"
+   ],
+   "One Hand Mace": [
+    "AlloyAccuracyAttackSpeedHybrid1"
+   ],
+   "One Hand Sword": [
+    "AlloyAccuracyAttackSpeedHybrid1"
+   ],
+   "Physical Staff": [
+    "AlloySpellLevelManaHybrid1"
+   ],
+   "Physical Wand": [
+    "AlloySpellLevelManaHybrid1"
+   ],
+   "Spear": [
+    "AlloyAccuracyAttackSpeedHybrid1"
+   ],
+   "Staff": [
+    "AlloySpellLevelManaHybrid1"
+   ],
+   "Talisman": [
+    "AlloyAccuracyAttackSpeedHybrid1"
+   ],
+   "Two Hand Axe": [
+    "AlloyAccuracyAttackSpeedHybrid1"
+   ],
+   "Two Hand Mace": [
+    "AlloyAccuracyAttackSpeedHybrid1"
+   ],
+   "Two Hand Sword": [
+    "AlloyAccuracyAttackSpeedHybrid1"
+   ],
+   "Wand": [
+    "AlloySpellLevelManaHybrid1"
+   ],
+   "Warstaff": [
+    "AlloyAccuracyAttackSpeedHybrid1"
+   ]
+  }
+ },
+ "Cyclonic Alloy": {
+  "corrupt": false,
+  "mods": {
+   "Body Armour (DEX)": [
+    "AlloyReducedSlowPotency1"
+   ],
+   "Body Armour (DEX/INT)": [
+    "AlloyReducedSlowPotency1"
+   ],
+   "Body Armour (INT)": [
+    "AlloyReducedSlowPotency1"
+   ],
+   "Body Armour (STR)": [
+    "AlloyReducedSlowPotency1"
+   ],
+   "Body Armour (STR/DEX)": [
+    "AlloyReducedSlowPotency1"
+   ],
+   "Body Armour (STR/INT)": [
+    "AlloyReducedSlowPotency1"
+   ],
+   "Boots (DEX)": [
+    "AlloySkillEffectDuration1"
+   ],
+   "Boots (DEX/INT)": [
+    "AlloySkillEffectDuration1"
+   ],
+   "Boots (INT)": [
+    "AlloySkillEffectDuration1"
+   ],
+   "Boots (STR)": [
+    "AlloySkillEffectDuration1"
+   ],
+   "Boots (STR/DEX)": [
+    "AlloySkillEffectDuration1"
+   ],
+   "Boots (STR/INT)": [
+    "AlloySkillEffectDuration1"
+   ],
+   "Gloves (DEX)": [
+    "AlloyDamagingAilmentDuration1"
+   ],
+   "Gloves (DEX/INT)": [
+    "AlloyDamagingAilmentDuration1"
+   ],
+   "Gloves (INT)": [
+    "AlloyDamagingAilmentDuration1"
+   ],
+   "Gloves (STR)": [
+    "AlloyDamagingAilmentDuration1"
+   ],
+   "Gloves (STR/DEX)": [
+    "AlloyDamagingAilmentDuration1"
+   ],
+   "Gloves (STR/INT)": [
+    "AlloyDamagingAilmentDuration1"
+   ],
+   "Helmet (DEX)": [
+    "AlloyArchonDuration1"
+   ],
+   "Helmet (DEX/INT)": [
+    "AlloyArchonDuration1"
+   ],
+   "Helmet (INT)": [
+    "AlloyArchonDuration1"
+   ],
+   "Helmet (STR)": [
+    "AlloyArchonDuration1"
+   ],
+   "Helmet (STR/DEX)": [
+    "AlloyArchonDuration1"
+   ],
+   "Helmet (STR/INT)": [
+    "AlloyArchonDuration1"
+   ]
+  }
+ },
+ "Essence of Abrasion": {
+  "corrupt": false,
+  "mods": {
+   "Bow": [
+    "LocalAddedPhysicalDamage5"
+   ],
+   "Crossbow": [
+    "LocalAddedPhysicalDamage5"
+   ],
+   "Dagger": [
+    "LocalAddedPhysicalDamage5"
+   ],
+   "Flail": [
+    "LocalAddedPhysicalDamage5"
+   ],
+   "One Hand Axe": [
+    "LocalAddedPhysicalDamage5"
+   ],
+   "One Hand Mace": [
+    "LocalAddedPhysicalDamage5"
+   ],
+   "One Hand Sword": [
+    "LocalAddedPhysicalDamage5"
+   ],
+   "Spear": [
+    "LocalAddedPhysicalDamage5"
+   ],
+   "Talisman": [
+    "LocalAddedPhysicalDamageTwoHand5"
+   ],
+   "Two Hand Axe": [
+    "LocalAddedPhysicalDamageTwoHand5"
+   ],
+   "Two Hand Mace": [
+    "LocalAddedPhysicalDamageTwoHand5"
+   ],
+   "Two Hand Sword": [
+    "LocalAddedPhysicalDamageTwoHand5"
+   ],
+   "Warstaff": [
+    "LocalAddedPhysicalDamageTwoHand5"
+   ]
+  }
+ },
+ "Essence of Alacrity": {
+  "corrupt": false,
+  "mods": {
+   "Chaos Staff": [
+    "IncreasedCastSpeedTwoHand3"
+   ],
+   "Chaos Wand": [
+    "IncreasedCastSpeed3"
+   ],
+   "Fire Staff": [
+    "IncreasedCastSpeedTwoHand3"
+   ],
+   "Fire Wand": [
+    "IncreasedCastSpeed3"
+   ],
+   "Focus": [
+    "IncreasedCastSpeed3"
+   ],
+   "Ice Staff": [
+    "IncreasedCastSpeedTwoHand3"
+   ],
+   "Ice Wand": [
+    "IncreasedCastSpeed3"
+   ],
+   "Lightning Staff": [
+    "IncreasedCastSpeedTwoHand3"
+   ],
+   "Lightning Wand": [
+    "IncreasedCastSpeed3"
+   ],
+   "Physical Staff": [
+    "IncreasedCastSpeedTwoHand3"
+   ],
+   "Physical Wand": [
+    "IncreasedCastSpeed3"
+   ],
+   "Staff": [
+    "IncreasedCastSpeedTwoHand3"
+   ],
+   "Wand": [
+    "IncreasedCastSpeed3"
+   ]
+  }
+ },
+ "Essence of Battle": {
+  "corrupt": false,
+  "mods": {
+   "Bow": [
+    "LocalIncreasedAccuracy5"
+   ],
+   "Crossbow": [
+    "LocalIncreasedAccuracy5"
+   ],
+   "Dagger": [
+    "LocalIncreasedAccuracy5"
+   ],
+   "Flail": [
+    "LocalIncreasedAccuracy5"
+   ],
+   "One Hand Axe": [
+    "LocalIncreasedAccuracy5"
+   ],
+   "One Hand Mace": [
+    "LocalIncreasedAccuracy5"
+   ],
+   "One Hand Sword": [
+    "LocalIncreasedAccuracy5"
+   ],
+   "Spear": [
+    "LocalIncreasedAccuracy5"
+   ],
+   "Talisman": [
+    "LocalIncreasedAccuracy5"
+   ],
+   "Two Hand Axe": [
+    "LocalIncreasedAccuracy5"
+   ],
+   "Two Hand Mace": [
+    "LocalIncreasedAccuracy5"
+   ],
+   "Two Hand Sword": [
+    "LocalIncreasedAccuracy5"
+   ],
+   "Warstaff": [
+    "LocalIncreasedAccuracy5"
+   ]
+  }
+ },
+ "Essence of Command": {
+  "corrupt": false,
+  "mods": {
+   "Sceptre": [
+    "NearbyAlliesAllDamage4"
+   ]
+  }
+ },
+ "Essence of Delirium": {
+  "corrupt": false,
+  "mods": {
+   "Body Armour (DEX)": [
+    "EssenceGrantedPassive"
+   ],
+   "Body Armour (DEX/INT)": [
+    "EssenceGrantedPassive"
+   ],
+   "Body Armour (INT)": [
+    "EssenceGrantedPassive"
+   ],
+   "Body Armour (STR)": [
+    "EssenceGrantedPassive"
+   ],
+   "Body Armour (STR/DEX)": [
+    "EssenceGrantedPassive"
+   ],
+   "Body Armour (STR/INT)": [
+    "EssenceGrantedPassive"
+   ]
+  }
+ },
+ "Essence of Electricity": {
+  "corrupt": false,
+  "mods": {
+   "Bow": [
+    "LocalAddedLightningDamage5"
+   ],
+   "Crossbow": [
+    "LocalAddedLightningDamage5"
+   ],
+   "Dagger": [
+    "LocalAddedLightningDamage5"
+   ],
+   "Flail": [
+    "LocalAddedLightningDamage5"
+   ],
+   "One Hand Axe": [
+    "LocalAddedLightningDamage5"
+   ],
+   "One Hand Mace": [
+    "LocalAddedLightningDamage5"
+   ],
+   "One Hand Sword": [
+    "LocalAddedLightningDamage5"
+   ],
+   "Spear": [
+    "LocalAddedLightningDamage5"
+   ],
+   "Talisman": [
+    "LocalAddedLightningDamageTwoHand5"
+   ],
+   "Two Hand Axe": [
+    "LocalAddedLightningDamageTwoHand5"
+   ],
+   "Two Hand Mace": [
+    "LocalAddedLightningDamageTwoHand5"
+   ],
+   "Two Hand Sword": [
+    "LocalAddedLightningDamageTwoHand5"
+   ],
+   "Warstaff": [
+    "LocalAddedLightningDamageTwoHand5"
+   ]
+  }
+ },
+ "Essence of Enhancement": {
+  "corrupt": false,
+  "mods": {
+   "Body Armour (DEX)": [
+    "LocalIncreasedEvasionRatingPercent4"
+   ],
+   "Body Armour (DEX/INT)": [
+    "LocalIncreasedEvasionAndEnergyShield4"
+   ],
+   "Body Armour (INT)": [
+    "LocalIncreasedEnergyShieldPercent4"
+   ],
+   "Body Armour (STR)": [
+    "LocalIncreasedPhysicalDamageReductionRatingPercent4"
+   ],
+   "Body Armour (STR/DEX)": [
+    "LocalIncreasedArmourAndEvasion4"
+   ],
+   "Body Armour (STR/INT)": [
+    "LocalIncreasedArmourAndEnergyShield4"
+   ],
+   "Boots (DEX)": [
+    "LocalIncreasedEvasionRatingPercent4"
+   ],
+   "Boots (DEX/INT)": [
+    "LocalIncreasedEvasionAndEnergyShield4"
+   ],
+   "Boots (INT)": [
+    "LocalIncreasedEnergyShieldPercent4"
+   ],
+   "Boots (STR)": [
+    "LocalIncreasedPhysicalDamageReductionRatingPercent4"
+   ],
+   "Boots (STR/DEX)": [
+    "LocalIncreasedArmourAndEvasion4"
+   ],
+   "Boots (STR/INT)": [
+    "LocalIncreasedArmourAndEnergyShield4"
+   ],
+   "Focus": [
+    "LocalIncreasedEnergyShieldPercent4"
+   ],
+   "Gloves (DEX)": [
+    "LocalIncreasedEvasionRatingPercent4"
+   ],
+   "Gloves (DEX/INT)": [
+    "LocalIncreasedEvasionAndEnergyShield4"
+   ],
+   "Gloves (INT)": [
+    "LocalIncreasedEnergyShieldPercent4"
+   ],
+   "Gloves (STR)": [
+    "LocalIncreasedPhysicalDamageReductionRatingPercent4"
+   ],
+   "Gloves (STR/DEX)": [
+    "LocalIncreasedArmourAndEvasion4"
+   ],
+   "Gloves (STR/INT)": [
+    "LocalIncreasedArmourAndEnergyShield4"
+   ],
+   "Helmet (DEX)": [
+    "LocalIncreasedEvasionRatingPercent4"
+   ],
+   "Helmet (DEX/INT)": [
+    "LocalIncreasedEvasionAndEnergyShield4"
+   ],
+   "Helmet (INT)": [
+    "LocalIncreasedEnergyShieldPercent4"
+   ],
+   "Helmet (STR)": [
+    "LocalIncreasedPhysicalDamageReductionRatingPercent4"
+   ],
+   "Helmet (STR/DEX)": [
+    "LocalIncreasedArmourAndEvasion4"
+   ],
+   "Helmet (STR/INT)": [
+    "LocalIncreasedArmourAndEnergyShield4"
+   ],
+   "Shield (DEX)": [
+    "LocalIncreasedEvasionRatingPercent4"
+   ],
+   "Shield (STR)": [
+    "LocalIncreasedPhysicalDamageReductionRatingPercent4"
+   ],
+   "Shield (STR/DEX)": [
+    "LocalIncreasedArmourAndEvasion4"
+   ],
+   "Shield (STR/INT)": [
+    "LocalIncreasedArmourAndEnergyShield4"
+   ]
+  }
+ },
+ "Essence of Flames": {
+  "corrupt": false,
+  "mods": {
+   "Bow": [
+    "LocalAddedFireDamage5"
+   ],
+   "Crossbow": [
+    "LocalAddedFireDamage5"
+   ],
+   "Dagger": [
+    "LocalAddedFireDamage5"
+   ],
+   "Flail": [
+    "LocalAddedFireDamage5"
+   ],
+   "One Hand Axe": [
+    "LocalAddedFireDamage5"
+   ],
+   "One Hand Mace": [
+    "LocalAddedFireDamage5"
+   ],
+   "One Hand Sword": [
+    "LocalAddedFireDamage5"
+   ],
+   "Spear": [
+    "LocalAddedFireDamage5"
+   ],
+   "Talisman": [
+    "LocalAddedFireDamageTwoHand5"
+   ],
+   "Two Hand Axe": [
+    "LocalAddedFireDamageTwoHand5"
+   ],
+   "Two Hand Mace": [
+    "LocalAddedFireDamageTwoHand5"
+   ],
+   "Two Hand Sword": [
+    "LocalAddedFireDamageTwoHand5"
+   ],
+   "Warstaff": [
+    "LocalAddedFireDamageTwoHand5"
+   ]
+  }
+ },
+ "Essence of Grounding": {
+  "corrupt": false,
+  "mods": {
+   "Amulet": [
+    "LightningResist4"
+   ],
+   "Belt": [
+    "LightningResist4"
+   ],
+   "Body Armour (DEX)": [
+    "LightningResist4"
+   ],
+   "Body Armour (DEX/INT)": [
+    "LightningResist4"
+   ],
+   "Body Armour (INT)": [
+    "LightningResist4"
+   ],
+   "Body Armour (STR)": [
+    "LightningResist4"
+   ],
+   "Body Armour (STR/DEX)": [
+    "LightningResist4"
+   ],
+   "Body Armour (STR/INT)": [
+    "LightningResist4"
+   ],
+   "Boots (DEX)": [
+    "LightningResist4"
+   ],
+   "Boots (DEX/INT)": [
+    "LightningResist4"
+   ],
+   "Boots (INT)": [
+    "LightningResist4"
+   ],
+   "Boots (STR)": [
+    "LightningResist4"
+   ],
+   "Boots (STR/DEX)": [
+    "LightningResist4"
+   ],
+   "Boots (STR/INT)": [
+    "LightningResist4"
+   ],
+   "Focus": [
+    "LightningResist4"
+   ],
+   "Gloves (DEX)": [
+    "LightningResist4"
+   ],
+   "Gloves (DEX/INT)": [
+    "LightningResist4"
+   ],
+   "Gloves (INT)": [
+    "LightningResist4"
+   ],
+   "Gloves (STR)": [
+    "LightningResist4"
+   ],
+   "Gloves (STR/DEX)": [
+    "LightningResist4"
+   ],
+   "Gloves (STR/INT)": [
+    "LightningResist4"
+   ],
+   "Helmet (DEX)": [
+    "LightningResist4"
+   ],
+   "Helmet (DEX/INT)": [
+    "LightningResist4"
+   ],
+   "Helmet (INT)": [
+    "LightningResist4"
+   ],
+   "Helmet (STR)": [
+    "LightningResist4"
+   ],
+   "Helmet (STR/DEX)": [
+    "LightningResist4"
+   ],
+   "Helmet (STR/INT)": [
+    "LightningResist4"
+   ],
+   "Ring": [
+    "LightningResist4"
+   ],
+   "Shield (DEX)": [
+    "LightningResist4"
+   ],
+   "Shield (STR)": [
+    "LightningResist4"
+   ],
+   "Shield (STR/DEX)": [
+    "LightningResist4"
+   ],
+   "Shield (STR/INT)": [
+    "LightningResist4"
+   ]
+  }
+ },
+ "Essence of Haste": {
+  "corrupt": false,
+  "mods": {
+   "Bow": [
+    "LocalIncreasedAttackSpeed3"
+   ],
+   "Crossbow": [
+    "LocalIncreasedAttackSpeed3"
+   ],
+   "Dagger": [
+    "LocalIncreasedAttackSpeed5"
+   ],
+   "Flail": [
+    "LocalIncreasedAttackSpeed5"
+   ],
+   "One Hand Axe": [
+    "LocalIncreasedAttackSpeed5"
+   ],
+   "One Hand Mace": [
+    "LocalIncreasedAttackSpeed5"
+   ],
+   "One Hand Sword": [
+    "LocalIncreasedAttackSpeed5"
+   ],
+   "Spear": [
+    "LocalIncreasedAttackSpeed5"
+   ],
+   "Talisman": [
+    "LocalIncreasedAttackSpeed5"
+   ],
+   "Two Hand Axe": [
+    "LocalIncreasedAttackSpeed5"
+   ],
+   "Two Hand Mace": [
+    "LocalIncreasedAttackSpeed5"
+   ],
+   "Two Hand Sword": [
+    "LocalIncreasedAttackSpeed5"
+   ],
+   "Warstaff": [
+    "LocalIncreasedAttackSpeed5"
+   ]
+  }
+ },
+ "Essence of Horror": {
+  "corrupt": false,
+  "mods": {
+   "Boots (DEX)": [
+    "EssenceLocalRuneAndSoulCoreEffect1"
+   ],
+   "Boots (DEX/INT)": [
+    "EssenceLocalRuneAndSoulCoreEffect1"
+   ],
+   "Boots (INT)": [
+    "EssenceLocalRuneAndSoulCoreEffect1"
+   ],
+   "Boots (STR)": [
+    "EssenceLocalRuneAndSoulCoreEffect1"
+   ],
+   "Boots (STR/DEX)": [
+    "EssenceLocalRuneAndSoulCoreEffect1"
+   ],
+   "Boots (STR/INT)": [
+    "EssenceLocalRuneAndSoulCoreEffect1"
+   ],
+   "Gloves (DEX)": [
+    "EssenceLocalRuneAndSoulCoreEffect1"
+   ],
+   "Gloves (DEX/INT)": [
+    "EssenceLocalRuneAndSoulCoreEffect1"
+   ],
+   "Gloves (INT)": [
+    "EssenceLocalRuneAndSoulCoreEffect1"
+   ],
+   "Gloves (STR)": [
+    "EssenceLocalRuneAndSoulCoreEffect1"
+   ],
+   "Gloves (STR/DEX)": [
+    "EssenceLocalRuneAndSoulCoreEffect1"
+   ],
+   "Gloves (STR/INT)": [
+    "EssenceLocalRuneAndSoulCoreEffect1"
+   ]
+  }
+ },
+ "Essence of Hysteria": {
+  "corrupt": false,
+  "mods": {
+   "Amulet": [
+    "DamageTakenGainedAsLife4_"
+   ],
+   "Belt": [
+    "StunThreshold10"
+   ],
+   "Body Armour (DEX)": [
+    "AttackerTakesDamage6"
+   ],
+   "Body Armour (DEX/INT)": [
+    "AttackerTakesDamage6"
+   ],
+   "Body Armour (INT)": [
+    "AttackerTakesDamage6"
+   ],
+   "Body Armour (STR)": [
+    "AttackerTakesDamage6"
+   ],
+   "Body Armour (STR/DEX)": [
+    "AttackerTakesDamage6"
+   ],
+   "Body Armour (STR/INT)": [
+    "AttackerTakesDamage6"
+   ],
+   "Boots (DEX)": [
+    "MovementVelocity5"
+   ],
+   "Boots (DEX/INT)": [
+    "MovementVelocity5"
+   ],
+   "Boots (INT)": [
+    "MovementVelocity5"
+   ],
+   "Boots (STR)": [
+    "MovementVelocity5"
+   ],
+   "Boots (STR/DEX)": [
+    "MovementVelocity5"
+   ],
+   "Boots (STR/INT)": [
+    "MovementVelocity5"
+   ],
+   "Focus": [
+    "EnergyShieldRechargeRate5______"
+   ],
+   "Gloves (DEX)": [
+    "CriticalMultiplier4"
+   ],
+   "Gloves (DEX/INT)": [
+    "CriticalMultiplier4"
+   ],
+   "Gloves (INT)": [
+    "CriticalMultiplier4"
+   ],
+   "Gloves (STR)": [
+    "CriticalMultiplier4"
+   ],
+   "Gloves (STR/DEX)": [
+    "CriticalMultiplier4"
+   ],
+   "Gloves (STR/INT)": [
+    "CriticalMultiplier4"
+   ],
+   "Helmet (DEX)": [
+    "GlobalMinionSpellSkillGemLevel1"
+   ],
+   "Helmet (DEX/INT)": [
+    "GlobalMinionSpellSkillGemLevel1"
+   ],
+   "Helmet (INT)": [
+    "GlobalMinionSpellSkillGemLevel1"
+   ],
+   "Helmet (STR)": [
+    "GlobalMinionSpellSkillGemLevel1"
+   ],
+   "Helmet (STR/DEX)": [
+    "GlobalMinionSpellSkillGemLevel1"
+   ],
+   "Helmet (STR/INT)": [
+    "GlobalMinionSpellSkillGemLevel1"
+   ],
+   "Quiver": [
+    "DamageWithBows5"
+   ],
+   "Ring": [
+    "ManaRegeneration5"
+   ],
+   "Shield (DEX)": [
+    "LocalBlockChance2"
+   ],
+   "Shield (STR)": [
+    "LocalBlockChance2"
+   ],
+   "Shield (STR/DEX)": [
+    "LocalBlockChance2"
+   ],
+   "Shield (STR/INT)": [
+    "LocalBlockChance2"
+   ]
+  }
+ },
+ "Essence of Ice": {
+  "corrupt": false,
+  "mods": {
+   "Bow": [
+    "LocalAddedColdDamage5"
+   ],
+   "Crossbow": [
+    "LocalAddedColdDamage5"
+   ],
+   "Dagger": [
+    "LocalAddedColdDamage5"
+   ],
+   "Flail": [
+    "LocalAddedColdDamage5"
+   ],
+   "One Hand Axe": [
+    "LocalAddedColdDamage5"
+   ],
+   "One Hand Mace": [
+    "LocalAddedColdDamage5"
+   ],
+   "One Hand Sword": [
+    "LocalAddedColdDamage5"
+   ],
+   "Spear": [
+    "LocalAddedColdDamage5"
+   ],
+   "Talisman": [
+    "LocalAddedColdDamageTwoHand5"
+   ],
+   "Two Hand Axe": [
+    "LocalAddedColdDamageTwoHand5"
+   ],
+   "Two Hand Mace": [
+    "LocalAddedColdDamageTwoHand5"
+   ],
+   "Two Hand Sword": [
+    "LocalAddedColdDamageTwoHand5"
+   ],
+   "Warstaff": [
+    "LocalAddedColdDamageTwoHand5"
+   ]
+  }
+ },
+ "Essence of Insanity": {
+  "corrupt": false,
+  "mods": {
+   "Belt": [
+    "EssenceCorruptForTwoEnchantments1"
+   ]
+  }
+ },
+ "Essence of Insulation": {
+  "corrupt": false,
+  "mods": {
+   "Amulet": [
+    "FireResist4"
+   ],
+   "Belt": [
+    "FireResist4"
+   ],
+   "Body Armour (DEX)": [
+    "FireResist4"
+   ],
+   "Body Armour (DEX/INT)": [
+    "FireResist4"
+   ],
+   "Body Armour (INT)": [
+    "FireResist4"
+   ],
+   "Body Armour (STR)": [
+    "FireResist4"
+   ],
+   "Body Armour (STR/DEX)": [
+    "FireResist4"
+   ],
+   "Body Armour (STR/INT)": [
+    "FireResist4"
+   ],
+   "Boots (DEX)": [
+    "FireResist4"
+   ],
+   "Boots (DEX/INT)": [
+    "FireResist4"
+   ],
+   "Boots (INT)": [
+    "FireResist4"
+   ],
+   "Boots (STR)": [
+    "FireResist4"
+   ],
+   "Boots (STR/DEX)": [
+    "FireResist4"
+   ],
+   "Boots (STR/INT)": [
+    "FireResist4"
+   ],
+   "Focus": [
+    "FireResist4"
+   ],
+   "Gloves (DEX)": [
+    "FireResist4"
+   ],
+   "Gloves (DEX/INT)": [
+    "FireResist4"
+   ],
+   "Gloves (INT)": [
+    "FireResist4"
+   ],
+   "Gloves (STR)": [
+    "FireResist4"
+   ],
+   "Gloves (STR/DEX)": [
+    "FireResist4"
+   ],
+   "Gloves (STR/INT)": [
+    "FireResist4"
+   ],
+   "Helmet (DEX)": [
+    "FireResist4"
+   ],
+   "Helmet (DEX/INT)": [
+    "FireResist4"
+   ],
+   "Helmet (INT)": [
+    "FireResist4"
+   ],
+   "Helmet (STR)": [
+    "FireResist4"
+   ],
+   "Helmet (STR/DEX)": [
+    "FireResist4"
+   ],
+   "Helmet (STR/INT)": [
+    "FireResist4"
+   ],
+   "Ring": [
+    "FireResist4"
+   ],
+   "Shield (DEX)": [
+    "FireResist4"
+   ],
+   "Shield (STR)": [
+    "FireResist4"
+   ],
+   "Shield (STR/DEX)": [
+    "FireResist4"
+   ],
+   "Shield (STR/INT)": [
+    "FireResist4"
+   ]
+  }
+ },
+ "Essence of Opulence": {
+  "corrupt": false,
+  "mods": {
+   "Amulet": [
+    "ItemFoundRarityIncrease2"
+   ],
+   "Boots (DEX)": [
+    "ItemFoundRarityIncrease2"
+   ],
+   "Boots (DEX/INT)": [
+    "ItemFoundRarityIncrease2"
+   ],
+   "Boots (INT)": [
+    "ItemFoundRarityIncrease2"
+   ],
+   "Boots (STR)": [
+    "ItemFoundRarityIncrease2"
+   ],
+   "Boots (STR/DEX)": [
+    "ItemFoundRarityIncrease2"
+   ],
+   "Boots (STR/INT)": [
+    "ItemFoundRarityIncrease2"
+   ],
+   "Gloves (DEX)": [
+    "ItemFoundRarityIncrease2"
+   ],
+   "Gloves (DEX/INT)": [
+    "ItemFoundRarityIncrease2"
+   ],
+   "Gloves (INT)": [
+    "ItemFoundRarityIncrease2"
+   ],
+   "Gloves (STR)": [
+    "ItemFoundRarityIncrease2"
+   ],
+   "Gloves (STR/DEX)": [
+    "ItemFoundRarityIncrease2"
+   ],
+   "Gloves (STR/INT)": [
+    "ItemFoundRarityIncrease2"
+   ],
+   "Helmet (DEX)": [
+    "ItemFoundRarityIncrease2"
+   ],
+   "Helmet (DEX/INT)": [
+    "ItemFoundRarityIncrease2"
+   ],
+   "Helmet (INT)": [
+    "ItemFoundRarityIncrease2"
+   ],
+   "Helmet (STR)": [
+    "ItemFoundRarityIncrease2"
+   ],
+   "Helmet (STR/DEX)": [
+    "ItemFoundRarityIncrease2"
+   ],
+   "Helmet (STR/INT)": [
+    "ItemFoundRarityIncrease2"
+   ],
+   "Ring": [
+    "ItemFoundRarityIncrease2"
+   ]
+  }
+ },
+ "Essence of Ruin": {
+  "corrupt": false,
+  "mods": {
+   "Amulet": [
+    "ChaosResist2"
+   ],
+   "Belt": [
+    "ChaosResist2"
+   ],
+   "Body Armour (DEX)": [
+    "ChaosResist2"
+   ],
+   "Body Armour (DEX/INT)": [
+    "ChaosResist2"
+   ],
+   "Body Armour (INT)": [
+    "ChaosResist2"
+   ],
+   "Body Armour (STR)": [
+    "ChaosResist2"
+   ],
+   "Body Armour (STR/DEX)": [
+    "ChaosResist2"
+   ],
+   "Body Armour (STR/INT)": [
+    "ChaosResist2"
+   ],
+   "Boots (DEX)": [
+    "ChaosResist2"
+   ],
+   "Boots (DEX/INT)": [
+    "ChaosResist2"
+   ],
+   "Boots (INT)": [
+    "ChaosResist2"
+   ],
+   "Boots (STR)": [
+    "ChaosResist2"
+   ],
+   "Boots (STR/DEX)": [
+    "ChaosResist2"
+   ],
+   "Boots (STR/INT)": [
+    "ChaosResist2"
+   ],
+   "Focus": [
+    "ChaosResist2"
+   ],
+   "Gloves (DEX)": [
+    "ChaosResist2"
+   ],
+   "Gloves (DEX/INT)": [
+    "ChaosResist2"
+   ],
+   "Gloves (INT)": [
+    "ChaosResist2"
+   ],
+   "Gloves (STR)": [
+    "ChaosResist2"
+   ],
+   "Gloves (STR/DEX)": [
+    "ChaosResist2"
+   ],
+   "Gloves (STR/INT)": [
+    "ChaosResist2"
+   ],
+   "Helmet (DEX)": [
+    "ChaosResist2"
+   ],
+   "Helmet (DEX/INT)": [
+    "ChaosResist2"
+   ],
+   "Helmet (INT)": [
+    "ChaosResist2"
+   ],
+   "Helmet (STR)": [
+    "ChaosResist2"
+   ],
+   "Helmet (STR/DEX)": [
+    "ChaosResist2"
+   ],
+   "Helmet (STR/INT)": [
+    "ChaosResist2"
+   ],
+   "Ring": [
+    "ChaosResist2"
+   ],
+   "Shield (DEX)": [
+    "ChaosResist2"
+   ],
+   "Shield (STR)": [
+    "ChaosResist2"
+   ],
+   "Shield (STR/DEX)": [
+    "ChaosResist2"
+   ],
+   "Shield (STR/INT)": [
+    "ChaosResist2"
+   ]
+  }
+ },
+ "Essence of Seeking": {
+  "corrupt": false,
+  "mods": {
+   "Bow": [
+    "LocalCriticalStrikeChance3"
+   ],
+   "Chaos Staff": [
+    "SpellCriticalStrikeChanceTwoHand3"
+   ],
+   "Chaos Wand": [
+    "SpellCriticalStrikeChance3"
+   ],
+   "Crossbow": [
+    "LocalCriticalStrikeChance3"
+   ],
+   "Dagger": [
+    "LocalCriticalStrikeChance3"
+   ],
+   "Fire Staff": [
+    "SpellCriticalStrikeChanceTwoHand3"
+   ],
+   "Fire Wand": [
+    "SpellCriticalStrikeChance3"
+   ],
+   "Flail": [
+    "LocalCriticalStrikeChance3"
+   ],
+   "Focus": [
+    "SpellCriticalStrikeChance3"
+   ],
+   "Ice Staff": [
+    "SpellCriticalStrikeChanceTwoHand3"
+   ],
+   "Ice Wand": [
+    "SpellCriticalStrikeChance3"
+   ],
+   "Lightning Staff": [
+    "SpellCriticalStrikeChanceTwoHand3"
+   ],
+   "Lightning Wand": [
+    "SpellCriticalStrikeChance3"
+   ],
+   "One Hand Axe": [
+    "LocalCriticalStrikeChance3"
+   ],
+   "One Hand Mace": [
+    "LocalCriticalStrikeChance3"
+   ],
+   "One Hand Sword": [
+    "LocalCriticalStrikeChance3"
+   ],
+   "Physical Staff": [
+    "SpellCriticalStrikeChanceTwoHand3"
+   ],
+   "Physical Wand": [
+    "SpellCriticalStrikeChance3"
+   ],
+   "Spear": [
+    "LocalCriticalStrikeChance3"
+   ],
+   "Staff": [
+    "SpellCriticalStrikeChanceTwoHand3"
+   ],
+   "Talisman": [
+    "LocalCriticalStrikeChance3"
+   ],
+   "Two Hand Axe": [
+    "LocalCriticalStrikeChance3"
+   ],
+   "Two Hand Mace": [
+    "LocalCriticalStrikeChance3"
+   ],
+   "Two Hand Sword": [
+    "LocalCriticalStrikeChance3"
+   ],
+   "Wand": [
+    "SpellCriticalStrikeChance3"
+   ],
+   "Warstaff": [
+    "LocalCriticalStrikeChance3"
+   ]
+  }
+ },
+ "Essence of Sorcery": {
+  "corrupt": false,
+  "mods": {
+   "Chaos Staff": [
+    "SpellDamageOnTwoHandWeapon4"
+   ],
+   "Chaos Wand": [
+    "SpellDamageOnWeapon4"
+   ],
+   "Fire Staff": [
+    "SpellDamageOnTwoHandWeapon4"
+   ],
+   "Fire Wand": [
+    "SpellDamageOnWeapon4"
+   ],
+   "Focus": [
+    "SpellDamageOnWeapon4"
+   ],
+   "Ice Staff": [
+    "SpellDamageOnTwoHandWeapon4"
+   ],
+   "Ice Wand": [
+    "SpellDamageOnWeapon4"
+   ],
+   "Lightning Staff": [
+    "SpellDamageOnTwoHandWeapon4"
+   ],
+   "Lightning Wand": [
+    "SpellDamageOnWeapon4"
+   ],
+   "Physical Staff": [
+    "SpellDamageOnTwoHandWeapon4"
+   ],
+   "Physical Wand": [
+    "SpellDamageOnWeapon4"
+   ],
+   "Staff": [
+    "SpellDamageOnTwoHandWeapon4"
+   ],
+   "Wand": [
+    "SpellDamageOnWeapon4"
+   ]
+  }
+ },
+ "Essence of Thawing": {
+  "corrupt": false,
+  "mods": {
+   "Amulet": [
+    "ColdResist4"
+   ],
+   "Belt": [
+    "ColdResist4"
+   ],
+   "Body Armour (DEX)": [
+    "ColdResist4"
+   ],
+   "Body Armour (DEX/INT)": [
+    "ColdResist4"
+   ],
+   "Body Armour (INT)": [
+    "ColdResist4"
+   ],
+   "Body Armour (STR)": [
+    "ColdResist4"
+   ],
+   "Body Armour (STR/DEX)": [
+    "ColdResist4"
+   ],
+   "Body Armour (STR/INT)": [
+    "ColdResist4"
+   ],
+   "Boots (DEX)": [
+    "ColdResist4"
+   ],
+   "Boots (DEX/INT)": [
+    "ColdResist4"
+   ],
+   "Boots (INT)": [
+    "ColdResist4"
+   ],
+   "Boots (STR)": [
+    "ColdResist4"
+   ],
+   "Boots (STR/DEX)": [
+    "ColdResist4"
+   ],
+   "Boots (STR/INT)": [
+    "ColdResist4"
+   ],
+   "Focus": [
+    "ColdResist4"
+   ],
+   "Gloves (DEX)": [
+    "ColdResist4"
+   ],
+   "Gloves (DEX/INT)": [
+    "ColdResist4"
+   ],
+   "Gloves (INT)": [
+    "ColdResist4"
+   ],
+   "Gloves (STR)": [
+    "ColdResist4"
+   ],
+   "Gloves (STR/DEX)": [
+    "ColdResist4"
+   ],
+   "Gloves (STR/INT)": [
+    "ColdResist4"
+   ],
+   "Helmet (DEX)": [
+    "ColdResist4"
+   ],
+   "Helmet (DEX/INT)": [
+    "ColdResist4"
+   ],
+   "Helmet (INT)": [
+    "ColdResist4"
+   ],
+   "Helmet (STR)": [
+    "ColdResist4"
+   ],
+   "Helmet (STR/DEX)": [
+    "ColdResist4"
+   ],
+   "Helmet (STR/INT)": [
+    "ColdResist4"
+   ],
+   "Ring": [
+    "ColdResist4"
+   ],
+   "Shield (DEX)": [
+    "ColdResist4"
+   ],
+   "Shield (STR)": [
+    "ColdResist4"
+   ],
+   "Shield (STR/DEX)": [
+    "ColdResist4"
+   ],
+   "Shield (STR/INT)": [
+    "ColdResist4"
+   ]
+  }
+ },
+ "Essence of the Abyss": {
+  "corrupt": false,
+  "mods": {
+   "Amulet": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Belt": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Body Armour (DEX)": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Body Armour (DEX/INT)": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Body Armour (INT)": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Body Armour (STR)": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Body Armour (STR/DEX)": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Body Armour (STR/INT)": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Boots (DEX)": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Boots (DEX/INT)": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Boots (INT)": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Boots (STR)": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Boots (STR/DEX)": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Boots (STR/INT)": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Bow": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Chaos Staff": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Chaos Wand": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Crossbow": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Dagger": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Fire Staff": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Fire Wand": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Flail": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Focus": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Gloves (DEX)": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Gloves (DEX/INT)": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Gloves (INT)": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Gloves (STR)": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Gloves (STR/DEX)": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Gloves (STR/INT)": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Helmet (DEX)": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Helmet (DEX/INT)": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Helmet (INT)": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Helmet (STR)": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Helmet (STR/DEX)": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Helmet (STR/INT)": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Ice Staff": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Ice Wand": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Lightning Staff": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Lightning Wand": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "One Hand Axe": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "One Hand Mace": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "One Hand Sword": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Physical Staff": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Physical Wand": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Quiver": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Ring": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Sceptre": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Shield (DEX)": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Shield (STR)": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Shield (STR/DEX)": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Shield (STR/INT)": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Spear": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Staff": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Talisman": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Two Hand Axe": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Two Hand Mace": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Two Hand Sword": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Wand": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ],
+   "Warstaff": [
+    "EssenceAbyssPrefix",
+    "EssenceAbyssSuffix"
+   ]
+  }
+ },
+ "Essence of the Body": {
+  "corrupt": false,
+  "mods": {
+   "Amulet": [
+    "IncreasedLife6"
+   ],
+   "Belt": [
+    "IncreasedLife7"
+   ],
+   "Body Armour (DEX)": [
+    "IncreasedLife7"
+   ],
+   "Body Armour (DEX/INT)": [
+    "IncreasedLife7"
+   ],
+   "Body Armour (INT)": [
+    "IncreasedLife7"
+   ],
+   "Body Armour (STR)": [
+    "IncreasedLife7"
+   ],
+   "Body Armour (STR/DEX)": [
+    "IncreasedLife7"
+   ],
+   "Body Armour (STR/INT)": [
+    "IncreasedLife7"
+   ],
+   "Boots (DEX)": [
+    "IncreasedLife6"
+   ],
+   "Boots (DEX/INT)": [
+    "IncreasedLife6"
+   ],
+   "Boots (INT)": [
+    "IncreasedLife6"
+   ],
+   "Boots (STR)": [
+    "IncreasedLife6"
+   ],
+   "Boots (STR/DEX)": [
+    "IncreasedLife6"
+   ],
+   "Boots (STR/INT)": [
+    "IncreasedLife6"
+   ],
+   "Gloves (DEX)": [
+    "IncreasedLife6"
+   ],
+   "Gloves (DEX/INT)": [
+    "IncreasedLife6"
+   ],
+   "Gloves (INT)": [
+    "IncreasedLife6"
+   ],
+   "Gloves (STR)": [
+    "IncreasedLife6"
+   ],
+   "Gloves (STR/DEX)": [
+    "IncreasedLife6"
+   ],
+   "Gloves (STR/INT)": [
+    "IncreasedLife6"
+   ],
+   "Helmet (DEX)": [
+    "IncreasedLife7"
+   ],
+   "Helmet (DEX/INT)": [
+    "IncreasedLife7"
+   ],
+   "Helmet (INT)": [
+    "IncreasedLife7"
+   ],
+   "Helmet (STR)": [
+    "IncreasedLife7"
+   ],
+   "Helmet (STR/DEX)": [
+    "IncreasedLife7"
+   ],
+   "Helmet (STR/INT)": [
+    "IncreasedLife7"
+   ],
+   "Ring": [
+    "IncreasedLife6"
+   ],
+   "Shield (DEX)": [
+    "IncreasedLife7"
+   ],
+   "Shield (STR)": [
+    "IncreasedLife7"
+   ],
+   "Shield (STR/DEX)": [
+    "IncreasedLife7"
+   ],
+   "Shield (STR/INT)": [
+    "IncreasedLife7"
+   ]
+  }
+ },
+ "Essence of the Breach": {
+  "corrupt": false,
+  "mods": {
+   "Amulet": [
+    "EssenceBreach"
+   ],
+   "Ring": [
+    "EssenceBreach"
+   ]
+  }
+ },
+ "Essence of the Infinite": {
+  "corrupt": false,
+  "mods": {
+   "Amulet": [
+    "Strength4",
+    "Dexterity4",
+    "Intelligence4"
+   ],
+   "Belt": [
+    "Strength4"
+   ],
+   "Body Armour (DEX)": [
+    "Dexterity4"
+   ],
+   "Body Armour (DEX/INT)": [
+    "Dexterity4",
+    "Intelligence4"
+   ],
+   "Body Armour (INT)": [
+    "Intelligence4"
+   ],
+   "Body Armour (STR)": [
+    "Strength4"
+   ],
+   "Body Armour (STR/DEX)": [
+    "Strength4",
+    "Dexterity4"
+   ],
+   "Body Armour (STR/INT)": [
+    "Strength4",
+    "Intelligence4"
+   ],
+   "Boots (DEX)": [
+    "Dexterity4"
+   ],
+   "Boots (DEX/INT)": [
+    "Dexterity4",
+    "Intelligence4"
+   ],
+   "Boots (INT)": [
+    "Intelligence4"
+   ],
+   "Boots (STR)": [
+    "Strength4"
+   ],
+   "Boots (STR/DEX)": [
+    "Strength4",
+    "Dexterity4"
+   ],
+   "Boots (STR/INT)": [
+    "Strength4",
+    "Intelligence4"
+   ],
+   "Bow": [
+    "Dexterity4"
+   ],
+   "Chaos Staff": [
+    "Intelligence4"
+   ],
+   "Chaos Wand": [
+    "Intelligence4"
+   ],
+   "Crossbow": [
+    "Strength4",
+    "Dexterity4"
+   ],
+   "Dagger": [
+    "Dexterity4",
+    "Intelligence4"
+   ],
+   "Fire Staff": [
+    "Intelligence4"
+   ],
+   "Fire Wand": [
+    "Intelligence4"
+   ],
+   "Flail": [
+    "Strength4",
+    "Intelligence4"
+   ],
+   "Focus": [
+    "Intelligence4"
+   ],
+   "Gloves (DEX)": [
+    "Dexterity4"
+   ],
+   "Gloves (DEX/INT)": [
+    "Dexterity4",
+    "Intelligence4"
+   ],
+   "Gloves (INT)": [
+    "Dexterity4",
+    "Intelligence4"
+   ],
+   "Gloves (STR)": [
+    "Strength4",
+    "Dexterity4"
+   ],
+   "Gloves (STR/DEX)": [
+    "Strength4",
+    "Dexterity4"
+   ],
+   "Gloves (STR/INT)": [
+    "Strength4",
+    "Dexterity4",
+    "Intelligence4"
+   ],
+   "Helmet (DEX)": [
+    "Dexterity4",
+    "Intelligence4"
+   ],
+   "Helmet (DEX/INT)": [
+    "Dexterity4",
+    "Intelligence4"
+   ],
+   "Helmet (INT)": [
+    "Intelligence4"
+   ],
+   "Helmet (STR)": [
+    "Strength4",
+    "Intelligence4"
+   ],
+   "Helmet (STR/DEX)": [
+    "Strength4",
+    "Dexterity4",
+    "Intelligence4"
+   ],
+   "Helmet (STR/INT)": [
+    "Strength4",
+    "Intelligence4"
+   ],
+   "Ice Staff": [
+    "Intelligence4"
+   ],
+   "Ice Wand": [
+    "Intelligence4"
+   ],
+   "Lightning Staff": [
+    "Intelligence4"
+   ],
+   "Lightning Wand": [
+    "Intelligence4"
+   ],
+   "One Hand Axe": [
+    "Strength4"
+   ],
+   "One Hand Mace": [
+    "Strength4"
+   ],
+   "One Hand Sword": [
+    "Strength4",
+    "Dexterity4"
+   ],
+   "Physical Staff": [
+    "Intelligence4"
+   ],
+   "Physical Wand": [
+    "Intelligence4"
+   ],
+   "Quiver": [
+    "Dexterity4"
+   ],
+   "Ring": [
+    "Strength4",
+    "Dexterity4",
+    "Intelligence4"
+   ],
+   "Sceptre": [
+    "Strength4",
+    "Intelligence4"
+   ],
+   "Shield (DEX)": [
+    "Dexterity4"
+   ],
+   "Shield (STR)": [
+    "Strength4"
+   ],
+   "Shield (STR/DEX)": [
+    "Strength4",
+    "Dexterity4"
+   ],
+   "Shield (STR/INT)": [
+    "Strength4",
+    "Intelligence4"
+   ],
+   "Spear": [
+    "Strength4",
+    "Dexterity4"
+   ],
+   "Staff": [
+    "Intelligence4"
+   ],
+   "Talisman": [
+    "Strength4",
+    "Intelligence4"
+   ],
+   "Two Hand Axe": [
+    "Strength4"
+   ],
+   "Two Hand Mace": [
+    "Strength4"
+   ],
+   "Two Hand Sword": [
+    "Strength4",
+    "Dexterity4"
+   ],
+   "Wand": [
+    "Intelligence4"
+   ],
+   "Warstaff": [
+    "Dexterity4",
+    "Intelligence4"
+   ]
+  }
+ },
+ "Essence of the Mind": {
+  "corrupt": false,
+  "mods": {
+   "Amulet": [
+    "IncreasedMana7"
+   ],
+   "Belt": [
+    "IncreasedMana6"
+   ],
+   "Boots (DEX)": [
+    "IncreasedMana6"
+   ],
+   "Boots (DEX/INT)": [
+    "IncreasedMana6"
+   ],
+   "Boots (INT)": [
+    "IncreasedMana6"
+   ],
+   "Boots (STR)": [
+    "IncreasedMana6"
+   ],
+   "Boots (STR/DEX)": [
+    "IncreasedMana6"
+   ],
+   "Boots (STR/INT)": [
+    "IncreasedMana6"
+   ],
+   "Gloves (DEX)": [
+    "IncreasedMana6"
+   ],
+   "Gloves (DEX/INT)": [
+    "IncreasedMana6"
+   ],
+   "Gloves (INT)": [
+    "IncreasedMana6"
+   ],
+   "Gloves (STR)": [
+    "IncreasedMana6"
+   ],
+   "Gloves (STR/DEX)": [
+    "IncreasedMana6"
+   ],
+   "Gloves (STR/INT)": [
+    "IncreasedMana6"
+   ],
+   "Helmet (DEX)": [
+    "IncreasedMana6"
+   ],
+   "Helmet (DEX/INT)": [
+    "IncreasedMana6"
+   ],
+   "Helmet (INT)": [
+    "IncreasedMana6"
+   ],
+   "Helmet (STR)": [
+    "IncreasedMana6"
+   ],
+   "Helmet (STR/DEX)": [
+    "IncreasedMana6"
+   ],
+   "Helmet (STR/INT)": [
+    "IncreasedMana6"
+   ],
+   "Ring": [
+    "IncreasedMana7"
+   ]
+  }
+ },
+ "Expansive Alloy": {
+  "corrupt": false,
+  "mods": {
+   "Body Armour (DEX)": [
+    "AlloyPresenceAreaOfEffect1"
+   ],
+   "Body Armour (DEX/INT)": [
+    "AlloyPresenceAreaOfEffect1"
+   ],
+   "Body Armour (INT)": [
+    "AlloyPresenceAreaOfEffect1"
+   ],
+   "Body Armour (STR)": [
+    "AlloyPresenceAreaOfEffect1"
+   ],
+   "Body Armour (STR/DEX)": [
+    "AlloyPresenceAreaOfEffect1"
+   ],
+   "Body Armour (STR/INT)": [
+    "AlloyPresenceAreaOfEffect1"
+   ],
+   "Boots (DEX)": [
+    "AlloyTemporaryMinionSkillLimit1"
+   ],
+   "Boots (DEX/INT)": [
+    "AlloyTemporaryMinionSkillLimit1"
+   ],
+   "Boots (INT)": [
+    "AlloyTemporaryMinionSkillLimit1"
+   ],
+   "Boots (STR)": [
+    "AlloyTemporaryMinionSkillLimit1"
+   ],
+   "Boots (STR/DEX)": [
+    "AlloyTemporaryMinionSkillLimit1"
+   ],
+   "Boots (STR/INT)": [
+    "AlloyTemporaryMinionSkillLimit1"
+   ],
+   "Gloves (DEX)": [
+    "AlloyRemnantPickupRange1"
+   ],
+   "Gloves (DEX/INT)": [
+    "AlloyRemnantPickupRange1"
+   ],
+   "Gloves (INT)": [
+    "AlloyRemnantPickupRange1"
+   ],
+   "Gloves (STR)": [
+    "AlloyRemnantPickupRange1"
+   ],
+   "Gloves (STR/DEX)": [
+    "AlloyRemnantPickupRange1"
+   ],
+   "Gloves (STR/INT)": [
+    "AlloyRemnantPickupRange1"
+   ],
+   "Helmet (DEX)": [
+    "AlloyManaCostEfficiency1"
+   ],
+   "Helmet (DEX/INT)": [
+    "AlloyManaCostEfficiency1"
+   ],
+   "Helmet (INT)": [
+    "AlloyManaCostEfficiency1"
+   ],
+   "Helmet (STR)": [
+    "AlloyManaCostEfficiency1"
+   ],
+   "Helmet (STR/DEX)": [
+    "AlloyManaCostEfficiency1"
+   ],
+   "Helmet (STR/INT)": [
+    "AlloyManaCostEfficiency1"
+   ]
+  }
+ },
+ "Greater Essence of Abrasion": {
+  "corrupt": false,
+  "mods": {
+   "Bow": [
+    "LocalAddedPhysicalDamage7"
+   ],
+   "Crossbow": [
+    "LocalAddedPhysicalDamage7"
+   ],
+   "Dagger": [
+    "LocalAddedPhysicalDamage7"
+   ],
+   "Flail": [
+    "LocalAddedPhysicalDamage7"
+   ],
+   "One Hand Axe": [
+    "LocalAddedPhysicalDamage7"
+   ],
+   "One Hand Mace": [
+    "LocalAddedPhysicalDamage7"
+   ],
+   "One Hand Sword": [
+    "LocalAddedPhysicalDamage7"
+   ],
+   "Spear": [
+    "LocalAddedPhysicalDamage7"
+   ],
+   "Talisman": [
+    "LocalAddedPhysicalDamageTwoHand7"
+   ],
+   "Two Hand Axe": [
+    "LocalAddedPhysicalDamageTwoHand7"
+   ],
+   "Two Hand Mace": [
+    "LocalAddedPhysicalDamageTwoHand7"
+   ],
+   "Two Hand Sword": [
+    "LocalAddedPhysicalDamageTwoHand7"
+   ],
+   "Warstaff": [
+    "LocalAddedPhysicalDamageTwoHand7"
+   ]
+  }
+ },
+ "Greater Essence of Alacrity": {
+  "corrupt": false,
+  "mods": {
+   "Chaos Staff": [
+    "IncreasedCastSpeedTwoHand5"
+   ],
+   "Chaos Wand": [
+    "IncreasedCastSpeed5"
+   ],
+   "Fire Staff": [
+    "IncreasedCastSpeedTwoHand5"
+   ],
+   "Fire Wand": [
+    "IncreasedCastSpeed5"
+   ],
+   "Focus": [
+    "IncreasedCastSpeed5"
+   ],
+   "Ice Staff": [
+    "IncreasedCastSpeedTwoHand5"
+   ],
+   "Ice Wand": [
+    "IncreasedCastSpeed5"
+   ],
+   "Lightning Staff": [
+    "IncreasedCastSpeedTwoHand5"
+   ],
+   "Lightning Wand": [
+    "IncreasedCastSpeed5"
+   ],
+   "Physical Staff": [
+    "IncreasedCastSpeedTwoHand5"
+   ],
+   "Physical Wand": [
+    "IncreasedCastSpeed5"
+   ],
+   "Staff": [
+    "IncreasedCastSpeedTwoHand5"
+   ],
+   "Wand": [
+    "IncreasedCastSpeed5"
+   ]
+  }
+ },
+ "Greater Essence of Battle": {
+  "corrupt": false,
+  "mods": {
+   "Bow": [
+    "LocalIncreasedAccuracy7"
+   ],
+   "Crossbow": [
+    "LocalIncreasedAccuracy7"
+   ],
+   "Dagger": [
+    "LocalIncreasedAccuracy7"
+   ],
+   "Flail": [
+    "LocalIncreasedAccuracy7"
+   ],
+   "Gloves (DEX)": [
+    "IncreasedAccuracy7"
+   ],
+   "Gloves (DEX/INT)": [
+    "IncreasedAccuracy7"
+   ],
+   "Gloves (INT)": [
+    "IncreasedAccuracy7"
+   ],
+   "Gloves (STR)": [
+    "IncreasedAccuracy7"
+   ],
+   "Gloves (STR/DEX)": [
+    "IncreasedAccuracy7"
+   ],
+   "Gloves (STR/INT)": [
+    "IncreasedAccuracy7"
+   ],
+   "One Hand Axe": [
+    "LocalIncreasedAccuracy7"
+   ],
+   "One Hand Mace": [
+    "LocalIncreasedAccuracy7"
+   ],
+   "One Hand Sword": [
+    "LocalIncreasedAccuracy7"
+   ],
+   "Quiver": [
+    "IncreasedAccuracy7"
+   ],
+   "Spear": [
+    "LocalIncreasedAccuracy7"
+   ],
+   "Talisman": [
+    "LocalIncreasedAccuracy7"
+   ],
+   "Two Hand Axe": [
+    "LocalIncreasedAccuracy7"
+   ],
+   "Two Hand Mace": [
+    "LocalIncreasedAccuracy7"
+   ],
+   "Two Hand Sword": [
+    "LocalIncreasedAccuracy7"
+   ],
+   "Warstaff": [
+    "LocalIncreasedAccuracy7"
+   ]
+  }
+ },
+ "Greater Essence of Command": {
+  "corrupt": false,
+  "mods": {
+   "Sceptre": [
+    "NearbyAlliesAllDamage6"
+   ]
+  }
+ },
+ "Greater Essence of Electricity": {
+  "corrupt": false,
+  "mods": {
+   "Bow": [
+    "LocalAddedLightningDamage7"
+   ],
+   "Crossbow": [
+    "LocalAddedLightningDamage7"
+   ],
+   "Dagger": [
+    "LocalAddedLightningDamage7"
+   ],
+   "Flail": [
+    "LocalAddedLightningDamage7"
+   ],
+   "One Hand Axe": [
+    "LocalAddedLightningDamage7"
+   ],
+   "One Hand Mace": [
+    "LocalAddedLightningDamage7"
+   ],
+   "One Hand Sword": [
+    "LocalAddedLightningDamage7"
+   ],
+   "Spear": [
+    "LocalAddedLightningDamage7"
+   ],
+   "Talisman": [
+    "LocalAddedLightningDamageTwoHand7"
+   ],
+   "Two Hand Axe": [
+    "LocalAddedLightningDamageTwoHand7"
+   ],
+   "Two Hand Mace": [
+    "LocalAddedLightningDamageTwoHand7"
+   ],
+   "Two Hand Sword": [
+    "LocalAddedLightningDamageTwoHand7"
+   ],
+   "Warstaff": [
+    "LocalAddedLightningDamageTwoHand7"
+   ]
+  }
+ },
+ "Greater Essence of Enhancement": {
+  "corrupt": false,
+  "mods": {
+   "Body Armour (DEX)": [
+    "LocalIncreasedEvasionRatingPercent5"
+   ],
+   "Body Armour (DEX/INT)": [
+    "LocalIncreasedEvasionAndEnergyShield5_"
+   ],
+   "Body Armour (INT)": [
+    "LocalIncreasedEnergyShieldPercent5"
+   ],
+   "Body Armour (STR)": [
+    "LocalIncreasedPhysicalDamageReductionRatingPercent5"
+   ],
+   "Body Armour (STR/DEX)": [
+    "LocalIncreasedArmourAndEvasion5"
+   ],
+   "Body Armour (STR/INT)": [
+    "LocalIncreasedArmourAndEnergyShield5"
+   ],
+   "Boots (DEX)": [
+    "LocalIncreasedEvasionRatingPercent5"
+   ],
+   "Boots (DEX/INT)": [
+    "LocalIncreasedEvasionAndEnergyShield5_"
+   ],
+   "Boots (INT)": [
+    "LocalIncreasedEnergyShieldPercent5"
+   ],
+   "Boots (STR)": [
+    "LocalIncreasedPhysicalDamageReductionRatingPercent5"
+   ],
+   "Boots (STR/DEX)": [
+    "LocalIncreasedArmourAndEvasion5"
+   ],
+   "Boots (STR/INT)": [
+    "LocalIncreasedArmourAndEnergyShield5"
+   ],
+   "Focus": [
+    "LocalIncreasedEnergyShieldPercent5"
+   ],
+   "Gloves (DEX)": [
+    "LocalIncreasedEvasionRatingPercent5"
+   ],
+   "Gloves (DEX/INT)": [
+    "LocalIncreasedEvasionAndEnergyShield5_"
+   ],
+   "Gloves (INT)": [
+    "LocalIncreasedEnergyShieldPercent5"
+   ],
+   "Gloves (STR)": [
+    "LocalIncreasedPhysicalDamageReductionRatingPercent5"
+   ],
+   "Gloves (STR/DEX)": [
+    "LocalIncreasedArmourAndEvasion5"
+   ],
+   "Gloves (STR/INT)": [
+    "LocalIncreasedArmourAndEnergyShield5"
+   ],
+   "Helmet (DEX)": [
+    "LocalIncreasedEvasionRatingPercent5"
+   ],
+   "Helmet (DEX/INT)": [
+    "LocalIncreasedEvasionAndEnergyShield5_"
+   ],
+   "Helmet (INT)": [
+    "LocalIncreasedEnergyShieldPercent5"
+   ],
+   "Helmet (STR)": [
+    "LocalIncreasedPhysicalDamageReductionRatingPercent5"
+   ],
+   "Helmet (STR/DEX)": [
+    "LocalIncreasedArmourAndEvasion5"
+   ],
+   "Helmet (STR/INT)": [
+    "LocalIncreasedArmourAndEnergyShield5"
+   ],
+   "Shield (DEX)": [
+    "LocalIncreasedEvasionRatingPercent5"
+   ],
+   "Shield (STR)": [
+    "LocalIncreasedPhysicalDamageReductionRatingPercent5"
+   ],
+   "Shield (STR/DEX)": [
+    "LocalIncreasedArmourAndEvasion5"
+   ],
+   "Shield (STR/INT)": [
+    "LocalIncreasedArmourAndEnergyShield5"
+   ]
+  }
+ },
+ "Greater Essence of Flames": {
+  "corrupt": false,
+  "mods": {
+   "Bow": [
+    "LocalAddedFireDamage7"
+   ],
+   "Crossbow": [
+    "LocalAddedFireDamage7"
+   ],
+   "Dagger": [
+    "LocalAddedFireDamage7"
+   ],
+   "Flail": [
+    "LocalAddedFireDamage7"
+   ],
+   "One Hand Axe": [
+    "LocalAddedFireDamage7"
+   ],
+   "One Hand Mace": [
+    "LocalAddedFireDamage7"
+   ],
+   "One Hand Sword": [
+    "LocalAddedFireDamage7"
+   ],
+   "Spear": [
+    "LocalAddedFireDamage7"
+   ],
+   "Talisman": [
+    "LocalAddedFireDamageTwoHand7"
+   ],
+   "Two Hand Axe": [
+    "LocalAddedFireDamageTwoHand7"
+   ],
+   "Two Hand Mace": [
+    "LocalAddedFireDamageTwoHand7"
+   ],
+   "Two Hand Sword": [
+    "LocalAddedFireDamageTwoHand7"
+   ],
+   "Warstaff": [
+    "LocalAddedFireDamageTwoHand7"
+   ]
+  }
+ },
+ "Greater Essence of Grounding": {
+  "corrupt": false,
+  "mods": {
+   "Amulet": [
+    "LightningResist6"
+   ],
+   "Belt": [
+    "LightningResist6"
+   ],
+   "Body Armour (DEX)": [
+    "LightningResist6"
+   ],
+   "Body Armour (DEX/INT)": [
+    "LightningResist6"
+   ],
+   "Body Armour (INT)": [
+    "LightningResist6"
+   ],
+   "Body Armour (STR)": [
+    "LightningResist6"
+   ],
+   "Body Armour (STR/DEX)": [
+    "LightningResist6"
+   ],
+   "Body Armour (STR/INT)": [
+    "LightningResist6"
+   ],
+   "Boots (DEX)": [
+    "LightningResist6"
+   ],
+   "Boots (DEX/INT)": [
+    "LightningResist6"
+   ],
+   "Boots (INT)": [
+    "LightningResist6"
+   ],
+   "Boots (STR)": [
+    "LightningResist6"
+   ],
+   "Boots (STR/DEX)": [
+    "LightningResist6"
+   ],
+   "Boots (STR/INT)": [
+    "LightningResist6"
+   ],
+   "Focus": [
+    "LightningResist6"
+   ],
+   "Gloves (DEX)": [
+    "LightningResist6"
+   ],
+   "Gloves (DEX/INT)": [
+    "LightningResist6"
+   ],
+   "Gloves (INT)": [
+    "LightningResist6"
+   ],
+   "Gloves (STR)": [
+    "LightningResist6"
+   ],
+   "Gloves (STR/DEX)": [
+    "LightningResist6"
+   ],
+   "Gloves (STR/INT)": [
+    "LightningResist6"
+   ],
+   "Helmet (DEX)": [
+    "LightningResist6"
+   ],
+   "Helmet (DEX/INT)": [
+    "LightningResist6"
+   ],
+   "Helmet (INT)": [
+    "LightningResist6"
+   ],
+   "Helmet (STR)": [
+    "LightningResist6"
+   ],
+   "Helmet (STR/DEX)": [
+    "LightningResist6"
+   ],
+   "Helmet (STR/INT)": [
+    "LightningResist6"
+   ],
+   "Ring": [
+    "LightningResist6"
+   ],
+   "Shield (DEX)": [
+    "LightningResist6"
+   ],
+   "Shield (STR)": [
+    "LightningResist6"
+   ],
+   "Shield (STR/DEX)": [
+    "LightningResist6"
+   ],
+   "Shield (STR/INT)": [
+    "LightningResist6"
+   ]
+  }
+ },
+ "Greater Essence of Haste": {
+  "corrupt": false,
+  "mods": {
+   "Bow": [
+    "LocalIncreasedAttackSpeed4"
+   ],
+   "Crossbow": [
+    "LocalIncreasedAttackSpeed4"
+   ],
+   "Dagger": [
+    "LocalIncreasedAttackSpeed7"
+   ],
+   "Flail": [
+    "LocalIncreasedAttackSpeed7"
+   ],
+   "One Hand Axe": [
+    "LocalIncreasedAttackSpeed7"
+   ],
+   "One Hand Mace": [
+    "LocalIncreasedAttackSpeed7"
+   ],
+   "One Hand Sword": [
+    "LocalIncreasedAttackSpeed7"
+   ],
+   "Spear": [
+    "LocalIncreasedAttackSpeed7"
+   ],
+   "Talisman": [
+    "LocalIncreasedAttackSpeed7"
+   ],
+   "Two Hand Axe": [
+    "LocalIncreasedAttackSpeed7"
+   ],
+   "Two Hand Mace": [
+    "LocalIncreasedAttackSpeed7"
+   ],
+   "Two Hand Sword": [
+    "LocalIncreasedAttackSpeed7"
+   ],
+   "Warstaff": [
+    "LocalIncreasedAttackSpeed7"
+   ]
+  }
+ },
+ "Greater Essence of Ice": {
+  "corrupt": false,
+  "mods": {
+   "Bow": [
+    "LocalAddedColdDamage7"
+   ],
+   "Crossbow": [
+    "LocalAddedColdDamage7"
+   ],
+   "Dagger": [
+    "LocalAddedColdDamage7"
+   ],
+   "Flail": [
+    "LocalAddedColdDamage7"
+   ],
+   "One Hand Axe": [
+    "LocalAddedColdDamage7"
+   ],
+   "One Hand Mace": [
+    "LocalAddedColdDamage7"
+   ],
+   "One Hand Sword": [
+    "LocalAddedColdDamage7"
+   ],
+   "Spear": [
+    "LocalAddedColdDamage7"
+   ],
+   "Talisman": [
+    "LocalAddedColdDamageTwoHand7"
+   ],
+   "Two Hand Axe": [
+    "LocalAddedColdDamageTwoHand7"
+   ],
+   "Two Hand Mace": [
+    "LocalAddedColdDamageTwoHand7"
+   ],
+   "Two Hand Sword": [
+    "LocalAddedColdDamageTwoHand7"
+   ],
+   "Warstaff": [
+    "LocalAddedColdDamageTwoHand7"
+   ]
+  }
+ },
+ "Greater Essence of Insulation": {
+  "corrupt": false,
+  "mods": {
+   "Amulet": [
+    "FireResist6"
+   ],
+   "Belt": [
+    "FireResist6"
+   ],
+   "Body Armour (DEX)": [
+    "FireResist6"
+   ],
+   "Body Armour (DEX/INT)": [
+    "FireResist6"
+   ],
+   "Body Armour (INT)": [
+    "FireResist6"
+   ],
+   "Body Armour (STR)": [
+    "FireResist6"
+   ],
+   "Body Armour (STR/DEX)": [
+    "FireResist6"
+   ],
+   "Body Armour (STR/INT)": [
+    "FireResist6"
+   ],
+   "Boots (DEX)": [
+    "FireResist6"
+   ],
+   "Boots (DEX/INT)": [
+    "FireResist6"
+   ],
+   "Boots (INT)": [
+    "FireResist6"
+   ],
+   "Boots (STR)": [
+    "FireResist6"
+   ],
+   "Boots (STR/DEX)": [
+    "FireResist6"
+   ],
+   "Boots (STR/INT)": [
+    "FireResist6"
+   ],
+   "Focus": [
+    "FireResist6"
+   ],
+   "Gloves (DEX)": [
+    "FireResist6"
+   ],
+   "Gloves (DEX/INT)": [
+    "FireResist6"
+   ],
+   "Gloves (INT)": [
+    "FireResist6"
+   ],
+   "Gloves (STR)": [
+    "FireResist6"
+   ],
+   "Gloves (STR/DEX)": [
+    "FireResist6"
+   ],
+   "Gloves (STR/INT)": [
+    "FireResist6"
+   ],
+   "Helmet (DEX)": [
+    "FireResist6"
+   ],
+   "Helmet (DEX/INT)": [
+    "FireResist6"
+   ],
+   "Helmet (INT)": [
+    "FireResist6"
+   ],
+   "Helmet (STR)": [
+    "FireResist6"
+   ],
+   "Helmet (STR/DEX)": [
+    "FireResist6"
+   ],
+   "Helmet (STR/INT)": [
+    "FireResist6"
+   ],
+   "Ring": [
+    "FireResist6"
+   ],
+   "Shield (DEX)": [
+    "FireResist6"
+   ],
+   "Shield (STR)": [
+    "FireResist6"
+   ],
+   "Shield (STR/DEX)": [
+    "FireResist6"
+   ],
+   "Shield (STR/INT)": [
+    "FireResist6"
+   ]
+  }
+ },
+ "Greater Essence of Opulence": {
+  "corrupt": false,
+  "mods": {
+   "Amulet": [
+    "ItemFoundRarityIncrease3"
+   ],
+   "Boots (DEX)": [
+    "ItemFoundRarityIncrease3"
+   ],
+   "Boots (DEX/INT)": [
+    "ItemFoundRarityIncrease3"
+   ],
+   "Boots (INT)": [
+    "ItemFoundRarityIncrease3"
+   ],
+   "Boots (STR)": [
+    "ItemFoundRarityIncrease3"
+   ],
+   "Boots (STR/DEX)": [
+    "ItemFoundRarityIncrease3"
+   ],
+   "Boots (STR/INT)": [
+    "ItemFoundRarityIncrease3"
+   ],
+   "Gloves (DEX)": [
+    "ItemFoundRarityIncrease3"
+   ],
+   "Gloves (DEX/INT)": [
+    "ItemFoundRarityIncrease3"
+   ],
+   "Gloves (INT)": [
+    "ItemFoundRarityIncrease3"
+   ],
+   "Gloves (STR)": [
+    "ItemFoundRarityIncrease3"
+   ],
+   "Gloves (STR/DEX)": [
+    "ItemFoundRarityIncrease3"
+   ],
+   "Gloves (STR/INT)": [
+    "ItemFoundRarityIncrease3"
+   ],
+   "Helmet (DEX)": [
+    "ItemFoundRarityIncrease3"
+   ],
+   "Helmet (DEX/INT)": [
+    "ItemFoundRarityIncrease3"
+   ],
+   "Helmet (INT)": [
+    "ItemFoundRarityIncrease3"
+   ],
+   "Helmet (STR)": [
+    "ItemFoundRarityIncrease3"
+   ],
+   "Helmet (STR/DEX)": [
+    "ItemFoundRarityIncrease3"
+   ],
+   "Helmet (STR/INT)": [
+    "ItemFoundRarityIncrease3"
+   ],
+   "Ring": [
+    "ItemFoundRarityIncrease3"
+   ]
+  }
+ },
+ "Greater Essence of Ruin": {
+  "corrupt": false,
+  "mods": {
+   "Amulet": [
+    "ChaosResist4"
+   ],
+   "Belt": [
+    "ChaosResist4"
+   ],
+   "Body Armour (DEX)": [
+    "ChaosResist4"
+   ],
+   "Body Armour (DEX/INT)": [
+    "ChaosResist4"
+   ],
+   "Body Armour (INT)": [
+    "ChaosResist4"
+   ],
+   "Body Armour (STR)": [
+    "ChaosResist4"
+   ],
+   "Body Armour (STR/DEX)": [
+    "ChaosResist4"
+   ],
+   "Body Armour (STR/INT)": [
+    "ChaosResist4"
+   ],
+   "Boots (DEX)": [
+    "ChaosResist4"
+   ],
+   "Boots (DEX/INT)": [
+    "ChaosResist4"
+   ],
+   "Boots (INT)": [
+    "ChaosResist4"
+   ],
+   "Boots (STR)": [
+    "ChaosResist4"
+   ],
+   "Boots (STR/DEX)": [
+    "ChaosResist4"
+   ],
+   "Boots (STR/INT)": [
+    "ChaosResist4"
+   ],
+   "Focus": [
+    "ChaosResist4"
+   ],
+   "Gloves (DEX)": [
+    "ChaosResist4"
+   ],
+   "Gloves (DEX/INT)": [
+    "ChaosResist4"
+   ],
+   "Gloves (INT)": [
+    "ChaosResist4"
+   ],
+   "Gloves (STR)": [
+    "ChaosResist4"
+   ],
+   "Gloves (STR/DEX)": [
+    "ChaosResist4"
+   ],
+   "Gloves (STR/INT)": [
+    "ChaosResist4"
+   ],
+   "Helmet (DEX)": [
+    "ChaosResist4"
+   ],
+   "Helmet (DEX/INT)": [
+    "ChaosResist4"
+   ],
+   "Helmet (INT)": [
+    "ChaosResist4"
+   ],
+   "Helmet (STR)": [
+    "ChaosResist4"
+   ],
+   "Helmet (STR/DEX)": [
+    "ChaosResist4"
+   ],
+   "Helmet (STR/INT)": [
+    "ChaosResist4"
+   ],
+   "Ring": [
+    "ChaosResist4"
+   ],
+   "Shield (DEX)": [
+    "ChaosResist4"
+   ],
+   "Shield (STR)": [
+    "ChaosResist4"
+   ],
+   "Shield (STR/DEX)": [
+    "ChaosResist4"
+   ],
+   "Shield (STR/INT)": [
+    "ChaosResist4"
+   ]
+  }
+ },
+ "Greater Essence of Seeking": {
+  "corrupt": false,
+  "mods": {
+   "Bow": [
+    "LocalCriticalStrikeChance4"
+   ],
+   "Chaos Staff": [
+    "SpellCriticalStrikeChanceTwoHand4"
+   ],
+   "Chaos Wand": [
+    "SpellCriticalStrikeChance4"
+   ],
+   "Crossbow": [
+    "LocalCriticalStrikeChance4"
+   ],
+   "Dagger": [
+    "LocalCriticalStrikeChance4"
+   ],
+   "Fire Staff": [
+    "SpellCriticalStrikeChanceTwoHand4"
+   ],
+   "Fire Wand": [
+    "SpellCriticalStrikeChance4"
+   ],
+   "Flail": [
+    "LocalCriticalStrikeChance4"
+   ],
+   "Focus": [
+    "SpellCriticalStrikeChance4"
+   ],
+   "Ice Staff": [
+    "SpellCriticalStrikeChanceTwoHand4"
+   ],
+   "Ice Wand": [
+    "SpellCriticalStrikeChance4"
+   ],
+   "Lightning Staff": [
+    "SpellCriticalStrikeChanceTwoHand4"
+   ],
+   "Lightning Wand": [
+    "SpellCriticalStrikeChance4"
+   ],
+   "One Hand Axe": [
+    "LocalCriticalStrikeChance4"
+   ],
+   "One Hand Mace": [
+    "LocalCriticalStrikeChance4"
+   ],
+   "One Hand Sword": [
+    "LocalCriticalStrikeChance4"
+   ],
+   "Physical Staff": [
+    "SpellCriticalStrikeChanceTwoHand4"
+   ],
+   "Physical Wand": [
+    "SpellCriticalStrikeChance4"
+   ],
+   "Spear": [
+    "LocalCriticalStrikeChance4"
+   ],
+   "Staff": [
+    "SpellCriticalStrikeChanceTwoHand4"
+   ],
+   "Talisman": [
+    "LocalCriticalStrikeChance4"
+   ],
+   "Two Hand Axe": [
+    "LocalCriticalStrikeChance4"
+   ],
+   "Two Hand Mace": [
+    "LocalCriticalStrikeChance4"
+   ],
+   "Two Hand Sword": [
+    "LocalCriticalStrikeChance4"
+   ],
+   "Wand": [
+    "SpellCriticalStrikeChance4"
+   ],
+   "Warstaff": [
+    "LocalCriticalStrikeChance4"
+   ]
+  }
+ },
+ "Greater Essence of Sorcery": {
+  "corrupt": false,
+  "mods": {
+   "Chaos Staff": [
+    "SpellDamageOnTwoHandWeapon6"
+   ],
+   "Chaos Wand": [
+    "SpellDamageOnWeapon6"
+   ],
+   "Fire Staff": [
+    "SpellDamageOnTwoHandWeapon6"
+   ],
+   "Fire Wand": [
+    "SpellDamageOnWeapon6"
+   ],
+   "Focus": [
+    "SpellDamageOnWeapon6"
+   ],
+   "Ice Staff": [
+    "SpellDamageOnTwoHandWeapon6"
+   ],
+   "Ice Wand": [
+    "SpellDamageOnWeapon6"
+   ],
+   "Lightning Staff": [
+    "SpellDamageOnTwoHandWeapon6"
+   ],
+   "Lightning Wand": [
+    "SpellDamageOnWeapon6"
+   ],
+   "Physical Staff": [
+    "SpellDamageOnTwoHandWeapon6"
+   ],
+   "Physical Wand": [
+    "SpellDamageOnWeapon6"
+   ],
+   "Staff": [
+    "SpellDamageOnTwoHandWeapon6"
+   ],
+   "Wand": [
+    "SpellDamageOnWeapon6"
+   ]
+  }
+ },
+ "Greater Essence of Thawing": {
+  "corrupt": false,
+  "mods": {
+   "Amulet": [
+    "ColdResist6"
+   ],
+   "Belt": [
+    "ColdResist6"
+   ],
+   "Body Armour (DEX)": [
+    "ColdResist6"
+   ],
+   "Body Armour (DEX/INT)": [
+    "ColdResist6"
+   ],
+   "Body Armour (INT)": [
+    "ColdResist6"
+   ],
+   "Body Armour (STR)": [
+    "ColdResist6"
+   ],
+   "Body Armour (STR/DEX)": [
+    "ColdResist6"
+   ],
+   "Body Armour (STR/INT)": [
+    "ColdResist6"
+   ],
+   "Boots (DEX)": [
+    "ColdResist6"
+   ],
+   "Boots (DEX/INT)": [
+    "ColdResist6"
+   ],
+   "Boots (INT)": [
+    "ColdResist6"
+   ],
+   "Boots (STR)": [
+    "ColdResist6"
+   ],
+   "Boots (STR/DEX)": [
+    "ColdResist6"
+   ],
+   "Boots (STR/INT)": [
+    "ColdResist6"
+   ],
+   "Focus": [
+    "ColdResist6"
+   ],
+   "Gloves (DEX)": [
+    "ColdResist6"
+   ],
+   "Gloves (DEX/INT)": [
+    "ColdResist6"
+   ],
+   "Gloves (INT)": [
+    "ColdResist6"
+   ],
+   "Gloves (STR)": [
+    "ColdResist6"
+   ],
+   "Gloves (STR/DEX)": [
+    "ColdResist6"
+   ],
+   "Gloves (STR/INT)": [
+    "ColdResist6"
+   ],
+   "Helmet (DEX)": [
+    "ColdResist6"
+   ],
+   "Helmet (DEX/INT)": [
+    "ColdResist6"
+   ],
+   "Helmet (INT)": [
+    "ColdResist6"
+   ],
+   "Helmet (STR)": [
+    "ColdResist6"
+   ],
+   "Helmet (STR/DEX)": [
+    "ColdResist6"
+   ],
+   "Helmet (STR/INT)": [
+    "ColdResist6"
+   ],
+   "Ring": [
+    "ColdResist6"
+   ],
+   "Shield (DEX)": [
+    "ColdResist6"
+   ],
+   "Shield (STR)": [
+    "ColdResist6"
+   ],
+   "Shield (STR/DEX)": [
+    "ColdResist6"
+   ],
+   "Shield (STR/INT)": [
+    "ColdResist6"
+   ]
+  }
+ },
+ "Greater Essence of the Body": {
+  "corrupt": false,
+  "mods": {
+   "Amulet": [
+    "IncreasedLife7"
+   ],
+   "Belt": [
+    "IncreasedLife8"
+   ],
+   "Body Armour (DEX)": [
+    "IncreasedLife8"
+   ],
+   "Body Armour (DEX/INT)": [
+    "IncreasedLife8"
+   ],
+   "Body Armour (INT)": [
+    "IncreasedLife8"
+   ],
+   "Body Armour (STR)": [
+    "IncreasedLife8"
+   ],
+   "Body Armour (STR/DEX)": [
+    "IncreasedLife8"
+   ],
+   "Body Armour (STR/INT)": [
+    "IncreasedLife8"
+   ],
+   "Boots (DEX)": [
+    "IncreasedLife7"
+   ],
+   "Boots (DEX/INT)": [
+    "IncreasedLife7"
+   ],
+   "Boots (INT)": [
+    "IncreasedLife7"
+   ],
+   "Boots (STR)": [
+    "IncreasedLife7"
+   ],
+   "Boots (STR/DEX)": [
+    "IncreasedLife7"
+   ],
+   "Boots (STR/INT)": [
+    "IncreasedLife7"
+   ],
+   "Gloves (DEX)": [
+    "IncreasedLife7"
+   ],
+   "Gloves (DEX/INT)": [
+    "IncreasedLife7"
+   ],
+   "Gloves (INT)": [
+    "IncreasedLife7"
+   ],
+   "Gloves (STR)": [
+    "IncreasedLife7"
+   ],
+   "Gloves (STR/DEX)": [
+    "IncreasedLife7"
+   ],
+   "Gloves (STR/INT)": [
+    "IncreasedLife7"
+   ],
+   "Helmet (DEX)": [
+    "IncreasedLife8"
+   ],
+   "Helmet (DEX/INT)": [
+    "IncreasedLife8"
+   ],
+   "Helmet (INT)": [
+    "IncreasedLife8"
+   ],
+   "Helmet (STR)": [
+    "IncreasedLife8"
+   ],
+   "Helmet (STR/DEX)": [
+    "IncreasedLife8"
+   ],
+   "Helmet (STR/INT)": [
+    "IncreasedLife8"
+   ],
+   "Shield (DEX)": [
+    "IncreasedLife8"
+   ],
+   "Shield (STR)": [
+    "IncreasedLife8"
+   ],
+   "Shield (STR/DEX)": [
+    "IncreasedLife8"
+   ],
+   "Shield (STR/INT)": [
+    "IncreasedLife8"
+   ]
+  }
+ },
+ "Greater Essence of the Infinite": {
+  "corrupt": false,
+  "mods": {
+   "Amulet": [
+    "Strength6",
+    "Dexterity6",
+    "Intelligence6"
+   ],
+   "Belt": [
+    "Strength6"
+   ],
+   "Body Armour (DEX)": [
+    "Dexterity6"
+   ],
+   "Body Armour (DEX/INT)": [
+    "Dexterity6",
+    "Intelligence6"
+   ],
+   "Body Armour (INT)": [
+    "Intelligence6"
+   ],
+   "Body Armour (STR)": [
+    "Strength6"
+   ],
+   "Body Armour (STR/DEX)": [
+    "Strength6",
+    "Dexterity6"
+   ],
+   "Body Armour (STR/INT)": [
+    "Strength6",
+    "Intelligence6"
+   ],
+   "Boots (DEX)": [
+    "Dexterity6"
+   ],
+   "Boots (DEX/INT)": [
+    "Dexterity6",
+    "Intelligence6"
+   ],
+   "Boots (INT)": [
+    "Intelligence6"
+   ],
+   "Boots (STR)": [
+    "Strength6"
+   ],
+   "Boots (STR/DEX)": [
+    "Strength6",
+    "Dexterity6"
+   ],
+   "Boots (STR/INT)": [
+    "Strength6",
+    "Intelligence6"
+   ],
+   "Bow": [
+    "Dexterity6"
+   ],
+   "Chaos Staff": [
+    "Intelligence6"
+   ],
+   "Chaos Wand": [
+    "Intelligence6"
+   ],
+   "Crossbow": [
+    "Strength6",
+    "Dexterity6"
+   ],
+   "Dagger": [
+    "Dexterity6",
+    "Intelligence6"
+   ],
+   "Fire Staff": [
+    "Intelligence6"
+   ],
+   "Fire Wand": [
+    "Intelligence6"
+   ],
+   "Flail": [
+    "Strength6",
+    "Intelligence6"
+   ],
+   "Focus": [
+    "Intelligence6"
+   ],
+   "Gloves (DEX)": [
+    "Dexterity6"
+   ],
+   "Gloves (DEX/INT)": [
+    "Dexterity6",
+    "Intelligence6"
+   ],
+   "Gloves (INT)": [
+    "Dexterity6",
+    "Intelligence6"
+   ],
+   "Gloves (STR)": [
+    "Strength6",
+    "Dexterity6"
+   ],
+   "Gloves (STR/DEX)": [
+    "Strength6",
+    "Dexterity6"
+   ],
+   "Gloves (STR/INT)": [
+    "Strength6",
+    "Dexterity6",
+    "Intelligence6"
+   ],
+   "Helmet (DEX)": [
+    "Dexterity6",
+    "Intelligence6"
+   ],
+   "Helmet (DEX/INT)": [
+    "Dexterity6",
+    "Intelligence6"
+   ],
+   "Helmet (INT)": [
+    "Intelligence6"
+   ],
+   "Helmet (STR)": [
+    "Strength6",
+    "Intelligence6"
+   ],
+   "Helmet (STR/DEX)": [
+    "Strength6",
+    "Dexterity6",
+    "Intelligence6"
+   ],
+   "Helmet (STR/INT)": [
+    "Strength6",
+    "Intelligence6"
+   ],
+   "Ice Staff": [
+    "Intelligence6"
+   ],
+   "Ice Wand": [
+    "Intelligence6"
+   ],
+   "Lightning Staff": [
+    "Intelligence6"
+   ],
+   "Lightning Wand": [
+    "Intelligence6"
+   ],
+   "One Hand Axe": [
+    "Strength6"
+   ],
+   "One Hand Mace": [
+    "Strength6"
+   ],
+   "One Hand Sword": [
+    "Strength6",
+    "Dexterity6"
+   ],
+   "Physical Staff": [
+    "Intelligence6"
+   ],
+   "Physical Wand": [
+    "Intelligence6"
+   ],
+   "Quiver": [
+    "Dexterity6"
+   ],
+   "Ring": [
+    "Strength6",
+    "Dexterity6",
+    "Intelligence6"
+   ],
+   "Sceptre": [
+    "Strength6",
+    "Intelligence6"
+   ],
+   "Shield (DEX)": [
+    "Dexterity6"
+   ],
+   "Shield (STR)": [
+    "Strength6"
+   ],
+   "Shield (STR/DEX)": [
+    "Strength6",
+    "Dexterity6"
+   ],
+   "Shield (STR/INT)": [
+    "Strength6",
+    "Intelligence6"
+   ],
+   "Spear": [
+    "Strength6",
+    "Dexterity6"
+   ],
+   "Staff": [
+    "Intelligence6"
+   ],
+   "Talisman": [
+    "Strength6",
+    "Intelligence6"
+   ],
+   "Two Hand Axe": [
+    "Strength6"
+   ],
+   "Two Hand Mace": [
+    "Strength6"
+   ],
+   "Two Hand Sword": [
+    "Strength6",
+    "Dexterity6"
+   ],
+   "Wand": [
+    "Intelligence6"
+   ],
+   "Warstaff": [
+    "Dexterity6",
+    "Intelligence6"
+   ]
+  }
+ },
+ "Greater Essence of the Mind": {
+  "corrupt": false,
+  "mods": {
+   "Amulet": [
+    "IncreasedMana8"
+   ],
+   "Belt": [
+    "IncreasedMana7"
+   ],
+   "Boots (DEX)": [
+    "IncreasedMana7"
+   ],
+   "Boots (DEX/INT)": [
+    "IncreasedMana7"
+   ],
+   "Boots (INT)": [
+    "IncreasedMana7"
+   ],
+   "Boots (STR)": [
+    "IncreasedMana7"
+   ],
+   "Boots (STR/DEX)": [
+    "IncreasedMana7"
+   ],
+   "Boots (STR/INT)": [
+    "IncreasedMana7"
+   ],
+   "Gloves (DEX)": [
+    "IncreasedMana7"
+   ],
+   "Gloves (DEX/INT)": [
+    "IncreasedMana7"
+   ],
+   "Gloves (INT)": [
+    "IncreasedMana7"
+   ],
+   "Gloves (STR)": [
+    "IncreasedMana7"
+   ],
+   "Gloves (STR/DEX)": [
+    "IncreasedMana7"
+   ],
+   "Gloves (STR/INT)": [
+    "IncreasedMana7"
+   ],
+   "Helmet (DEX)": [
+    "IncreasedMana7"
+   ],
+   "Helmet (DEX/INT)": [
+    "IncreasedMana7"
+   ],
+   "Helmet (INT)": [
+    "IncreasedMana7"
+   ],
+   "Helmet (STR)": [
+    "IncreasedMana7"
+   ],
+   "Helmet (STR/DEX)": [
+    "IncreasedMana7"
+   ],
+   "Helmet (STR/INT)": [
+    "IncreasedMana7"
+   ],
+   "Ring": [
+    "IncreasedMana8"
+   ]
+  }
+ },
+ "Lesser Essence of Abrasion": {
+  "corrupt": false,
+  "mods": {
+   "Bow": [
+    "LocalAddedPhysicalDamage2"
+   ],
+   "Crossbow": [
+    "LocalAddedPhysicalDamage2"
+   ],
+   "Dagger": [
+    "LocalAddedPhysicalDamage2"
+   ],
+   "Flail": [
+    "LocalAddedPhysicalDamage2"
+   ],
+   "One Hand Axe": [
+    "LocalAddedPhysicalDamage2"
+   ],
+   "One Hand Mace": [
+    "LocalAddedPhysicalDamage2"
+   ],
+   "One Hand Sword": [
+    "LocalAddedPhysicalDamage2"
+   ],
+   "Spear": [
+    "LocalAddedPhysicalDamage2"
+   ],
+   "Talisman": [
+    "LocalAddedPhysicalDamageTwoHand2"
+   ],
+   "Two Hand Axe": [
+    "LocalAddedPhysicalDamageTwoHand2"
+   ],
+   "Two Hand Mace": [
+    "LocalAddedPhysicalDamageTwoHand2"
+   ],
+   "Two Hand Sword": [
+    "LocalAddedPhysicalDamageTwoHand2"
+   ],
+   "Warstaff": [
+    "LocalAddedPhysicalDamageTwoHand2"
+   ]
+  }
+ },
+ "Lesser Essence of Alacrity": {
+  "corrupt": false,
+  "mods": {
+   "Chaos Staff": [
+    "IncreasedCastSpeedTwoHand2"
+   ],
+   "Chaos Wand": [
+    "IncreasedCastSpeed2"
+   ],
+   "Fire Staff": [
+    "IncreasedCastSpeedTwoHand2"
+   ],
+   "Fire Wand": [
+    "IncreasedCastSpeed2"
+   ],
+   "Focus": [
+    "IncreasedCastSpeed2"
+   ],
+   "Ice Staff": [
+    "IncreasedCastSpeedTwoHand2"
+   ],
+   "Ice Wand": [
+    "IncreasedCastSpeed2"
+   ],
+   "Lightning Staff": [
+    "IncreasedCastSpeedTwoHand2"
+   ],
+   "Lightning Wand": [
+    "IncreasedCastSpeed2"
+   ],
+   "Physical Staff": [
+    "IncreasedCastSpeedTwoHand2"
+   ],
+   "Physical Wand": [
+    "IncreasedCastSpeed2"
+   ],
+   "Staff": [
+    "IncreasedCastSpeedTwoHand2"
+   ],
+   "Wand": [
+    "IncreasedCastSpeed2"
+   ]
+  }
+ },
+ "Lesser Essence of Battle": {
+  "corrupt": false,
+  "mods": {
+   "Bow": [
+    "LocalIncreasedAccuracy3"
+   ],
+   "Crossbow": [
+    "LocalIncreasedAccuracy3"
+   ],
+   "Dagger": [
+    "LocalIncreasedAccuracy3"
+   ],
+   "Flail": [
+    "LocalIncreasedAccuracy3"
+   ],
+   "One Hand Axe": [
+    "LocalIncreasedAccuracy3"
+   ],
+   "One Hand Mace": [
+    "LocalIncreasedAccuracy3"
+   ],
+   "One Hand Sword": [
+    "LocalIncreasedAccuracy3"
+   ],
+   "Spear": [
+    "LocalIncreasedAccuracy3"
+   ],
+   "Talisman": [
+    "LocalIncreasedAccuracy3"
+   ],
+   "Two Hand Axe": [
+    "LocalIncreasedAccuracy3"
+   ],
+   "Two Hand Mace": [
+    "LocalIncreasedAccuracy3"
+   ],
+   "Two Hand Sword": [
+    "LocalIncreasedAccuracy3"
+   ],
+   "Warstaff": [
+    "LocalIncreasedAccuracy3"
+   ]
+  }
+ },
+ "Lesser Essence of Command": {
+  "corrupt": false,
+  "mods": {
+   "Sceptre": [
+    "NearbyAlliesAllDamage2"
+   ]
+  }
+ },
+ "Lesser Essence of Electricity": {
+  "corrupt": false,
+  "mods": {
+   "Bow": [
+    "LocalAddedLightningDamage2"
+   ],
+   "Crossbow": [
+    "LocalAddedLightningDamage2"
+   ],
+   "Dagger": [
+    "LocalAddedLightningDamage2"
+   ],
+   "Flail": [
+    "LocalAddedLightningDamage2"
+   ],
+   "One Hand Axe": [
+    "LocalAddedLightningDamage2"
+   ],
+   "One Hand Mace": [
+    "LocalAddedLightningDamage2"
+   ],
+   "One Hand Sword": [
+    "LocalAddedLightningDamage2"
+   ],
+   "Spear": [
+    "LocalAddedLightningDamage2"
+   ],
+   "Talisman": [
+    "LocalAddedLightningDamageTwoHand2"
+   ],
+   "Two Hand Axe": [
+    "LocalAddedLightningDamageTwoHand2"
+   ],
+   "Two Hand Mace": [
+    "LocalAddedLightningDamageTwoHand2"
+   ],
+   "Two Hand Sword": [
+    "LocalAddedLightningDamageTwoHand2"
+   ],
+   "Warstaff": [
+    "LocalAddedLightningDamageTwoHand2"
+   ]
+  }
+ },
+ "Lesser Essence of Enhancement": {
+  "corrupt": false,
+  "mods": {
+   "Body Armour (DEX)": [
+    "LocalIncreasedEvasionRatingPercent2"
+   ],
+   "Body Armour (DEX/INT)": [
+    "LocalIncreasedEvasionAndEnergyShield2"
+   ],
+   "Body Armour (INT)": [
+    "LocalIncreasedEnergyShieldPercent2"
+   ],
+   "Body Armour (STR)": [
+    "LocalIncreasedPhysicalDamageReductionRatingPercent2"
+   ],
+   "Body Armour (STR/DEX)": [
+    "LocalIncreasedArmourAndEvasion2"
+   ],
+   "Body Armour (STR/INT)": [
+    "LocalIncreasedArmourAndEnergyShield2"
+   ],
+   "Boots (DEX)": [
+    "LocalIncreasedEvasionRatingPercent2"
+   ],
+   "Boots (DEX/INT)": [
+    "LocalIncreasedEvasionAndEnergyShield2"
+   ],
+   "Boots (INT)": [
+    "LocalIncreasedEnergyShieldPercent2"
+   ],
+   "Boots (STR)": [
+    "LocalIncreasedPhysicalDamageReductionRatingPercent2"
+   ],
+   "Boots (STR/DEX)": [
+    "LocalIncreasedArmourAndEvasion2"
+   ],
+   "Boots (STR/INT)": [
+    "LocalIncreasedArmourAndEnergyShield2"
+   ],
+   "Focus": [
+    "LocalIncreasedEnergyShieldPercent2"
+   ],
+   "Gloves (DEX)": [
+    "LocalIncreasedEvasionRatingPercent2"
+   ],
+   "Gloves (DEX/INT)": [
+    "LocalIncreasedEvasionAndEnergyShield2"
+   ],
+   "Gloves (INT)": [
+    "LocalIncreasedEnergyShieldPercent2"
+   ],
+   "Gloves (STR)": [
+    "LocalIncreasedPhysicalDamageReductionRatingPercent2"
+   ],
+   "Gloves (STR/DEX)": [
+    "LocalIncreasedArmourAndEvasion2"
+   ],
+   "Gloves (STR/INT)": [
+    "LocalIncreasedArmourAndEnergyShield2"
+   ],
+   "Helmet (DEX)": [
+    "LocalIncreasedEvasionRatingPercent2"
+   ],
+   "Helmet (DEX/INT)": [
+    "LocalIncreasedEvasionAndEnergyShield2"
+   ],
+   "Helmet (INT)": [
+    "LocalIncreasedEnergyShieldPercent2"
+   ],
+   "Helmet (STR)": [
+    "LocalIncreasedPhysicalDamageReductionRatingPercent2"
+   ],
+   "Helmet (STR/DEX)": [
+    "LocalIncreasedArmourAndEvasion2"
+   ],
+   "Helmet (STR/INT)": [
+    "LocalIncreasedArmourAndEnergyShield2"
+   ],
+   "Shield (DEX)": [
+    "LocalIncreasedEvasionRatingPercent2"
+   ],
+   "Shield (STR)": [
+    "LocalIncreasedPhysicalDamageReductionRatingPercent2"
+   ],
+   "Shield (STR/DEX)": [
+    "LocalIncreasedArmourAndEvasion2"
+   ],
+   "Shield (STR/INT)": [
+    "LocalIncreasedArmourAndEnergyShield2"
+   ]
+  }
+ },
+ "Lesser Essence of Flames": {
+  "corrupt": false,
+  "mods": {
+   "Bow": [
+    "LocalAddedFireDamage2"
+   ],
+   "Crossbow": [
+    "LocalAddedFireDamage2"
+   ],
+   "Dagger": [
+    "LocalAddedFireDamage2"
+   ],
+   "Flail": [
+    "LocalAddedFireDamage2"
+   ],
+   "One Hand Axe": [
+    "LocalAddedFireDamage2"
+   ],
+   "One Hand Mace": [
+    "LocalAddedFireDamage2"
+   ],
+   "One Hand Sword": [
+    "LocalAddedFireDamage2"
+   ],
+   "Spear": [
+    "LocalAddedFireDamage2"
+   ],
+   "Talisman": [
+    "LocalAddedFireDamageTwoHand2"
+   ],
+   "Two Hand Axe": [
+    "LocalAddedFireDamageTwoHand2"
+   ],
+   "Two Hand Mace": [
+    "LocalAddedFireDamageTwoHand2"
+   ],
+   "Two Hand Sword": [
+    "LocalAddedFireDamageTwoHand2"
+   ],
+   "Warstaff": [
+    "LocalAddedFireDamageTwoHand2"
+   ]
+  }
+ },
+ "Lesser Essence of Grounding": {
+  "corrupt": false,
+  "mods": {
+   "Amulet": [
+    "LightningResist2"
+   ],
+   "Belt": [
+    "LightningResist2"
+   ],
+   "Body Armour (DEX)": [
+    "LightningResist2"
+   ],
+   "Body Armour (DEX/INT)": [
+    "LightningResist2"
+   ],
+   "Body Armour (INT)": [
+    "LightningResist2"
+   ],
+   "Body Armour (STR)": [
+    "LightningResist2"
+   ],
+   "Body Armour (STR/DEX)": [
+    "LightningResist2"
+   ],
+   "Body Armour (STR/INT)": [
+    "LightningResist2"
+   ],
+   "Boots (DEX)": [
+    "LightningResist2"
+   ],
+   "Boots (DEX/INT)": [
+    "LightningResist2"
+   ],
+   "Boots (INT)": [
+    "LightningResist2"
+   ],
+   "Boots (STR)": [
+    "LightningResist2"
+   ],
+   "Boots (STR/DEX)": [
+    "LightningResist2"
+   ],
+   "Boots (STR/INT)": [
+    "LightningResist2"
+   ],
+   "Focus": [
+    "LightningResist2"
+   ],
+   "Gloves (DEX)": [
+    "LightningResist2"
+   ],
+   "Gloves (DEX/INT)": [
+    "LightningResist2"
+   ],
+   "Gloves (INT)": [
+    "LightningResist2"
+   ],
+   "Gloves (STR)": [
+    "LightningResist2"
+   ],
+   "Gloves (STR/DEX)": [
+    "LightningResist2"
+   ],
+   "Gloves (STR/INT)": [
+    "LightningResist2"
+   ],
+   "Helmet (DEX)": [
+    "LightningResist2"
+   ],
+   "Helmet (DEX/INT)": [
+    "LightningResist2"
+   ],
+   "Helmet (INT)": [
+    "LightningResist2"
+   ],
+   "Helmet (STR)": [
+    "LightningResist2"
+   ],
+   "Helmet (STR/DEX)": [
+    "LightningResist2"
+   ],
+   "Helmet (STR/INT)": [
+    "LightningResist2"
+   ],
+   "Ring": [
+    "LightningResist2"
+   ],
+   "Shield (DEX)": [
+    "LightningResist2"
+   ],
+   "Shield (STR)": [
+    "LightningResist2"
+   ],
+   "Shield (STR/DEX)": [
+    "LightningResist2"
+   ],
+   "Shield (STR/INT)": [
+    "LightningResist2"
+   ]
+  }
+ },
+ "Lesser Essence of Haste": {
+  "corrupt": false,
+  "mods": {
+   "Bow": [
+    "LocalIncreasedAttackSpeed2"
+   ],
+   "Crossbow": [
+    "LocalIncreasedAttackSpeed2"
+   ],
+   "Dagger": [
+    "LocalIncreasedAttackSpeed3"
+   ],
+   "Flail": [
+    "LocalIncreasedAttackSpeed3"
+   ],
+   "One Hand Axe": [
+    "LocalIncreasedAttackSpeed3"
+   ],
+   "One Hand Mace": [
+    "LocalIncreasedAttackSpeed3"
+   ],
+   "One Hand Sword": [
+    "LocalIncreasedAttackSpeed3"
+   ],
+   "Spear": [
+    "LocalIncreasedAttackSpeed3"
+   ],
+   "Talisman": [
+    "LocalIncreasedAttackSpeed3"
+   ],
+   "Two Hand Axe": [
+    "LocalIncreasedAttackSpeed3"
+   ],
+   "Two Hand Mace": [
+    "LocalIncreasedAttackSpeed3"
+   ],
+   "Two Hand Sword": [
+    "LocalIncreasedAttackSpeed3"
+   ],
+   "Warstaff": [
+    "LocalIncreasedAttackSpeed3"
+   ]
+  }
+ },
+ "Lesser Essence of Ice": {
+  "corrupt": false,
+  "mods": {
+   "Bow": [
+    "LocalAddedColdDamage2"
+   ],
+   "Crossbow": [
+    "LocalAddedColdDamage2"
+   ],
+   "Dagger": [
+    "LocalAddedColdDamage2"
+   ],
+   "Flail": [
+    "LocalAddedColdDamage2"
+   ],
+   "One Hand Axe": [
+    "LocalAddedColdDamage2"
+   ],
+   "One Hand Mace": [
+    "LocalAddedColdDamage2"
+   ],
+   "One Hand Sword": [
+    "LocalAddedColdDamage2"
+   ],
+   "Spear": [
+    "LocalAddedColdDamage2"
+   ],
+   "Talisman": [
+    "LocalAddedColdDamageTwoHand2"
+   ],
+   "Two Hand Axe": [
+    "LocalAddedColdDamageTwoHand2"
+   ],
+   "Two Hand Mace": [
+    "LocalAddedColdDamageTwoHand2"
+   ],
+   "Two Hand Sword": [
+    "LocalAddedColdDamageTwoHand2"
+   ],
+   "Warstaff": [
+    "LocalAddedColdDamageTwoHand2"
+   ]
+  }
+ },
+ "Lesser Essence of Insulation": {
+  "corrupt": false,
+  "mods": {
+   "Amulet": [
+    "FireResist2"
+   ],
+   "Belt": [
+    "FireResist2"
+   ],
+   "Body Armour (DEX)": [
+    "FireResist2"
+   ],
+   "Body Armour (DEX/INT)": [
+    "FireResist2"
+   ],
+   "Body Armour (INT)": [
+    "FireResist2"
+   ],
+   "Body Armour (STR)": [
+    "FireResist2"
+   ],
+   "Body Armour (STR/DEX)": [
+    "FireResist2"
+   ],
+   "Body Armour (STR/INT)": [
+    "FireResist2"
+   ],
+   "Boots (DEX)": [
+    "FireResist2"
+   ],
+   "Boots (DEX/INT)": [
+    "FireResist2"
+   ],
+   "Boots (INT)": [
+    "FireResist2"
+   ],
+   "Boots (STR)": [
+    "FireResist2"
+   ],
+   "Boots (STR/DEX)": [
+    "FireResist2"
+   ],
+   "Boots (STR/INT)": [
+    "FireResist2"
+   ],
+   "Focus": [
+    "FireResist2"
+   ],
+   "Gloves (DEX)": [
+    "FireResist2"
+   ],
+   "Gloves (DEX/INT)": [
+    "FireResist2"
+   ],
+   "Gloves (INT)": [
+    "FireResist2"
+   ],
+   "Gloves (STR)": [
+    "FireResist2"
+   ],
+   "Gloves (STR/DEX)": [
+    "FireResist2"
+   ],
+   "Gloves (STR/INT)": [
+    "FireResist2"
+   ],
+   "Helmet (DEX)": [
+    "FireResist2"
+   ],
+   "Helmet (DEX/INT)": [
+    "FireResist2"
+   ],
+   "Helmet (INT)": [
+    "FireResist2"
+   ],
+   "Helmet (STR)": [
+    "FireResist2"
+   ],
+   "Helmet (STR/DEX)": [
+    "FireResist2"
+   ],
+   "Helmet (STR/INT)": [
+    "FireResist2"
+   ],
+   "Ring": [
+    "FireResist2"
+   ],
+   "Shield (DEX)": [
+    "FireResist2"
+   ],
+   "Shield (STR)": [
+    "FireResist2"
+   ],
+   "Shield (STR/DEX)": [
+    "FireResist2"
+   ],
+   "Shield (STR/INT)": [
+    "FireResist2"
+   ]
+  }
+ },
+ "Lesser Essence of Opulence": {
+  "corrupt": false,
+  "mods": {
+   "Amulet": [
+    "ItemFoundRarityIncrease1"
+   ],
+   "Boots (DEX)": [
+    "ItemFoundRarityIncrease1"
+   ],
+   "Boots (DEX/INT)": [
+    "ItemFoundRarityIncrease1"
+   ],
+   "Boots (INT)": [
+    "ItemFoundRarityIncrease1"
+   ],
+   "Boots (STR)": [
+    "ItemFoundRarityIncrease1"
+   ],
+   "Boots (STR/DEX)": [
+    "ItemFoundRarityIncrease1"
+   ],
+   "Boots (STR/INT)": [
+    "ItemFoundRarityIncrease1"
+   ],
+   "Gloves (DEX)": [
+    "ItemFoundRarityIncrease1"
+   ],
+   "Gloves (DEX/INT)": [
+    "ItemFoundRarityIncrease1"
+   ],
+   "Gloves (INT)": [
+    "ItemFoundRarityIncrease1"
+   ],
+   "Gloves (STR)": [
+    "ItemFoundRarityIncrease1"
+   ],
+   "Gloves (STR/DEX)": [
+    "ItemFoundRarityIncrease1"
+   ],
+   "Gloves (STR/INT)": [
+    "ItemFoundRarityIncrease1"
+   ],
+   "Helmet (DEX)": [
+    "ItemFoundRarityIncrease1"
+   ],
+   "Helmet (DEX/INT)": [
+    "ItemFoundRarityIncrease1"
+   ],
+   "Helmet (INT)": [
+    "ItemFoundRarityIncrease1"
+   ],
+   "Helmet (STR)": [
+    "ItemFoundRarityIncrease1"
+   ],
+   "Helmet (STR/DEX)": [
+    "ItemFoundRarityIncrease1"
+   ],
+   "Helmet (STR/INT)": [
+    "ItemFoundRarityIncrease1"
+   ],
+   "Ring": [
+    "ItemFoundRarityIncrease1"
+   ]
+  }
+ },
+ "Lesser Essence of Ruin": {
+  "corrupt": false,
+  "mods": {
+   "Amulet": [
+    "ChaosResist1"
+   ],
+   "Belt": [
+    "ChaosResist1"
+   ],
+   "Body Armour (DEX)": [
+    "ChaosResist1"
+   ],
+   "Body Armour (DEX/INT)": [
+    "ChaosResist1"
+   ],
+   "Body Armour (INT)": [
+    "ChaosResist1"
+   ],
+   "Body Armour (STR)": [
+    "ChaosResist1"
+   ],
+   "Body Armour (STR/DEX)": [
+    "ChaosResist1"
+   ],
+   "Body Armour (STR/INT)": [
+    "ChaosResist1"
+   ],
+   "Boots (DEX)": [
+    "ChaosResist1"
+   ],
+   "Boots (DEX/INT)": [
+    "ChaosResist1"
+   ],
+   "Boots (INT)": [
+    "ChaosResist1"
+   ],
+   "Boots (STR)": [
+    "ChaosResist1"
+   ],
+   "Boots (STR/DEX)": [
+    "ChaosResist1"
+   ],
+   "Boots (STR/INT)": [
+    "ChaosResist1"
+   ],
+   "Focus": [
+    "ChaosResist1"
+   ],
+   "Gloves (DEX)": [
+    "ChaosResist1"
+   ],
+   "Gloves (DEX/INT)": [
+    "ChaosResist1"
+   ],
+   "Gloves (INT)": [
+    "ChaosResist1"
+   ],
+   "Gloves (STR)": [
+    "ChaosResist1"
+   ],
+   "Gloves (STR/DEX)": [
+    "ChaosResist1"
+   ],
+   "Gloves (STR/INT)": [
+    "ChaosResist1"
+   ],
+   "Helmet (DEX)": [
+    "ChaosResist1"
+   ],
+   "Helmet (DEX/INT)": [
+    "ChaosResist1"
+   ],
+   "Helmet (INT)": [
+    "ChaosResist1"
+   ],
+   "Helmet (STR)": [
+    "ChaosResist1"
+   ],
+   "Helmet (STR/DEX)": [
+    "ChaosResist1"
+   ],
+   "Helmet (STR/INT)": [
+    "ChaosResist1"
+   ],
+   "Ring": [
+    "ChaosResist1"
+   ],
+   "Shield (DEX)": [
+    "ChaosResist1"
+   ],
+   "Shield (STR)": [
+    "ChaosResist1"
+   ],
+   "Shield (STR/DEX)": [
+    "ChaosResist1"
+   ],
+   "Shield (STR/INT)": [
+    "ChaosResist1"
+   ]
+  }
+ },
+ "Lesser Essence of Seeking": {
+  "corrupt": false,
+  "mods": {
+   "Bow": [
+    "LocalCriticalStrikeChance2"
+   ],
+   "Chaos Staff": [
+    "SpellCriticalStrikeChanceTwoHand2"
+   ],
+   "Chaos Wand": [
+    "SpellCriticalStrikeChance2"
+   ],
+   "Crossbow": [
+    "LocalCriticalStrikeChance2"
+   ],
+   "Dagger": [
+    "LocalCriticalStrikeChance2"
+   ],
+   "Fire Staff": [
+    "SpellCriticalStrikeChanceTwoHand2"
+   ],
+   "Fire Wand": [
+    "SpellCriticalStrikeChance2"
+   ],
+   "Flail": [
+    "LocalCriticalStrikeChance2"
+   ],
+   "Focus": [
+    "SpellCriticalStrikeChance2"
+   ],
+   "Ice Staff": [
+    "SpellCriticalStrikeChanceTwoHand2"
+   ],
+   "Ice Wand": [
+    "SpellCriticalStrikeChance2"
+   ],
+   "Lightning Staff": [
+    "SpellCriticalStrikeChanceTwoHand2"
+   ],
+   "Lightning Wand": [
+    "SpellCriticalStrikeChance2"
+   ],
+   "One Hand Axe": [
+    "LocalCriticalStrikeChance2"
+   ],
+   "One Hand Mace": [
+    "LocalCriticalStrikeChance2"
+   ],
+   "One Hand Sword": [
+    "LocalCriticalStrikeChance2"
+   ],
+   "Physical Staff": [
+    "SpellCriticalStrikeChanceTwoHand2"
+   ],
+   "Physical Wand": [
+    "SpellCriticalStrikeChance2"
+   ],
+   "Spear": [
+    "LocalCriticalStrikeChance2"
+   ],
+   "Staff": [
+    "SpellCriticalStrikeChanceTwoHand2"
+   ],
+   "Talisman": [
+    "LocalCriticalStrikeChance2"
+   ],
+   "Two Hand Axe": [
+    "LocalCriticalStrikeChance2"
+   ],
+   "Two Hand Mace": [
+    "LocalCriticalStrikeChance2"
+   ],
+   "Two Hand Sword": [
+    "LocalCriticalStrikeChance2"
+   ],
+   "Wand": [
+    "SpellCriticalStrikeChance2"
+   ],
+   "Warstaff": [
+    "LocalCriticalStrikeChance2"
+   ]
+  }
+ },
+ "Lesser Essence of Sorcery": {
+  "corrupt": false,
+  "mods": {
+   "Chaos Staff": [
+    "SpellDamageOnTwoHandWeapon2"
+   ],
+   "Chaos Wand": [
+    "SpellDamageOnWeapon2"
+   ],
+   "Fire Staff": [
+    "SpellDamageOnTwoHandWeapon2"
+   ],
+   "Fire Wand": [
+    "SpellDamageOnWeapon2"
+   ],
+   "Focus": [
+    "SpellDamageOnWeapon2"
+   ],
+   "Ice Staff": [
+    "SpellDamageOnTwoHandWeapon2"
+   ],
+   "Ice Wand": [
+    "SpellDamageOnWeapon2"
+   ],
+   "Lightning Staff": [
+    "SpellDamageOnTwoHandWeapon2"
+   ],
+   "Lightning Wand": [
+    "SpellDamageOnWeapon2"
+   ],
+   "Physical Staff": [
+    "SpellDamageOnTwoHandWeapon2"
+   ],
+   "Physical Wand": [
+    "SpellDamageOnWeapon2"
+   ],
+   "Staff": [
+    "SpellDamageOnTwoHandWeapon2"
+   ],
+   "Wand": [
+    "SpellDamageOnWeapon2"
+   ]
+  }
+ },
+ "Lesser Essence of Thawing": {
+  "corrupt": false,
+  "mods": {
+   "Amulet": [
+    "ColdResist2"
+   ],
+   "Belt": [
+    "ColdResist2"
+   ],
+   "Body Armour (DEX)": [
+    "ColdResist2"
+   ],
+   "Body Armour (DEX/INT)": [
+    "ColdResist2"
+   ],
+   "Body Armour (INT)": [
+    "ColdResist2"
+   ],
+   "Body Armour (STR)": [
+    "ColdResist2"
+   ],
+   "Body Armour (STR/DEX)": [
+    "ColdResist2"
+   ],
+   "Body Armour (STR/INT)": [
+    "ColdResist2"
+   ],
+   "Boots (DEX)": [
+    "ColdResist2"
+   ],
+   "Boots (DEX/INT)": [
+    "ColdResist2"
+   ],
+   "Boots (INT)": [
+    "ColdResist2"
+   ],
+   "Boots (STR)": [
+    "ColdResist2"
+   ],
+   "Boots (STR/DEX)": [
+    "ColdResist2"
+   ],
+   "Boots (STR/INT)": [
+    "ColdResist2"
+   ],
+   "Focus": [
+    "ColdResist2"
+   ],
+   "Gloves (DEX)": [
+    "ColdResist2"
+   ],
+   "Gloves (DEX/INT)": [
+    "ColdResist2"
+   ],
+   "Gloves (INT)": [
+    "ColdResist2"
+   ],
+   "Gloves (STR)": [
+    "ColdResist2"
+   ],
+   "Gloves (STR/DEX)": [
+    "ColdResist2"
+   ],
+   "Gloves (STR/INT)": [
+    "ColdResist2"
+   ],
+   "Helmet (DEX)": [
+    "ColdResist2"
+   ],
+   "Helmet (DEX/INT)": [
+    "ColdResist2"
+   ],
+   "Helmet (INT)": [
+    "ColdResist2"
+   ],
+   "Helmet (STR)": [
+    "ColdResist2"
+   ],
+   "Helmet (STR/DEX)": [
+    "ColdResist2"
+   ],
+   "Helmet (STR/INT)": [
+    "ColdResist2"
+   ],
+   "Ring": [
+    "ColdResist2"
+   ],
+   "Shield (DEX)": [
+    "ColdResist2"
+   ],
+   "Shield (STR)": [
+    "ColdResist2"
+   ],
+   "Shield (STR/DEX)": [
+    "ColdResist2"
+   ],
+   "Shield (STR/INT)": [
+    "ColdResist2"
+   ]
+  }
+ },
+ "Lesser Essence of the Body": {
+  "corrupt": false,
+  "mods": {
+   "Amulet": [
+    "IncreasedLife2"
+   ],
+   "Belt": [
+    "IncreasedLife3"
+   ],
+   "Body Armour (DEX)": [
+    "IncreasedLife3"
+   ],
+   "Body Armour (DEX/INT)": [
+    "IncreasedLife3"
+   ],
+   "Body Armour (INT)": [
+    "IncreasedLife3"
+   ],
+   "Body Armour (STR)": [
+    "IncreasedLife3"
+   ],
+   "Body Armour (STR/DEX)": [
+    "IncreasedLife3"
+   ],
+   "Body Armour (STR/INT)": [
+    "IncreasedLife3"
+   ],
+   "Boots (DEX)": [
+    "IncreasedLife3"
+   ],
+   "Boots (DEX/INT)": [
+    "IncreasedLife3"
+   ],
+   "Boots (INT)": [
+    "IncreasedLife3"
+   ],
+   "Boots (STR)": [
+    "IncreasedLife3"
+   ],
+   "Boots (STR/DEX)": [
+    "IncreasedLife3"
+   ],
+   "Boots (STR/INT)": [
+    "IncreasedLife3"
+   ],
+   "Focus": [
+    "IncreasedLife3"
+   ],
+   "Gloves (DEX)": [
+    "IncreasedLife3"
+   ],
+   "Gloves (DEX/INT)": [
+    "IncreasedLife3"
+   ],
+   "Gloves (INT)": [
+    "IncreasedLife3"
+   ],
+   "Gloves (STR)": [
+    "IncreasedLife3"
+   ],
+   "Gloves (STR/DEX)": [
+    "IncreasedLife3"
+   ],
+   "Gloves (STR/INT)": [
+    "IncreasedLife3"
+   ],
+   "Helmet (DEX)": [
+    "IncreasedLife3"
+   ],
+   "Helmet (DEX/INT)": [
+    "IncreasedLife3"
+   ],
+   "Helmet (INT)": [
+    "IncreasedLife3"
+   ],
+   "Helmet (STR)": [
+    "IncreasedLife3"
+   ],
+   "Helmet (STR/DEX)": [
+    "IncreasedLife3"
+   ],
+   "Helmet (STR/INT)": [
+    "IncreasedLife3"
+   ],
+   "Ring": [
+    "IncreasedLife2"
+   ],
+   "Shield (DEX)": [
+    "IncreasedLife3"
+   ],
+   "Shield (STR)": [
+    "IncreasedLife3"
+   ],
+   "Shield (STR/DEX)": [
+    "IncreasedLife3"
+   ],
+   "Shield (STR/INT)": [
+    "IncreasedLife3"
+   ]
+  }
+ },
+ "Lesser Essence of the Infinite": {
+  "corrupt": false,
+  "mods": {
+   "Amulet": [
+    "Strength2",
+    "Dexterity2",
+    "Intelligence2"
+   ],
+   "Belt": [
+    "Strength2"
+   ],
+   "Body Armour (DEX)": [
+    "Dexterity2"
+   ],
+   "Body Armour (DEX/INT)": [
+    "Dexterity2",
+    "Intelligence2"
+   ],
+   "Body Armour (INT)": [
+    "Intelligence2"
+   ],
+   "Body Armour (STR)": [
+    "Strength2"
+   ],
+   "Body Armour (STR/DEX)": [
+    "Strength2",
+    "Dexterity2"
+   ],
+   "Body Armour (STR/INT)": [
+    "Strength2",
+    "Intelligence2"
+   ],
+   "Boots (DEX)": [
+    "Dexterity2"
+   ],
+   "Boots (DEX/INT)": [
+    "Dexterity2",
+    "Intelligence2"
+   ],
+   "Boots (INT)": [
+    "Intelligence2"
+   ],
+   "Boots (STR)": [
+    "Strength2"
+   ],
+   "Boots (STR/DEX)": [
+    "Strength2",
+    "Dexterity2"
+   ],
+   "Boots (STR/INT)": [
+    "Strength2",
+    "Intelligence2"
+   ],
+   "Bow": [
+    "Dexterity2"
+   ],
+   "Chaos Staff": [
+    "Intelligence2"
+   ],
+   "Chaos Wand": [
+    "Intelligence2"
+   ],
+   "Crossbow": [
+    "Strength2",
+    "Dexterity2"
+   ],
+   "Dagger": [
+    "Dexterity2",
+    "Intelligence2"
+   ],
+   "Fire Staff": [
+    "Intelligence2"
+   ],
+   "Fire Wand": [
+    "Intelligence2"
+   ],
+   "Flail": [
+    "Strength2",
+    "Intelligence2"
+   ],
+   "Focus": [
+    "Intelligence2"
+   ],
+   "Gloves (DEX)": [
+    "Dexterity2"
+   ],
+   "Gloves (DEX/INT)": [
+    "Dexterity2",
+    "Intelligence2"
+   ],
+   "Gloves (INT)": [
+    "Dexterity2",
+    "Intelligence2"
+   ],
+   "Gloves (STR)": [
+    "Strength2",
+    "Dexterity2"
+   ],
+   "Gloves (STR/DEX)": [
+    "Strength2",
+    "Dexterity2"
+   ],
+   "Gloves (STR/INT)": [
+    "Strength2",
+    "Dexterity2",
+    "Intelligence2"
+   ],
+   "Helmet (DEX)": [
+    "Dexterity2",
+    "Intelligence2"
+   ],
+   "Helmet (DEX/INT)": [
+    "Dexterity2",
+    "Intelligence2"
+   ],
+   "Helmet (INT)": [
+    "Intelligence2"
+   ],
+   "Helmet (STR)": [
+    "Strength2",
+    "Intelligence2"
+   ],
+   "Helmet (STR/DEX)": [
+    "Strength2",
+    "Dexterity2",
+    "Intelligence2"
+   ],
+   "Helmet (STR/INT)": [
+    "Strength2",
+    "Intelligence2"
+   ],
+   "Ice Staff": [
+    "Intelligence2"
+   ],
+   "Ice Wand": [
+    "Intelligence2"
+   ],
+   "Lightning Staff": [
+    "Intelligence2"
+   ],
+   "Lightning Wand": [
+    "Intelligence2"
+   ],
+   "One Hand Axe": [
+    "Strength2"
+   ],
+   "One Hand Mace": [
+    "Strength2"
+   ],
+   "One Hand Sword": [
+    "Strength2",
+    "Dexterity2"
+   ],
+   "Physical Staff": [
+    "Intelligence2"
+   ],
+   "Physical Wand": [
+    "Intelligence2"
+   ],
+   "Quiver": [
+    "Dexterity2"
+   ],
+   "Ring": [
+    "Strength2",
+    "Dexterity2",
+    "Intelligence2"
+   ],
+   "Sceptre": [
+    "Strength2",
+    "Intelligence2"
+   ],
+   "Shield (DEX)": [
+    "Dexterity2"
+   ],
+   "Shield (STR)": [
+    "Strength2"
+   ],
+   "Shield (STR/DEX)": [
+    "Strength2",
+    "Dexterity2"
+   ],
+   "Shield (STR/INT)": [
+    "Strength2",
+    "Intelligence2"
+   ],
+   "Spear": [
+    "Strength2",
+    "Dexterity2"
+   ],
+   "Staff": [
+    "Intelligence2"
+   ],
+   "Talisman": [
+    "Strength2",
+    "Intelligence2"
+   ],
+   "Two Hand Axe": [
+    "Strength2"
+   ],
+   "Two Hand Mace": [
+    "Strength2"
+   ],
+   "Two Hand Sword": [
+    "Strength2",
+    "Dexterity2"
+   ],
+   "Wand": [
+    "Intelligence2"
+   ],
+   "Warstaff": [
+    "Dexterity2",
+    "Intelligence2"
+   ]
+  }
+ },
+ "Lesser Essence of the Mind": {
+  "corrupt": false,
+  "mods": {
+   "Amulet": [
+    "IncreasedMana3"
+   ],
+   "Belt": [
+    "IncreasedMana3"
+   ],
+   "Boots (DEX)": [
+    "IncreasedMana3"
+   ],
+   "Boots (DEX/INT)": [
+    "IncreasedMana3"
+   ],
+   "Boots (INT)": [
+    "IncreasedMana3"
+   ],
+   "Boots (STR)": [
+    "IncreasedMana3"
+   ],
+   "Boots (STR/DEX)": [
+    "IncreasedMana3"
+   ],
+   "Boots (STR/INT)": [
+    "IncreasedMana3"
+   ],
+   "Gloves (DEX)": [
+    "IncreasedMana3"
+   ],
+   "Gloves (DEX/INT)": [
+    "IncreasedMana3"
+   ],
+   "Gloves (INT)": [
+    "IncreasedMana3"
+   ],
+   "Gloves (STR)": [
+    "IncreasedMana3"
+   ],
+   "Gloves (STR/DEX)": [
+    "IncreasedMana3"
+   ],
+   "Gloves (STR/INT)": [
+    "IncreasedMana3"
+   ],
+   "Helmet (DEX)": [
+    "IncreasedMana3"
+   ],
+   "Helmet (DEX/INT)": [
+    "IncreasedMana3"
+   ],
+   "Helmet (INT)": [
+    "IncreasedMana3"
+   ],
+   "Helmet (STR)": [
+    "IncreasedMana3"
+   ],
+   "Helmet (STR/DEX)": [
+    "IncreasedMana3"
+   ],
+   "Helmet (STR/INT)": [
+    "IncreasedMana3"
+   ],
+   "Ring": [
+    "IncreasedMana3"
+   ]
+  }
+ },
+ "Mystic Alloy": {
+  "corrupt": false,
+  "mods": {
+   "Boots (DEX)": [
+    "AlloySpiritOnBoots1"
+   ],
+   "Boots (DEX/INT)": [
+    "AlloySpiritOnBoots1"
+   ],
+   "Boots (INT)": [
+    "AlloySpiritOnBoots1"
+   ],
+   "Boots (STR)": [
+    "AlloySpiritOnBoots1"
+   ],
+   "Boots (STR/DEX)": [
+    "AlloySpiritOnBoots1"
+   ],
+   "Boots (STR/INT)": [
+    "AlloySpiritOnBoots1"
+   ],
+   "Chaos Staff": [
+    "AlloyMaximumElementalInfusions1"
+   ],
+   "Chaos Wand": [
+    "AlloyMaximumElementalInfusions1"
+   ],
+   "Fire Staff": [
+    "AlloyMaximumElementalInfusions1"
+   ],
+   "Fire Wand": [
+    "AlloyMaximumElementalInfusions1"
+   ],
+   "Gloves (DEX)": [
+    "AlloyAttackAreaOfEffect1"
+   ],
+   "Gloves (DEX/INT)": [
+    "AlloyAttackAreaOfEffect1"
+   ],
+   "Gloves (INT)": [
+    "AlloyAttackAreaOfEffect1"
+   ],
+   "Gloves (STR)": [
+    "AlloyAttackAreaOfEffect1"
+   ],
+   "Gloves (STR/DEX)": [
+    "AlloyAttackAreaOfEffect1"
+   ],
+   "Gloves (STR/INT)": [
+    "AlloyAttackAreaOfEffect1"
+   ],
+   "Helmet (DEX)": [
+    "AlloySpellAreaOfEffect1"
+   ],
+   "Helmet (DEX/INT)": [
+    "AlloySpellAreaOfEffect1"
+   ],
+   "Helmet (INT)": [
+    "AlloySpellAreaOfEffect1"
+   ],
+   "Helmet (STR)": [
+    "AlloySpellAreaOfEffect1"
+   ],
+   "Helmet (STR/DEX)": [
+    "AlloySpellAreaOfEffect1"
+   ],
+   "Helmet (STR/INT)": [
+    "AlloySpellAreaOfEffect1"
+   ],
+   "Ice Staff": [
+    "AlloyMaximumElementalInfusions1"
+   ],
+   "Ice Wand": [
+    "AlloyMaximumElementalInfusions1"
+   ],
+   "Lightning Staff": [
+    "AlloyMaximumElementalInfusions1"
+   ],
+   "Lightning Wand": [
+    "AlloyMaximumElementalInfusions1"
+   ],
+   "Physical Staff": [
+    "AlloyMaximumElementalInfusions1"
+   ],
+   "Physical Wand": [
+    "AlloyMaximumElementalInfusions1"
+   ],
+   "Quiver": [
+    "AlloyChanceToChain1"
+   ],
+   "Sceptre": [
+    "AlloyMaximumElementalInfusions1"
+   ],
+   "Staff": [
+    "AlloyMaximumElementalInfusions1"
+   ],
+   "Wand": [
+    "AlloyMaximumElementalInfusions1"
+   ]
+  }
+ },
+ "Perfect Essence of Abrasion": {
+  "corrupt": false,
+  "mods": {
+   "Bow": [
+    "EssenceDamageasExtraPhysical1"
+   ],
+   "Crossbow": [
+    "EssenceDamageasExtraPhysical2H"
+   ],
+   "Dagger": [
+    "EssenceDamageasExtraPhysical1"
+   ],
+   "Flail": [
+    "EssenceDamageasExtraPhysical1"
+   ],
+   "One Hand Axe": [
+    "EssenceDamageasExtraPhysical1"
+   ],
+   "One Hand Mace": [
+    "EssenceDamageasExtraPhysical1"
+   ],
+   "One Hand Sword": [
+    "EssenceDamageasExtraPhysical1"
+   ],
+   "Spear": [
+    "EssenceDamageasExtraPhysical1"
+   ],
+   "Talisman": [
+    "EssenceDamageasExtraPhysical2H"
+   ],
+   "Two Hand Axe": [
+    "EssenceDamageasExtraPhysical2H"
+   ],
+   "Two Hand Mace": [
+    "EssenceDamageasExtraPhysical2H"
+   ],
+   "Two Hand Sword": [
+    "EssenceDamageasExtraPhysical2H"
+   ],
+   "Warstaff": [
+    "EssenceDamageasExtraPhysical2H"
+   ]
+  }
+ },
+ "Perfect Essence of Alacrity": {
+  "corrupt": false,
+  "mods": {
+   "Chaos Staff": [
+    "EssenceManaCostReduction2H"
+   ],
+   "Chaos Wand": [
+    "EssenceManaCostReduction"
+   ],
+   "Fire Staff": [
+    "EssenceManaCostReduction2H"
+   ],
+   "Fire Wand": [
+    "EssenceManaCostReduction"
+   ],
+   "Focus": [
+    "EssenceManaCostReduction"
+   ],
+   "Ice Staff": [
+    "EssenceManaCostReduction2H"
+   ],
+   "Ice Wand": [
+    "EssenceManaCostReduction"
+   ],
+   "Lightning Staff": [
+    "EssenceManaCostReduction2H"
+   ],
+   "Lightning Wand": [
+    "EssenceManaCostReduction"
+   ],
+   "Physical Staff": [
+    "EssenceManaCostReduction2H"
+   ],
+   "Physical Wand": [
+    "EssenceManaCostReduction"
+   ],
+   "Staff": [
+    "EssenceManaCostReduction2H"
+   ],
+   "Wand": [
+    "EssenceManaCostReduction"
+   ]
+  }
+ },
+ "Perfect Essence of Battle": {
+  "corrupt": false,
+  "mods": {
+   "Bow": [
+    "EssenceAttackSkillLevel1H1"
+   ],
+   "Crossbow": [
+    "EssenceAttackSkillLevel2H1"
+   ],
+   "Dagger": [
+    "EssenceAttackSkillLevel1H1"
+   ],
+   "Flail": [
+    "EssenceAttackSkillLevel1H1"
+   ],
+   "One Hand Axe": [
+    "EssenceAttackSkillLevel1H1"
+   ],
+   "One Hand Mace": [
+    "EssenceAttackSkillLevel1H1"
+   ],
+   "One Hand Sword": [
+    "EssenceAttackSkillLevel1H1"
+   ],
+   "Spear": [
+    "EssenceAttackSkillLevel1H1"
+   ],
+   "Talisman": [
+    "EssenceAttackSkillLevel2H1"
+   ],
+   "Two Hand Axe": [
+    "EssenceAttackSkillLevel2H1"
+   ],
+   "Two Hand Mace": [
+    "EssenceAttackSkillLevel2H1"
+   ],
+   "Two Hand Sword": [
+    "EssenceAttackSkillLevel2H1"
+   ],
+   "Warstaff": [
+    "EssenceAttackSkillLevel2H1"
+   ]
+  }
+ },
+ "Perfect Essence of Command": {
+  "corrupt": false,
+  "mods": {
+   "Sceptre": [
+    "EssenceAuraEffect1"
+   ]
+  }
+ },
+ "Perfect Essence of Electricity": {
+  "corrupt": false,
+  "mods": {
+   "Bow": [
+    "EssenceDamageasExtraLightning1"
+   ],
+   "Crossbow": [
+    "EssenceDamageasExtraLightning2H"
+   ],
+   "Dagger": [
+    "EssenceDamageasExtraLightning1"
+   ],
+   "Flail": [
+    "EssenceDamageasExtraLightning1"
+   ],
+   "One Hand Axe": [
+    "EssenceDamageasExtraLightning1"
+   ],
+   "One Hand Mace": [
+    "EssenceDamageasExtraLightning1"
+   ],
+   "One Hand Sword": [
+    "EssenceDamageasExtraLightning1"
+   ],
+   "Spear": [
+    "EssenceDamageasExtraLightning1"
+   ],
+   "Talisman": [
+    "EssenceDamageasExtraLightning2H"
+   ],
+   "Two Hand Axe": [
+    "EssenceDamageasExtraLightning2H"
+   ],
+   "Two Hand Mace": [
+    "EssenceDamageasExtraLightning2H"
+   ],
+   "Two Hand Sword": [
+    "EssenceDamageasExtraLightning2H"
+   ],
+   "Warstaff": [
+    "EssenceDamageasExtraLightning2H"
+   ]
+  }
+ },
+ "Perfect Essence of Enhancement": {
+  "corrupt": false,
+  "mods": {
+   "Amulet": [
+    "EssenceGlobalDefences1"
+   ]
+  }
+ },
+ "Perfect Essence of Flames": {
+  "corrupt": false,
+  "mods": {
+   "Bow": [
+    "EssenceDamageasExtraFire1"
+   ],
+   "Crossbow": [
+    "EssenceDamageasExtraFire2H"
+   ],
+   "Dagger": [
+    "EssenceDamageasExtraFire1"
+   ],
+   "Flail": [
+    "EssenceDamageasExtraFire1"
+   ],
+   "One Hand Axe": [
+    "EssenceDamageasExtraFire1"
+   ],
+   "One Hand Mace": [
+    "EssenceDamageasExtraFire1"
+   ],
+   "One Hand Sword": [
+    "EssenceDamageasExtraFire1"
+   ],
+   "Spear": [
+    "EssenceDamageasExtraFire1"
+   ],
+   "Talisman": [
+    "EssenceDamageasExtraFire2H"
+   ],
+   "Two Hand Axe": [
+    "EssenceDamageasExtraFire2H"
+   ],
+   "Two Hand Mace": [
+    "EssenceDamageasExtraFire2H"
+   ],
+   "Two Hand Sword": [
+    "EssenceDamageasExtraFire2H"
+   ],
+   "Warstaff": [
+    "EssenceDamageasExtraFire2H"
+   ]
+  }
+ },
+ "Perfect Essence of Grounding": {
+  "corrupt": false,
+  "mods": {
+   "Gloves (DEX)": [
+    "EssenceLightningRecoupLife1"
+   ],
+   "Gloves (DEX/INT)": [
+    "EssenceLightningRecoupLife1"
+   ],
+   "Gloves (INT)": [
+    "EssenceLightningRecoupLife1"
+   ],
+   "Gloves (STR)": [
+    "EssenceLightningRecoupLife1"
+   ],
+   "Gloves (STR/DEX)": [
+    "EssenceLightningRecoupLife1"
+   ],
+   "Gloves (STR/INT)": [
+    "EssenceLightningRecoupLife1"
+   ]
+  }
+ },
+ "Perfect Essence of Haste": {
+  "corrupt": false,
+  "mods": {
+   "Bow": [
+    "EssenceOnslaughtonKill1"
+   ],
+   "Crossbow": [
+    "EssenceOnslaughtonKill1"
+   ],
+   "Dagger": [
+    "EssenceOnslaughtonKill1"
+   ],
+   "Flail": [
+    "EssenceOnslaughtonKill1"
+   ],
+   "One Hand Axe": [
+    "EssenceOnslaughtonKill1"
+   ],
+   "One Hand Mace": [
+    "EssenceOnslaughtonKill1"
+   ],
+   "One Hand Sword": [
+    "EssenceOnslaughtonKill1"
+   ],
+   "Spear": [
+    "EssenceOnslaughtonKill1"
+   ],
+   "Talisman": [
+    "EssenceOnslaughtonKill1"
+   ],
+   "Two Hand Axe": [
+    "EssenceOnslaughtonKill1"
+   ],
+   "Two Hand Mace": [
+    "EssenceOnslaughtonKill1"
+   ],
+   "Two Hand Sword": [
+    "EssenceOnslaughtonKill1"
+   ],
+   "Warstaff": [
+    "EssenceOnslaughtonKill1"
+   ]
+  }
+ },
+ "Perfect Essence of Ice": {
+  "corrupt": false,
+  "mods": {
+   "Bow": [
+    "EssenceDamageasExtraCold1"
+   ],
+   "Crossbow": [
+    "EssenceDamageasExtraCold2H"
+   ],
+   "Dagger": [
+    "EssenceDamageasExtraCold1"
+   ],
+   "Flail": [
+    "EssenceDamageasExtraCold1"
+   ],
+   "One Hand Axe": [
+    "EssenceDamageasExtraCold1"
+   ],
+   "One Hand Mace": [
+    "EssenceDamageasExtraCold1"
+   ],
+   "One Hand Sword": [
+    "EssenceDamageasExtraCold1"
+   ],
+   "Spear": [
+    "EssenceDamageasExtraCold1"
+   ],
+   "Talisman": [
+    "EssenceDamageasExtraCold2H"
+   ],
+   "Two Hand Axe": [
+    "EssenceDamageasExtraCold2H"
+   ],
+   "Two Hand Mace": [
+    "EssenceDamageasExtraCold2H"
+   ],
+   "Two Hand Sword": [
+    "EssenceDamageasExtraCold2H"
+   ],
+   "Warstaff": [
+    "EssenceDamageasExtraCold2H"
+   ]
+  }
+ },
+ "Perfect Essence of Insulation": {
+  "corrupt": false,
+  "mods": {
+   "Belt": [
+    "EssenceFireRecoupLife1"
+   ]
+  }
+ },
+ "Perfect Essence of Opulence": {
+  "corrupt": false,
+  "mods": {
+   "Gloves (DEX)": [
+    "EssenceGoldDropped1"
+   ],
+   "Gloves (DEX/INT)": [
+    "EssenceGoldDropped1"
+   ],
+   "Gloves (INT)": [
+    "EssenceGoldDropped1"
+   ],
+   "Gloves (STR)": [
+    "EssenceGoldDropped1"
+   ],
+   "Gloves (STR/DEX)": [
+    "EssenceGoldDropped1"
+   ],
+   "Gloves (STR/INT)": [
+    "EssenceGoldDropped1"
+   ]
+  }
+ },
+ "Perfect Essence of Ruin": {
+  "corrupt": false,
+  "mods": {
+   "Body Armour (DEX)": [
+    "EssencePhysicalDamageTakenAsChaos1"
+   ],
+   "Body Armour (DEX/INT)": [
+    "EssencePhysicalDamageTakenAsChaos1"
+   ],
+   "Body Armour (INT)": [
+    "EssencePhysicalDamageTakenAsChaos1"
+   ],
+   "Body Armour (STR)": [
+    "EssencePhysicalDamageTakenAsChaos1"
+   ],
+   "Body Armour (STR/DEX)": [
+    "EssencePhysicalDamageTakenAsChaos1"
+   ],
+   "Body Armour (STR/INT)": [
+    "EssencePhysicalDamageTakenAsChaos1"
+   ]
+  }
+ },
+ "Perfect Essence of Seeking": {
+  "corrupt": false,
+  "mods": {
+   "Body Armour (DEX)": [
+    "EssenceReducedCriticalDamageAgainstYou1"
+   ],
+   "Body Armour (DEX/INT)": [
+    "EssenceReducedCriticalDamageAgainstYou1"
+   ],
+   "Body Armour (INT)": [
+    "EssenceReducedCriticalDamageAgainstYou1"
+   ],
+   "Body Armour (STR)": [
+    "EssenceReducedCriticalDamageAgainstYou1"
+   ],
+   "Body Armour (STR/DEX)": [
+    "EssenceReducedCriticalDamageAgainstYou1"
+   ],
+   "Body Armour (STR/INT)": [
+    "EssenceReducedCriticalDamageAgainstYou1"
+   ]
+  }
+ },
+ "Perfect Essence of Sorcery": {
+  "corrupt": false,
+  "mods": {
+   "Chaos Staff": [
+    "EssenceSpellSkillLevel2H1"
+   ],
+   "Chaos Wand": [
+    "EssenceSpellSkillLevel1H1"
+   ],
+   "Fire Staff": [
+    "EssenceSpellSkillLevel2H1"
+   ],
+   "Fire Wand": [
+    "EssenceSpellSkillLevel1H1"
+   ],
+   "Ice Staff": [
+    "EssenceSpellSkillLevel2H1"
+   ],
+   "Ice Wand": [
+    "EssenceSpellSkillLevel1H1"
+   ],
+   "Lightning Staff": [
+    "EssenceSpellSkillLevel2H1"
+   ],
+   "Lightning Wand": [
+    "EssenceSpellSkillLevel1H1"
+   ],
+   "Physical Staff": [
+    "EssenceSpellSkillLevel2H1"
+   ],
+   "Physical Wand": [
+    "EssenceSpellSkillLevel1H1"
+   ],
+   "Staff": [
+    "EssenceSpellSkillLevel2H1"
+   ],
+   "Wand": [
+    "EssenceSpellSkillLevel1H1"
+   ]
+  }
+ },
+ "Perfect Essence of Thawing": {
+  "corrupt": false,
+  "mods": {
+   "Helmet (DEX)": [
+    "EssenceColdRecoupLife1"
+   ],
+   "Helmet (DEX/INT)": [
+    "EssenceColdRecoupLife1"
+   ],
+   "Helmet (INT)": [
+    "EssenceColdRecoupLife1"
+   ],
+   "Helmet (STR)": [
+    "EssenceColdRecoupLife1"
+   ],
+   "Helmet (STR/DEX)": [
+    "EssenceColdRecoupLife1"
+   ],
+   "Helmet (STR/INT)": [
+    "EssenceColdRecoupLife1"
+   ]
+  }
+ },
+ "Perfect Essence of the Body": {
+  "corrupt": false,
+  "mods": {
+   "Body Armour (DEX)": [
+    "EssenceIncreasedLifePercent1"
+   ],
+   "Body Armour (DEX/INT)": [
+    "EssenceIncreasedLifePercent1"
+   ],
+   "Body Armour (INT)": [
+    "EssenceIncreasedLifePercent1"
+   ],
+   "Body Armour (STR)": [
+    "EssenceIncreasedLifePercent1"
+   ],
+   "Body Armour (STR/DEX)": [
+    "EssenceIncreasedLifePercent1"
+   ],
+   "Body Armour (STR/INT)": [
+    "EssenceIncreasedLifePercent1"
+   ]
+  }
+ },
+ "Perfect Essence of the Infinite": {
+  "corrupt": false,
+  "mods": {
+   "Amulet": [
+    "EssencePercentDexterity1",
+    "EssencePercentStrength1",
+    "EssencePercentIntelligence1"
+   ]
+  }
+ },
+ "Perfect Essence of the Mind": {
+  "corrupt": false,
+  "mods": {
+   "Ring": [
+    "EssenceIncreasedManaPercent1"
+   ]
+  }
+ },
+ "Prismatic Alloy": {
+  "corrupt": false,
+  "mods": {
+   "Bow": [
+    "AlloyAilmentMagnitude1"
+   ],
+   "Chaos Staff": [
+    "AlloyExposureEffect1"
+   ],
+   "Chaos Wand": [
+    "AlloyExposureEffect1"
+   ],
+   "Crossbow": [
+    "AlloyAilmentMagnitude1"
+   ],
+   "Dagger": [
+    "AlloyAilmentMagnitude1"
+   ],
+   "Fire Staff": [
+    "AlloyExposureEffect1"
+   ],
+   "Fire Wand": [
+    "AlloyExposureEffect1"
+   ],
+   "Flail": [
+    "AlloyAilmentMagnitude1"
+   ],
+   "Focus": [
+    "AlloyExposureEffect1"
+   ],
+   "Gloves (DEX)": [
+    "AlloyElementalPenetration1"
+   ],
+   "Gloves (DEX/INT)": [
+    "AlloyElementalPenetration1"
+   ],
+   "Gloves (INT)": [
+    "AlloyElementalPenetration1"
+   ],
+   "Gloves (STR)": [
+    "AlloyElementalPenetration1"
+   ],
+   "Gloves (STR/DEX)": [
+    "AlloyElementalPenetration1"
+   ],
+   "Gloves (STR/INT)": [
+    "AlloyElementalPenetration1"
+   ],
+   "Ice Staff": [
+    "AlloyExposureEffect1"
+   ],
+   "Ice Wand": [
+    "AlloyExposureEffect1"
+   ],
+   "Lightning Staff": [
+    "AlloyExposureEffect1"
+   ],
+   "Lightning Wand": [
+    "AlloyExposureEffect1"
+   ],
+   "One Hand Axe": [
+    "AlloyAilmentMagnitude1"
+   ],
+   "One Hand Mace": [
+    "AlloyAilmentMagnitude1"
+   ],
+   "One Hand Sword": [
+    "AlloyAilmentMagnitude1"
+   ],
+   "Physical Staff": [
+    "AlloyExposureEffect1"
+   ],
+   "Physical Wand": [
+    "AlloyExposureEffect1"
+   ],
+   "Sceptre": [
+    "AlloyMinionDamagingAilmentMagnitude1"
+   ],
+   "Spear": [
+    "AlloyAilmentMagnitude1"
+   ],
+   "Staff": [
+    "AlloyExposureEffect1"
+   ],
+   "Talisman": [
+    "AlloyAilmentMagnitude1"
+   ],
+   "Two Hand Axe": [
+    "AlloyAilmentMagnitude1"
+   ],
+   "Two Hand Mace": [
+    "AlloyAilmentMagnitude1"
+   ],
+   "Two Hand Sword": [
+    "AlloyAilmentMagnitude1"
+   ],
+   "Wand": [
+    "AlloyExposureEffect1"
+   ],
+   "Warstaff": [
+    "AlloyAilmentMagnitude1"
+   ]
+  }
+ },
+ "Protective Alloy": {
+  "corrupt": false,
+  "mods": {
+   "Belt": [
+    "AlloyRecoverRunicWardOnCharmUse1"
+   ],
+   "Bow": [
+    "AlloyMaximumRunicWardWeapon1"
+   ],
+   "Chaos Staff": [
+    "AlloyMaximumRunicWardWeapon1"
+   ],
+   "Chaos Wand": [
+    "AlloyMaximumRunicWardWeapon1"
+   ],
+   "Crossbow": [
+    "AlloyMaximumRunicWardWeapon1"
+   ],
+   "Dagger": [
+    "AlloyMaximumRunicWardWeapon1"
+   ],
+   "Fire Staff": [
+    "AlloyMaximumRunicWardWeapon1"
+   ],
+   "Fire Wand": [
+    "AlloyMaximumRunicWardWeapon1"
+   ],
+   "Flail": [
+    "AlloyMaximumRunicWardWeapon1"
+   ],
+   "Ice Staff": [
+    "AlloyMaximumRunicWardWeapon1"
+   ],
+   "Ice Wand": [
+    "AlloyMaximumRunicWardWeapon1"
+   ],
+   "Lightning Staff": [
+    "AlloyMaximumRunicWardWeapon1"
+   ],
+   "Lightning Wand": [
+    "AlloyMaximumRunicWardWeapon1"
+   ],
+   "One Hand Axe": [
+    "AlloyMaximumRunicWardWeapon1"
+   ],
+   "One Hand Mace": [
+    "AlloyMaximumRunicWardWeapon1"
+   ],
+   "One Hand Sword": [
+    "AlloyMaximumRunicWardWeapon1"
+   ],
+   "Physical Staff": [
+    "AlloyMaximumRunicWardWeapon1"
+   ],
+   "Physical Wand": [
+    "AlloyMaximumRunicWardWeapon1"
+   ],
+   "Sceptre": [
+    "AlloyMaximumRunicWardWeapon1"
+   ],
+   "Shield (DEX)": [
+    "AlloyRunicWardOnBlock1"
+   ],
+   "Shield (STR)": [
+    "AlloyRunicWardOnBlock1"
+   ],
+   "Shield (STR/DEX)": [
+    "AlloyRunicWardOnBlock1"
+   ],
+   "Shield (STR/INT)": [
+    "AlloyRunicWardOnBlock1"
+   ],
+   "Spear": [
+    "AlloyMaximumRunicWardWeapon1"
+   ],
+   "Staff": [
+    "AlloyMaximumRunicWardWeapon1"
+   ],
+   "Talisman": [
+    "AlloyMaximumRunicWardWeapon1"
+   ],
+   "Two Hand Axe": [
+    "AlloyMaximumRunicWardWeapon1"
+   ],
+   "Two Hand Mace": [
+    "AlloyMaximumRunicWardWeapon1"
+   ],
+   "Two Hand Sword": [
+    "AlloyMaximumRunicWardWeapon1"
+   ],
+   "Wand": [
+    "AlloyMaximumRunicWardWeapon1"
+   ],
+   "Warstaff": [
+    "AlloyMaximumRunicWardWeapon1"
+   ]
+  }
+ },
+ "Runic Alloy": {
+  "corrupt": false,
+  "mods": {
+   "Amulet": [
+    "AlloyMaximumRunicWardPercent1"
+   ],
+   "Belt": [
+    "AlloyRunicWardRechargeRate1"
+   ],
+   "Ring": [
+    "AlloyMaximumRunicWard1"
+   ]
+  }
+ },
+ "Sovereign Alloy": {
+  "corrupt": false,
+  "mods": {
+   "Amulet": [
+    "AlloyEffectOfResistanceMods1"
+   ],
+   "Belt": [
+    "AlloyEffectOfResistanceMods1"
+   ],
+   "Body Armour (DEX)": [
+    "AlloyLocalWardIncreasePercent1"
+   ],
+   "Body Armour (DEX/INT)": [
+    "AlloyLocalWardIncreasePercent1"
+   ],
+   "Body Armour (INT)": [
+    "AlloyLocalWardIncreasePercent1"
+   ],
+   "Body Armour (STR)": [
+    "AlloyLocalWardIncreasePercent1"
+   ],
+   "Body Armour (STR/DEX)": [
+    "AlloyLocalWardIncreasePercent1"
+   ],
+   "Body Armour (STR/INT)": [
+    "AlloyLocalWardIncreasePercent1"
+   ],
+   "Boots (DEX)": [
+    "AlloyLocalWardIncreasePercent1"
+   ],
+   "Boots (DEX/INT)": [
+    "AlloyLocalWardIncreasePercent1"
+   ],
+   "Boots (INT)": [
+    "AlloyLocalWardIncreasePercent1"
+   ],
+   "Boots (STR)": [
+    "AlloyLocalWardIncreasePercent1"
+   ],
+   "Boots (STR/DEX)": [
+    "AlloyLocalWardIncreasePercent1"
+   ],
+   "Boots (STR/INT)": [
+    "AlloyLocalWardIncreasePercent1"
+   ],
+   "Bow": [
+    "AlloyEffectOfSocketedAugments1"
+   ],
+   "Chaos Staff": [
+    "AlloyEffectOfSocketedAugments1"
+   ],
+   "Chaos Wand": [
+    "AlloyEffectOfSocketedAugments1"
+   ],
+   "Crossbow": [
+    "AlloyEffectOfSocketedAugments1"
+   ],
+   "Dagger": [
+    "AlloyEffectOfSocketedAugments1"
+   ],
+   "Fire Staff": [
+    "AlloyEffectOfSocketedAugments1"
+   ],
+   "Fire Wand": [
+    "AlloyEffectOfSocketedAugments1"
+   ],
+   "Flail": [
+    "AlloyEffectOfSocketedAugments1"
+   ],
+   "Focus": [
+    "AlloyLocalWardIncreasePercent1"
+   ],
+   "Gloves (DEX)": [
+    "AlloyLocalWardIncreasePercent1"
+   ],
+   "Gloves (DEX/INT)": [
+    "AlloyLocalWardIncreasePercent1"
+   ],
+   "Gloves (INT)": [
+    "AlloyLocalWardIncreasePercent1"
+   ],
+   "Gloves (STR)": [
+    "AlloyLocalWardIncreasePercent1"
+   ],
+   "Gloves (STR/DEX)": [
+    "AlloyLocalWardIncreasePercent1"
+   ],
+   "Gloves (STR/INT)": [
+    "AlloyLocalWardIncreasePercent1"
+   ],
+   "Helmet (DEX)": [
+    "AlloyLocalWardIncreasePercent1"
+   ],
+   "Helmet (DEX/INT)": [
+    "AlloyLocalWardIncreasePercent1"
+   ],
+   "Helmet (INT)": [
+    "AlloyLocalWardIncreasePercent1"
+   ],
+   "Helmet (STR)": [
+    "AlloyLocalWardIncreasePercent1"
+   ],
+   "Helmet (STR/DEX)": [
+    "AlloyLocalWardIncreasePercent1"
+   ],
+   "Helmet (STR/INT)": [
+    "AlloyLocalWardIncreasePercent1"
+   ],
+   "Ice Staff": [
+    "AlloyEffectOfSocketedAugments1"
+   ],
+   "Ice Wand": [
+    "AlloyEffectOfSocketedAugments1"
+   ],
+   "Lightning Staff": [
+    "AlloyEffectOfSocketedAugments1"
+   ],
+   "Lightning Wand": [
+    "AlloyEffectOfSocketedAugments1"
+   ],
+   "One Hand Axe": [
+    "AlloyEffectOfSocketedAugments1"
+   ],
+   "One Hand Mace": [
+    "AlloyEffectOfSocketedAugments1"
+   ],
+   "One Hand Sword": [
+    "AlloyEffectOfSocketedAugments1"
+   ],
+   "Physical Staff": [
+    "AlloyEffectOfSocketedAugments1"
+   ],
+   "Physical Wand": [
+    "AlloyEffectOfSocketedAugments1"
+   ],
+   "Ring": [
+    "AlloyEffectOfResistanceMods1"
+   ],
+   "Sceptre": [
+    "AlloyEffectOfSocketedAugments1"
+   ],
+   "Shield (DEX)": [
+    "AlloyLocalWardIncreasePercent1"
+   ],
+   "Shield (STR)": [
+    "AlloyLocalWardIncreasePercent1"
+   ],
+   "Shield (STR/DEX)": [
+    "AlloyLocalWardIncreasePercent1"
+   ],
+   "Shield (STR/INT)": [
+    "AlloyLocalWardIncreasePercent1"
+   ],
+   "Spear": [
+    "AlloyEffectOfSocketedAugments1"
+   ],
+   "Staff": [
+    "AlloyEffectOfSocketedAugments1"
+   ],
+   "Talisman": [
+    "AlloyEffectOfSocketedAugments1"
+   ],
+   "Two Hand Axe": [
+    "AlloyEffectOfSocketedAugments1"
+   ],
+   "Two Hand Mace": [
+    "AlloyEffectOfSocketedAugments1"
+   ],
+   "Two Hand Sword": [
+    "AlloyEffectOfSocketedAugments1"
+   ],
+   "Wand": [
+    "AlloyEffectOfSocketedAugments1"
+   ],
+   "Warstaff": [
+    "AlloyEffectOfSocketedAugments1"
+   ]
+  }
+ },
+ "Swift Alloy": {
+  "corrupt": false,
+  "mods": {
+   "Belt": [
+    "AlloyFlaskChargesPerSecond1"
+   ],
+   "Focus": [
+    "AlloyTotemPlacementSpeed1"
+   ],
+   "Gloves (DEX)": [
+    "AlloyCastSpeedGloves1"
+   ],
+   "Gloves (DEX/INT)": [
+    "AlloyCastSpeedGloves1"
+   ],
+   "Gloves (INT)": [
+    "AlloyCastSpeedGloves1"
+   ],
+   "Gloves (STR)": [
+    "AlloyCastSpeedGloves1"
+   ],
+   "Gloves (STR/DEX)": [
+    "AlloyCastSpeedGloves1"
+   ],
+   "Gloves (STR/INT)": [
+    "AlloyCastSpeedGloves1"
+   ],
+   "Ring": [
+    "AlloyAttackSpeedRing1"
+   ],
+   "Shield (DEX)": [
+    "AlloyTotemPlacementSpeed1"
+   ],
+   "Shield (STR)": [
+    "AlloyTotemPlacementSpeed1"
+   ],
+   "Shield (STR/DEX)": [
+    "AlloyTotemPlacementSpeed1"
+   ],
+   "Shield (STR/INT)": [
+    "AlloyTotemPlacementSpeed1"
+   ]
+  }
+ },
+ "The Runebinder's Alloy": {
+  "corrupt": false,
+  "mods": {
+   "Bow": [
+    "AlloyMarkEffect"
+   ],
+   "Chaos Staff": [
+    "AlloyNaturesArchon1"
+   ],
+   "Chaos Wand": [
+    "AlloyElementalSkillLimit1"
+   ],
+   "Crossbow": [
+    "AlloyBallistaLimit1"
+   ],
+   "Fire Staff": [
+    "AlloyNaturesArchon1"
+   ],
+   "Fire Wand": [
+    "AlloyElementalSkillLimit1"
+   ],
+   "Ice Staff": [
+    "AlloyNaturesArchon1"
+   ],
+   "Ice Wand": [
+    "AlloyElementalSkillLimit1"
+   ],
+   "Lightning Staff": [
+    "AlloyNaturesArchon1"
+   ],
+   "Lightning Wand": [
+    "AlloyElementalSkillLimit1"
+   ],
+   "Physical Staff": [
+    "AlloyNaturesArchon1"
+   ],
+   "Physical Wand": [
+    "AlloyElementalSkillLimit1"
+   ],
+   "Sceptre": [
+    "AlloyPuppeteerStacks1"
+   ],
+   "Staff": [
+    "AlloyNaturesArchon1"
+   ],
+   "Wand": [
+    "AlloyElementalSkillLimit1"
+   ]
+  }
+ },
+ "The Runefather's Alloy": {
+  "corrupt": false,
+  "mods": {
+   "One Hand Mace": [
+    "AlloyRetainGlory1"
+   ],
+   "Spear": [
+    "AlloyMeleeStrikeRange1"
+   ],
+   "Talisman": [
+    "AlloyLightningDamageIgnites1"
+   ],
+   "Two Hand Mace": [
+    "AlloyRetainGlory1"
+   ],
+   "Warstaff": [
+    "AlloyBellLimit1"
+   ]
+  }
+ },
+ "Transcendent Alloy": {
+  "corrupt": false,
+  "mods": {
+   "Bow": [
+    "AlloyAttributeIncreasedLocalPhysicalDamageHybrid1"
+   ],
+   "Chaos Staff": [
+    "AlloyCastSpeedDamageAsExtraColdHybrid1"
+   ],
+   "Chaos Wand": [
+    "AlloyCastSpeedDamageAsExtraColdHybrid1"
+   ],
+   "Crossbow": [
+    "AlloyAttributeIncreasedLocalPhysicalDamageHybrid1"
+   ],
+   "Dagger": [
+    "AlloyAttributeIncreasedLocalPhysicalDamageHybrid1"
+   ],
+   "Fire Staff": [
+    "AlloyCastSpeedDamageAsExtraColdHybrid1"
+   ],
+   "Fire Wand": [
+    "AlloyCastSpeedDamageAsExtraColdHybrid1"
+   ],
+   "Flail": [
+    "AlloyAttributeIncreasedLocalPhysicalDamageHybrid1"
+   ],
+   "Focus": [
+    "AlloyCastSpeedDamageAsExtraColdHybrid1"
+   ],
+   "Ice Staff": [
+    "AlloyCastSpeedDamageAsExtraColdHybrid1"
+   ],
+   "Ice Wand": [
+    "AlloyCastSpeedDamageAsExtraColdHybrid1"
+   ],
+   "Lightning Staff": [
+    "AlloyCastSpeedDamageAsExtraColdHybrid1"
+   ],
+   "Lightning Wand": [
+    "AlloyCastSpeedDamageAsExtraColdHybrid1"
+   ],
+   "One Hand Axe": [
+    "AlloyAttributeIncreasedLocalPhysicalDamageHybrid1"
+   ],
+   "One Hand Mace": [
+    "AlloyAttributeIncreasedLocalPhysicalDamageHybrid1"
+   ],
+   "One Hand Sword": [
+    "AlloyAttributeIncreasedLocalPhysicalDamageHybrid1"
+   ],
+   "Physical Staff": [
+    "AlloyCastSpeedDamageAsExtraColdHybrid1"
+   ],
+   "Physical Wand": [
+    "AlloyCastSpeedDamageAsExtraColdHybrid1"
+   ],
+   "Spear": [
+    "AlloyAttributeIncreasedLocalPhysicalDamageHybrid1"
+   ],
+   "Staff": [
+    "AlloyCastSpeedDamageAsExtraColdHybrid1"
+   ],
+   "Talisman": [
+    "AlloyAttributeIncreasedLocalPhysicalDamageHybrid1"
+   ],
+   "Two Hand Axe": [
+    "AlloyAttributeIncreasedLocalPhysicalDamageHybrid1"
+   ],
+   "Two Hand Mace": [
+    "AlloyAttributeIncreasedLocalPhysicalDamageHybrid1"
+   ],
+   "Two Hand Sword": [
+    "AlloyAttributeIncreasedLocalPhysicalDamageHybrid1"
+   ],
+   "Wand": [
+    "AlloyCastSpeedDamageAsExtraColdHybrid1"
+   ],
+   "Warstaff": [
+    "AlloyAttributeIncreasedLocalPhysicalDamageHybrid1"
+   ]
+  }
+ }
+}
