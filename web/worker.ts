@@ -1,0 +1,95 @@
+// Runs the engine off the main thread: loads data/build/*.json, lists target mods, solves and builds the guide.
+import { buildGameData, findBase } from "../engine/data";
+import { eligibleMods } from "../engine/pool";
+import { revealPool } from "../engine/desecration";
+import { bloodPool, MATERIALS } from "../engine/reforge";
+import { lowLevel, optimize, pricesFromCurrency, weightSensitivity, type Prices } from "../engine/optimizer";
+import { buildGuide } from "../engine/guide";
+import { seededRng } from "../engine/rng";
+import { UNREVEALED_PREFIX, UNREVEALED_SUFFIX } from "../engine/data";
+import type { GameData, Item } from "../engine/types";
+import type { EssenceTable } from "../engine/essence";
+import type { BaseInfo, FromWorker, TargetOption, ToWorker } from "./api";
+
+let data: GameData;
+let prices: Prices;
+let essences: EssenceTable;
+const essenceText: Record<string, string> = {};
+const post = (m: FromWorker) => (self as unknown as Worker).postMessage(m);
+void findBase;
+
+const EQUIPMENT = new Set(["Amulet", "Ring", "Belt", "Body Armour", "Helmet", "Gloves", "Boots", "Shield", "Buckler", "Focus", "Quiver",
+  "One Hand Mace", "Two Hand Mace", "Spear", "Quarterstaff", "Bow", "Crossbow", "Wand", "Staff", "Sceptre", "Talisman", "Jewel",
+  "One Hand Sword", "Two Hand Sword", "One Hand Axe", "Two Hand Axe", "Dagger", "Claw", "Flail"]);
+
+async function init(baseUrl: string) {
+  const get = async (n: string) => { const r = await fetch(new URL(`${n}.json`, baseUrl)); if (!r.ok) throw new Error(`Could not load ${n}.json`); return r.json(); };
+  const [mods, bases, weights, enchants, currency, ess, report] = await Promise.all(["mods", "bases", "weights", "enchants", "currency", "essences", "report"].map(get));
+  data = buildGameData({ mods, bases, weights, enchants });
+  prices = pricesFromCurrency(currency);
+  essences = ess;
+  for (const c of Object.values<{ name: string; description: string | null }>(currency)) if (c.description) essenceText[c.name] = c.description;
+  const seen = new Set<string>();
+  const list: BaseInfo[] = [];
+  for (const [id, b] of Object.entries(data.bases)) {
+    if (b.release_state !== "released" || !EQUIPMENT.has(b.item_class) || seen.has(b.name)) continue;
+    seen.add(b.name);
+    list.push({ id, name: b.name, itemClass: b.item_class });
+  }
+  list.sort((a, b) => a.name.localeCompare(b.name));
+  post({ type: "ready", bases: list, pricesFetchedAt: report.prices_fetched_at ?? null, prices });
+}
+
+function targets(baseId: string, itemLevel: number): TargetOption[] {
+  const empty: Item = { baseId, itemLevel, rarity: "rare", mods: [] };
+  const groups = new Map<string, TargetOption>();
+  const addAll = (ids: string[], source: TargetOption["source"]) => {
+    for (const id of ids) {
+      const m = data.mods[id]!;
+      const k = `${source}|${m.affix}|${m.type}|${m.groups.join(",")}`;
+      let g = groups.get(k);
+      if (!g) { g = { key: k, label: "", affix: m.affix, source, tiers: [] }; groups.set(k, g); }
+      if (!g.tiers.some((t) => t.id === id)) g.tiers.push({ id, level: m.level, text: (m.text ?? m.name).replace(/\[([^|\]]+\|)?([^\]]+)\]/g, "$2") });
+    }
+  };
+  addAll(eligibleMods(data, empty, { rarity: "rare" }).map((e) => e.modId), "normal");
+  for (const side of [UNREVEALED_PREFIX, UNREVEALED_SUFFIX]) {
+    try {
+      const it: Item = { ...empty, mods: [{ id: side, desecrated: true, unrevealed: {} }] };
+      addAll(revealPool(data, it).pool.filter((e) => data.mods[e.modId]!.domain === "desecrated").map((e) => e.modId), "desecrated");
+    } catch { /* bones don't fit this base */ }
+  }
+  for (const mat of Object.values(MATERIALS)) if (mat.mark.vial) addAll(bloodPool(data, empty, mat.mark.vial).map((e) => e.modId), "bloodforged");
+  const out = [...groups.values()];
+  for (const g of out) { g.tiers.sort((a, b) => b.level - a.level); g.label = g.tiers[0]!.text; }
+  out.sort((a, b) => a.source.localeCompare(b.source) || a.affix.localeCompare(b.affix) || a.label.localeCompare(b.label));
+  return out;
+}
+
+self.onmessage = async (ev: MessageEvent<ToWorker>) => {
+  const m = ev.data;
+  try {
+    if (m.type === "init") await init(m.baseUrl);
+    else if (m.type === "targets") post({ type: "targets", options: targets(m.baseId, m.itemLevel) });
+    else if (m.type === "solve") {
+      const t0 = performance.now();
+      const p: Prices = { ...prices };
+      for (const [n, v] of Object.entries(m.priceOverrides)) p[n] = { divine: v, lowVolume: false };
+      const opts = { basePrice: m.basePrice, essences, essenceText, excluded: m.excluded, markSide: m.markSide, ...(m.alsoFrom ? { alsoFrom: m.alsoFrom } : {}) };
+      post({ type: "progress", text: "Working out the cheapest plan…" });
+      const plan = optimize(data, m.goal, p, opts);
+      post({ type: "progress", text: "Writing the guide…" });
+      const rng = seededRng(12345);
+      const guide = Number.isFinite(plan.expectedCost) ? buildGuide(data, m.goal, plan, p, m.basePrice, rng, 10000, 0.02) : undefined;
+      let sensitivity;
+      if (m.sensitivity && plan.unknownWeights) { post({ type: "progress", text: "Checking how much unknown weights matter…" }); sensitivity = weightSensitivity(data, m.goal, p, opts); }
+      post({
+        type: "solved",
+        plan: { expectedCost: plan.expectedCost, policy: plan.policy, states: plan.states, uncertain: plan.uncertain, reasons: plan.reasons, notes: plan.notes, converged: plan.converged, unknownWeights: plan.unknownWeights },
+        guide: guide!, lowLevel: lowLevel(data, m.goal), sensitivity, seconds: (performance.now() - t0) / 1000,
+      });
+    }
+  } catch (e) {
+    post({ type: "error", message: e instanceof Error ? e.message : String(e) });
+  }
+};

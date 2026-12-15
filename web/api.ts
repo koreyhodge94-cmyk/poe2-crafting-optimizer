@@ -1,0 +1,24 @@
+// Messages between the page and the optimizer worker.
+import type { Goal, Plan, S, Prices } from "../engine/optimizer";
+import type { Guide } from "../engine/guide";
+
+export interface TargetOption {
+  key: string;             // mod type + side + domain
+  label: string;           // readable text of the best tier
+  affix: "prefix" | "suffix";
+  source: "normal" | "desecrated" | "bloodforged";
+  tiers: { id: string; level: number; text: string }[]; // best first
+}
+export interface BaseInfo { id: string; name: string; itemClass: string }
+
+export type ToWorker =
+  | { type: "init"; baseUrl: string }
+  | { type: "targets"; baseId: string; itemLevel: number }
+  | { type: "solve"; goal: Goal; basePrice: number; priceOverrides: Record<string, number>; excluded: string[]; markSide: "kept" | "either"; alsoFrom?: S[]; sensitivity: boolean };
+
+export type FromWorker =
+  | { type: "ready"; bases: BaseInfo[]; pricesFetchedAt: string | null; prices: Prices }
+  | { type: "targets"; options: TargetOption[] }
+  | { type: "progress"; text: string }
+  | { type: "solved"; plan: Pick<Plan, "expectedCost" | "policy" | "states" | "uncertain" | "reasons" | "notes" | "converged" | "unknownWeights">; guide: Guide; lowLevel: number; sensitivity?: { factor: number; expectedCost: number; start: string }[]; seconds: number }
+  | { type: "error"; message: string };

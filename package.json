@@ -4,11 +4,15 @@
   "type": "module",
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
     "typescript": "^5.9.3",
+    "vite": "^6.4.6",
     "vitest": "^2.1.9"
   }
 }

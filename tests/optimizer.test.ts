@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { findBase, loadGameData } from "../engine/data";
+import { findBase } from "../engine/data";
+import { loadGameData } from "../engine/load";
+import { seededRng } from "../engine/rng";
 import { alchemySample, annul, augment, chaos, exalt, pick, regal, transmute, type Tier } from "../engine/currency";
 import { annulDesecrated, fracture, greaterExalt, whittlingChaos } from "../engine/omens";
 import { desecrate, revealPool, type BoneKind } from "../engine/desecration";
@@ -19,7 +21,7 @@ const live = pricesFromCurrency(currency);
 const ring = findBase(data, "Gold Ring");
 const pool = eligibleMods(data, { baseId: ring, itemLevel: 82, rarity: "rare", mods: [] });
 const by = (re: RegExp, minLvl = 0) => pool.filter((e) => re.test(data.mods[e.modId]!.type) && data.mods[e.modId]!.level >= minLvl).map((e) => e.modId);
-function rng(seed = 1) { let s = seed; return () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648); }
+const rng = (seed = 1) => seededRng(seed);
 const life = by(/^IncreasedLife$/);
 const fire = by(/^FireResistance$/);
 const goalOf = (minLife: number, minFire: number): Goal => ({

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { findBase, loadGameData } from "../engine/data";
+import { findBase } from "../engine/data";
+import { loadGameData } from "../engine/load";
 import { CraftError, exalt } from "../engine/currency";
 import { applyCatalyst, CATALYST_BOOST_SCENARIOS, catalysingExalt, flux, maxQuality } from "../engine/catalysts";
 import type { Item } from "../engine/types";

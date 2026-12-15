@@ -8,13 +8,17 @@ Accuracy rules for this project:
 - Every crafting mechanic gets a written spec with sources in `docs/mechanics/` and its own tests, and is independently reviewed.
 
 ## Status
-v0: data pipeline only.
+- Data pipeline (1.0.0.4 game data, community weights, poe.ninja prices).
+- Engine: every 1.0 crafting mechanic (currency, essences, omens, desecration, reforging, corruption, catalysts, fluxes), each with a spec in `docs/mechanics/` and an independent review.
+- Optimizer (`docs/mechanics/optimizer.md`): cheapest expected-cost plan comparing currency, omens, essences, fracturing, desecration, Whittling and reforging; checked against the real engine.
+- Guide web app (`docs/guide.md`): `npm run dev`.
 
 ```
 python3 pipeline/sources.py   # download pinned sources into data/raw/
 python3 pipeline/build.py     # build data/build/*.json and the coverage report
 python3 pipeline/essences_poe2db.py  # essence table from poe2db (fails if any row doesn't match a game mod exactly)
-npm test                      # engine tests
+npm test                      # engine tests (the optimizer suite takes ~10 minutes)
+npm run dev                   # the guide web app
 ```
 
 ## Sources

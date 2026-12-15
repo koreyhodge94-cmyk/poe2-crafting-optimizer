@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { findBase, loadGameData } from "../engine/data";
+import { findBase } from "../engine/data";
+import { loadGameData } from "../engine/load";
 import { applyEssence, essenceKind, type EssenceTable } from "../engine/essence";
 import { CraftError } from "../engine/currency";
 import { eligibleMods } from "../engine/pool";

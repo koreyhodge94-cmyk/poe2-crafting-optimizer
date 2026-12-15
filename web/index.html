@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PoE2 Crafting Optimizer</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header>
+    <h1>PoE2 Crafting Optimizer</h1>
+    <p class="sub">Patch 1.0 · Conquerors of Wraeclast softcore prices · <span id="prices-date">loading…</span></p>
+  </header>
+
+  <main>
+    <section class="card" id="setup">
+      <h2>1. What do you want to craft?</h2>
+      <div class="row">
+        <label>Base item
+          <input id="base" list="base-list" placeholder="e.g. Gold Ring" autocomplete="off" />
+          <datalist id="base-list"></datalist>
+        </label>
+        <label>Item level <input id="ilvl" type="number" min="1" max="100" value="82" /></label>
+        <label>Price of one base (divines) <input id="base-price" type="number" min="0" step="0.01" value="0.02" /></label>
+      </div>
+
+      <h3>Mods you want</h3>
+      <p class="hint">Pick each mod and the worst tier you'd accept. Tier 1 is the best tier that can roll at this item level.</p>
+      <div id="targets"></div>
+      <div class="row">
+        <select id="target-pick"><option value="">Choose a mod to add…</option></select>
+        <button id="add-target" class="secondary">Add mod</button>
+      </div>
+
+      <details class="advanced">
+        <summary>Options</summary>
+        <label><input type="checkbox" id="sensitivity" checked /> Show how much the answer depends on weights nobody has measured</label>
+        <label>Don't use these items (comma separated) <input id="excluded" placeholder="e.g. Fracturing Orb, Omen of Light" /></label>
+        <label>Where a reforged Forgemark lands (unverified in game)
+          <select id="mark-side"><option value="kept">Same side as the mod it replaced</option><option value="either">Either side</option></select>
+        </label>
+      </details>
+
+      <button id="solve" class="primary" disabled>Find the cheapest way</button>
+      <p id="status" class="status"></p>
+    </section>
+
+    <section class="card hidden" id="result">
+      <h2>2. The plan</h2>
+      <div id="summary"></div>
+      <div id="warnings"></div>
+      <h3>Shopping list</h3>
+      <p class="hint">Average use per finished item. "90% of crafts" means 9 in 10 crafts need this many or fewer. Click a price to change it, then recalculate.</p>
+      <table id="shopping"></table>
+      <button id="recalc" class="secondary hidden">Recalculate with my prices</button>
+    </section>
+
+    <section class="card hidden" id="tracker">
+      <h2>3. Craft it step by step</h2>
+      <p class="hint">Do the step shown, then click what happened to your item. If you went off the plan, describe your item under "Set my item".</p>
+      <div id="now"></div>
+      <details id="set-item" class="advanced">
+        <summary>Set my item</summary>
+        <div id="item-form"></div>
+        <button id="apply-item" class="secondary">Use this item</button>
+      </details>
+    </section>
+
+    <section class="card hidden" id="all-steps">
+      <h2>4. All situations you're likely to meet</h2>
+      <p class="hint">The 12 most common situations, in the order they usually come up. Less common ones (at least 2 in 100 crafts) are below.</p>
+      <div id="situations"></div>
+    </section>
+  </main>
+  <footer>
+    Odds come from community-measured spawn weights (Craft of Exile / Prohibited Library), checked against 1.0 game data. Anything not verified is marked.
+  </footer>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

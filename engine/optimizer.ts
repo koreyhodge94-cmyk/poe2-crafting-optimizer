@@ -29,7 +29,8 @@ export interface OptimizerOptions extends WeightOptions {
   excluded?: string[];                  // currency names the user doesn't want to use
   maxIterations?: number;
   includeAllActions?: boolean;          // also return every action's outcome distribution per state (tests, UI alternatives)
-  markSide?: "kept" | "either";         // where a reforged Forgemark lands (unverified; default "kept", as in engine/reforge.ts)
+  markSide?: "kept" | "either";
+  alsoFrom?: S[];                       // extra states to solve from (the player's current item), besides a fresh base         // where a reforged Forgemark lands (unverified; default "kept", as in engine/reforge.ts)
 }
 
 /** Desecration state of the item. */
@@ -304,7 +305,7 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
     materials.push({ name, minLevel: mat.mark.minLevel ?? 0, ...(mat.mark.vial ? { vial: mat.mark.vial } : {}) });
   }
 
-  const WEIGHTS = "uses spawn weights that are not directly measured for 1.0";
+  const WEIGHTS = "uses spawn weights measured before 1.0 for mods that changed in 1.0, or estimated ones";
   function maker(out: Action[], extraCost = 0) {
     return (name: string, uses: string[], build: () => Dist | Dist[], flags: string[] = []) => {
       const c = total(uses);
@@ -528,6 +529,7 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
   const T0 = Date.now();
   const start = startActions();
   for (const a of start) for (const d of a.alts) for (const { s } of d.values()) visit(s);
+  for (const x of opts.alsoFrom ?? []) visit(x); // e.g. the player's current item (guide tracker)
   while (queue.length) {
     const s = queue.pop()!;
     const k = key(s);
@@ -725,4 +727,7 @@ export function pricesFromCurrency(currency: Record<string, { name: string; mark
   return out;
 }
 
-export { START, DEAD };
+export { START, DEAD, key as stateKey };
+
+/** Level below which a non-target mod counts as "low" for a goal (below every accepted target level). */
+export const lowLevel = (data: GameData, goal: Goal) => Math.min(...goal.targets.flatMap((t) => t.mods.map((id) => data.mods[id]!.level)));

@@ -54,16 +54,16 @@ Thin market: fewer than 10 units traded per day on poe.ninja (heuristic).
 
 | Goal | Plan says | Real engine | Ratio |
 |---|---|---|---|
-| any life + any fire res | 0.707 div | 0.610 div | 0.86 |
-| life ≥ level 46 + fire ≥ 46 | 2.385 div | 2.006 div | 0.84 |
-| any life + fire ≥ 24, essences on | 0.220 div | 0.204 div | 0.93 |
-| any life + Ulaman lightning/chaos res (lord mod, needs desecration) | 0.726 div | 0.639 div | 0.88 |
-| life ≥ level 54 + any fire res | 2.692 div | 2.420 div | 0.90 |
-| life ≥ 54 + Ulaman res, with Whittling, Echoes and Light priced at 0.001 div so the plan uses them | 1.671 div | 1.633 div | 0.98 |
+| any life + any fire res | 0.707 div | 0.671 div | 0.95 |
+| life ≥ level 46 + fire ≥ 46 | 2.385 div | 2.179 div | 0.91 |
+| any life + fire ≥ 24, essences on | 0.220 div | 0.223 div | 1.02 |
+| any life + Ulaman lightning/chaos res (lord mod, needs desecration) | 0.726 div | 0.656 div | 0.90 |
+| life ≥ level 54 + any fire res | 2.692 div | 2.492 div | 0.93 |
+| life ≥ 54 + Ulaman res, with Whittling, Echoes and Light priced at 0.001 div so the plan uses them | 1.671 div | 1.653 div | 0.99 |
 
-(Results with reforging in the comparison; it lowered the first two goals by 12% and 8%. The plans use Vermilion Gold Forgemarks, including on low tiers that block a target.)
+(Results with reforging in the comparison; it lowered the first two goals by 12% and 8%. The plans use Vermilion Gold Forgemarks, including on low tiers that block a target. Re-measured after replacing a biased random generator in the test follower: the old one overstated the real-engine savings by about 5 points, so earlier ratios of 0.84-0.98 were too low.)
 
-In every case the model errs on the expensive side; the main known cause is that fillers never block each other in the model. The real-engine follower samples reveal options with the engine's `revealPool` and picks the plan's preferred target, else an option that blocks nothing.
+The model errs on the expensive side in five of six goals; the essence goal is 2% under, which is within the run-to-run noise of 600 runs (with costs spread as widely as their mean, the standard error of a 600-run average is about 4%); the main known cause is that fillers never block each other in the model. The real-engine follower samples reveal options with the engine's `revealPool` and picks the plan's preferred target, else an option that blocks nothing.
 
 The test fails if the ratio leaves 0.75–1.1 (the model is known to err expensive, so the upper bound is the strict one), if the engine refuses a step, or if a state appears that the plan doesn't know.
 

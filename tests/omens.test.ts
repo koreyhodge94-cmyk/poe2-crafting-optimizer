@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { findBase, loadGameData } from "../engine/data";
+import { findBase } from "../engine/data";
+import { loadGameData } from "../engine/load";
 import { alchemySample, CraftError } from "../engine/currency";
 import { annulDesecrated, fracture, greaterAnnul, greaterExalt, homogenising, whittlingChaos } from "../engine/omens";
 import { eligibleMods } from "../engine/pool";

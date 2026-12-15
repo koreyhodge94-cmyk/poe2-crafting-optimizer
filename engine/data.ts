@@ -1,6 +1,4 @@
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+// Pure game-data assembly (works in the browser). The Node file loader is engine/load.ts.
 import type { GameData } from "./types";
 
 export const UNREVEALED_PREFIX = "DesecratedUnrevealedPrefix";
@@ -10,11 +8,10 @@ export const FORGEMARK_PREFIX = "ForgemarkPrefix";
 export const FORGEMARK_SUFFIX = "ForgemarkSuffix";
 export const BLOODMARK_SUFFIX = "BloodmarkSuffix";
 
-const BUILD = join(dirname(fileURLToPath(import.meta.url)), "..", "data", "build");
+export interface RawGameData { mods: GameData["mods"]; bases: GameData["bases"]; weights: GameData["weights"]; enchants?: GameData["enchants"] }
 
-export function loadGameData(dir = BUILD): GameData {
-  const read = (n: string) => JSON.parse(readFileSync(join(dir, `${n}.json`), "utf8"));
-  const mods = read("mods");
+export function buildGameData(raw: RawGameData): GameData {
+  const mods = { ...raw.mods };
   // Placeholders for an Unrevealed Desecrated modifier. Domain "unrevealed" is never rolled by other currency.
   // Level 0 is a placeholder; how Omen of Whittling treats unrevealed mods is unverified.
   for (const affix of ["prefix", "suffix"] as const) {
@@ -30,7 +27,7 @@ export function loadGameData(dir = BUILD): GameData {
       groups: [], level: 0, stats: [], spawn: [], tags: [], crafting_tags: [], adds_tags: [], since_0_4: "new",
     };
   }
-  return { mods, bases: read("bases"), weights: read("weights"), enchants: read("enchants") };
+  return { mods, bases: raw.bases, weights: raw.weights, ...(raw.enchants ? { enchants: raw.enchants } : {}) };
 }
 
 export function findBase(data: GameData, name: string): string {

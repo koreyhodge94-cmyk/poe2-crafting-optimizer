@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { findBase, loadGameData } from "../engine/data";
+import { findBase } from "../engine/data";
+import { loadGameData } from "../engine/load";
 import { annul, augment, chaos, exalt, transmute, alchemySample, CraftError, itemKey } from "../engine/currency";
 import { affixLimits, eligibleMods } from "../engine/pool";
 import type { Item } from "../engine/types";

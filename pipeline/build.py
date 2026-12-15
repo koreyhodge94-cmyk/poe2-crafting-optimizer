@@ -300,6 +300,11 @@ def main():
 
     report["currency"] = collections.Counter(c["live"] for c in currency.values())
     report["market_rates_per_divine"] = rates
+    lock_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "sources.lock.json")
+    if os.path.exists(lock_path):
+        with open(lock_path) as fh:
+            times = [v.get("fetched_at") for k, v in json.load(fh).items() if k.startswith("ninja/") and v.get("fetched_at")]
+        report["prices_fetched_at"] = min(times) if times else None
 
     # Corruption enchantments (generation_type "corrupted") added by Vaal Orbs / Architect's Orbs
     enchants = {k: {"text": v.get("text"), "type": v.get("type"), "groups": v["groups"], "level": v["required_level"],

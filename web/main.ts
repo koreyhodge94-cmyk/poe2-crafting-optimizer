@@ -1,0 +1,252 @@
+// The guide page: pick a base and mods, solve in a worker, then show the summary, shopping list, an interactive
+// step-by-step tracker and every likely situation.
+import { describeChange, describeState, type Guide } from "../engine/guide";
+import { START, DEAD, stateKey, type Goal, type Prices, type S, type Target } from "../engine/optimizer";
+import type { Affix } from "../engine/types";
+import type { BaseInfo, FromWorker, TargetOption, ToWorker } from "./api";
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+const div = (n: number) => (!Number.isFinite(n) ? "—" : n >= 100 ? n.toFixed(0) : n >= 10 ? n.toFixed(1) : n >= 1 ? n.toFixed(2) : n.toFixed(3));
+const pct = (p: number) => (p >= 0.995 ? "≈100%" : p < 0.001 ? "<0.1%" : `${(p * 100).toFixed(p < 0.1 ? 1 : 0)}%`);
+
+const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+const send = (m: ToWorker) => worker.postMessage(m);
+
+let bases: BaseInfo[] = [];
+let prices: Prices = {};
+let options: TargetOption[] = [];
+interface ChosenTarget { opt: TargetOption; minTier: number; label: string }
+let chosen: ChosenTarget[] = [];
+let lastGoal: Goal | undefined;
+let plan: Extract<FromWorker, { type: "solved" }>["plan"] | undefined;
+let guide: Guide | undefined;
+let lowLevel = 0;
+const priceOverrides: Record<string, number> = {};
+let current = START;
+let history: string[] = [];
+let pendingJump: string | undefined;
+
+worker.onmessage = (ev: MessageEvent<FromWorker>) => {
+  const m = ev.data;
+  if (m.type === "ready") {
+    bases = m.bases;
+    prices = m.prices;
+    $("base-list").innerHTML = bases.map((b) => `<option value="${esc(b.name)}">${esc(b.itemClass)}</option>`).join("");
+    $("prices-date").textContent = m.pricesFetchedAt ? `prices from poe.ninja, ${new Date(m.pricesFetchedAt).toLocaleString()}` : "price date unknown";
+    status("");
+  } else if (m.type === "targets") {
+    options = m.options;
+    renderTargetPicker();
+  } else if (m.type === "progress") status(m.text);
+  else if (m.type === "error") { status(`Error: ${m.message}`); $<HTMLButtonElement>("solve").disabled = false; }
+  else if (m.type === "solved") {
+    plan = m.plan;
+    guide = m.guide;
+    lowLevel = m.lowLevel;
+    $<HTMLButtonElement>("solve").disabled = false;
+    status(`Done in ${m.seconds.toFixed(1)} s.`);
+    renderResult(m.sensitivity);
+    if (pendingJump && plan.policy[pendingJump]) { history = []; current = pendingJump; }
+    else { current = START; history = []; }
+    pendingJump = undefined;
+    renderTracker();
+    renderSituations();
+  }
+};
+send({ type: "init", baseUrl: new URL("./", document.baseURI).href });
+status("Loading game data…");
+
+function status(t: string) { $("status").textContent = t; }
+
+// ---- setup -------------------------------------------------------------------------------------------------------
+const baseInput = $<HTMLInputElement>("base");
+const ilvlInput = $<HTMLInputElement>("ilvl");
+function currentBase(): BaseInfo | undefined { return bases.find((b) => b.name.toLowerCase() === baseInput.value.trim().toLowerCase()); }
+function requestTargets() {
+  const b = currentBase();
+  chosen = [];
+  renderTargets();
+  if (!b) { $<HTMLButtonElement>("solve").disabled = true; return; }
+  send({ type: "targets", baseId: b.id, itemLevel: Number(ilvlInput.value) || 82 });
+}
+baseInput.addEventListener("change", requestTargets);
+ilvlInput.addEventListener("change", requestTargets);
+
+const SOURCE: Record<TargetOption["source"], string> = { normal: "", desecrated: "desecrated (bones)", bloodforged: "Bloodforged (Bloodvial)" };
+function renderTargetPicker() {
+  const sel = $<HTMLSelectElement>("target-pick");
+  const groups = new Map<string, TargetOption[]>();
+  for (const o of options) {
+    const g = `${o.affix === "prefix" ? "Prefixes" : "Suffixes"}${o.source === "normal" ? "" : ` – ${SOURCE[o.source]}`}`;
+    (groups.get(g) ?? groups.set(g, []).get(g)!).push(o);
+  }
+  sel.innerHTML = `<option value="">Choose a mod to add…</option>` + [...groups].map(([g, os]) =>
+    `<optgroup label="${esc(g)}">${os.map((o) => `<option value="${esc(o.key)}">${esc(o.label)}</option>`).join("")}</optgroup>`).join("");
+}
+function shortLabel(text: string) {
+  return text.replace(/\([\d.\-–]+\)|[+\-]?\d+(\.\d+)?%?/g, "").replace(/\s+/g, " ").replace(/^[\s%+]+|\s+$/g, "").replace(/^to /, "") || text;
+}
+$("add-target").addEventListener("click", () => {
+  const key = $<HTMLSelectElement>("target-pick").value;
+  const opt = options.find((o) => o.key === key);
+  if (!opt || chosen.some((c) => c.opt.key === key)) return;
+  chosen.push({ opt, minTier: Math.min(opt.tiers.length - 1, 1), label: shortLabel(opt.label) });
+  renderTargets();
+});
+function renderTargets() {
+  const host = $("targets");
+  host.innerHTML = chosen.map((c, i) => `
+    <div class="target">
+      <div class="name">${esc(c.opt.label)}<span class="tag">${c.opt.affix}</span>${c.opt.source !== "normal" ? `<span class="tag warn">${SOURCE[c.opt.source]}</span>` : ""}</div>
+      <label>Worst tier you'd accept
+        <select data-i="${i}" class="tier">${c.opt.tiers.map((t, j) => `<option value="${j}" ${j === c.minTier ? "selected" : ""}>T${j + 1} · level ${t.level} · ${esc(t.text)}</option>`).join("")}</select>
+      </label>
+      <label>Short name <input data-i="${i}" class="label" value="${esc(c.label)}" /></label>
+      <button class="link" data-i="${i}" title="Remove">✕</button>
+    </div>`).join("");
+  host.querySelectorAll<HTMLSelectElement>("select.tier").forEach((s) => s.addEventListener("change", () => { chosen[Number(s.dataset.i)]!.minTier = Number(s.value); }));
+  host.querySelectorAll<HTMLInputElement>("input.label").forEach((s) => s.addEventListener("input", () => { chosen[Number(s.dataset.i)]!.label = s.value || "mod"; }));
+  host.querySelectorAll<HTMLButtonElement>("button.link").forEach((b) => b.addEventListener("click", () => { chosen.splice(Number(b.dataset.i), 1); renderTargets(); }));
+  $<HTMLButtonElement>("solve").disabled = chosen.length === 0 || !currentBase();
+}
+
+function solve(alsoFrom?: S[]) {
+  const b = currentBase();
+  if (!b || !chosen.length) return;
+  const targets: Target[] = chosen.map((c) => ({ label: `${c.label} (T${c.minTier + 1}+)`, mods: c.opt.tiers.slice(0, c.minTier + 1).map((t) => t.id) }));
+  lastGoal = { baseId: b.id, itemLevel: Number(ilvlInput.value) || 82, targets };
+  $<HTMLButtonElement>("solve").disabled = true;
+  status("Starting…");
+  send({
+    type: "solve", goal: lastGoal, basePrice: Number($<HTMLInputElement>("base-price").value) || 0, priceOverrides,
+    excluded: $<HTMLInputElement>("excluded").value.split(",").map((s) => s.trim()).filter(Boolean),
+    markSide: $<HTMLSelectElement>("mark-side").value as "kept" | "either", sensitivity: $<HTMLInputElement>("sensitivity").checked,
+    ...(alsoFrom ? { alsoFrom } : {}),
+  });
+}
+$("solve").addEventListener("click", () => solve());
+$("recalc").addEventListener("click", () => solve());
+
+// ---- results -----------------------------------------------------------------------------------------------------
+function renderResult(sens?: { factor: number; expectedCost: number; start: string }[]) {
+  $("result").classList.remove("hidden");
+  if (!plan || !guide || !Number.isFinite(plan.expectedCost)) {
+    $("summary").innerHTML = `<p class="big">Not possible</p><p>No combination of the currency available reaches all of these mods on this base. Check the item level and that the mods can roll together.</p>`;
+    $("warnings").innerHTML = "";
+    $("shopping").innerHTML = "";
+    ["tracker", "all-steps"].forEach((id) => $(id).classList.add("hidden"));
+    return;
+  }
+  const g = guide;
+  $("summary").innerHTML = `
+    <div class="stats">
+      <div><span>Average cost</span><b class="big">${div(g.expectedCost)} div</b></div>
+      <div><span>Half of crafts cost at most</span><b>${div(g.costPercentiles.p50)} div</b></div>
+      <div><span>9 in 10 crafts cost at most</span><b>${div(g.costPercentiles.p90)} div</b></div>
+      <div><span>Bases used (average / 90%)</span><b>${g.bases.average.toFixed(1)} / ${g.bases.p90}</b></div>
+    </div>
+    <p class="hint">"Low" mods below mean modifier level under ${g.lowLevel}, which is below every tier you accept. Hold Alt in game to see a mod's level.</p>`;
+  // Group "<action>: <reason>" by reason so each caveat is listed once with the steps it affects.
+  const byReason = new Map<string, Set<string>>();
+  for (const r of g.reasons) { const i = r.indexOf(": "); const act = i > 0 ? r.slice(0, i) : ""; const why = i > 0 ? r.slice(i + 2) : r; (byReason.get(why) ?? byReason.set(why, new Set()).get(why)!).add(act); }
+  const reasons = [...byReason].map(([why, acts]) => `${why[0]!.toUpperCase()}${why.slice(1)}${acts.size ? ` (${[...acts].filter(Boolean).join(", ")})` : ""}`);
+  const notes = g.notes;
+  let w = "";
+  if (reasons.length) w += `<div class="warnbox"><b>Not fully verified.</b> Parts of this plan rely on:<ul>${reasons.map((r) => `<li>${esc(r)}</li>`).join("")}</ul></div>`;
+  if (sens?.length) w += `<div class="warnbox"><b>Unknown weights.</b> Some mods have no measured weight. If they are 5× rarer or 5× more common than assumed, the average cost becomes: ${sens.map((s) => `${s.factor}× → ${div(s.expectedCost)} div (starts with ${esc(s.start)})`).join("; ")}.</div>`;
+  if (notes.length) w += `<details class="advanced"><summary>Notes about this plan</summary><ul>${notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></details>`;
+  $("warnings").innerHTML = w;
+  $("shopping").innerHTML = `<tr><th>Item</th><th class="num">Price (div)</th><th class="num">Average</th><th class="num">90% of crafts</th><th class="num">Average cost (div)</th></tr>` +
+    g.shopping.map((l) => `<tr><td>${esc(l.name)}${l.thinMarket ? `<span class="tag warn">thin market</span>` : ""}</td>
+      <td class="num">${l.name === "Base item" ? div(l.unitPrice) : `<input data-n="${esc(l.name)}" type="number" step="any" min="0" value="${l.unitPrice}" />`}</td>
+      <td class="num">${l.average.toFixed(1)}</td><td class="num">${l.p90}</td><td class="num">${div(l.averageCost)}</td></tr>`).join("");
+  $("shopping").querySelectorAll<HTMLInputElement>("input").forEach((inp) => inp.addEventListener("change", () => {
+    priceOverrides[inp.dataset.n!] = Number(inp.value);
+    $("recalc").classList.remove("hidden");
+  }));
+  ["tracker", "all-steps"].forEach((id) => $(id).classList.remove("hidden"));
+  renderItemForm();
+}
+
+// ---- tracker -----------------------------------------------------------------------------------------------------
+function stepHtml(key: string, clickable: boolean) {
+  if (!plan || !lastGoal) return "";
+  const s = plan.states[key];
+  const ALL = (1 << lastGoal.targets.length) - 1;
+  if (s && s.mask === ALL && !s.magic && s.d.k !== "unrevealed") return `<p class="done">✔ Done: the item has every mod you wanted.</p>`;
+  const st = plan.policy[key];
+  const item = key === START ? ["A fresh normal base"] : s ? describeState(lastGoal, s, lowLevel) : ["Unknown item"];
+  if (!st) return `<div class="step"><ul class="item">${item.map((x) => `<li>${esc(x)}</li>`).join("")}</ul><p>This item isn't covered by the plan. Use "Set my item" to plan from it.</p></div>`;
+  if (!st.next.length || key === DEAD) return `<div class="step"><ul class="item">${item.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+    <p class="do"><b>Start over with a new base.</b> Spending more on this item costs more on average than starting fresh.</p>
+    ${clickable ? `<div class="outcomes"><button class="outcome" data-k="${START}"><span>I started over</span></button></div>` : ""}</div>`;
+  const cost = st.uses.map((u) => `${esc(u)} (${div((priceOverrides[u] ?? prices[u]?.divine) ?? 0)} div)`).join(" + ");
+  const outs = st.next.map((n) => ({ ...n, text: plan!.states[n.key] ? describeChange(lastGoal!, key === START ? undefined : s, plan!.states[n.key]!, lowLevel) : "the item is dead" }))
+    .sort((a, b) => b.p - a.p);
+  // merge identical texts for the static list; keep separate buttons when they lead to different states
+  return `<div class="step">
+    <ul class="item">${item.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+    <p class="do">Next: <b>${esc(st.action)}</b></p>
+    <p class="hint">${cost ? `Uses ${cost}. ` : "Free. "}Expected cost from here to finish: ${div(st.value)} div.</p>
+    ${st.flags.length ? `<p class="flags">⚠ ${st.flags.map(esc).join(" · ")}</p>` : ""}
+    <div class="outcomes">${outs.map((o) => clickable
+      ? `<button class="outcome" data-k="${esc(o.key)}"><span>${esc(o.text)}</span><span class="p">${pct(o.p)}</span></button>`
+      : `<div class="outcome" style="padding:6px 10px;border-radius:7px"><span>${esc(o.text)}</span><span class="p">${pct(o.p)}</span></div>`).join("")}</div>
+  </div>`;
+}
+function renderTracker() {
+  const hist = history.length ? `<p class="history">Step ${history.length + 1} · <button class="link" id="undo">↶ undo last</button> <button class="link" id="restart">restart</button></p>` : "";
+  $("now").innerHTML = hist + stepHtml(current, true);
+  $("now").querySelectorAll<HTMLButtonElement>("button.outcome").forEach((b) => b.addEventListener("click", () => { history.push(current); current = b.dataset.k!; renderTracker(); }));
+  document.getElementById("undo")?.addEventListener("click", () => { current = history.pop() ?? START; renderTracker(); });
+  document.getElementById("restart")?.addEventListener("click", () => { current = START; history = []; renderTracker(); });
+}
+
+// "Set my item": build an abstract state from the player's description.
+function renderItemForm() {
+  if (!lastGoal) return;
+  const tsel = (i: number) => `<label>${esc(lastGoal!.targets[i]!.label)}<select id="f-t${i}">
+      <option value="none">not on the item</option><option value="has">on the item</option><option value="frac">on the item, fractured</option>
+      <option value="des">on the item, desecrated</option><option value="blkL">a wrong tier below level ${lowLevel} is on it</option><option value="blkH">a wrong tier (level ${lowLevel}+) is on it</option></select></label>`;
+  const num = (id: string, label: string) => `<label>${label}<input id="${id}" type="number" min="0" max="6" value="0" /></label>`;
+  $("item-form").innerHTML = `<div class="form-grid">
+    <label>Rarity<select id="f-rar"><option value="rare">Rare</option><option value="magic">Magic</option></select></label>
+    ${lastGoal.targets.map((_, i) => tsel(i)).join("")}
+    ${num("f-pl", `Other prefixes below level ${lowLevel}`)}${num("f-ph", `Other prefixes level ${lowLevel}+`)}
+    ${num("f-sl", `Other suffixes below level ${lowLevel}`)}${num("f-sh", `Other suffixes level ${lowLevel}+`)}
+    ${num("f-fp", "Fractured other prefixes")}${num("f-fs", "Fractured other suffixes")}
+    <label>Desecration<select id="f-d"><option value="none">none</option><option value="Up">unrevealed prefix</option><option value="Us">unrevealed suffix</option>
+      <option value="Fp">another prefix is desecrated</option><option value="Fs">another suffix is desecrated</option></select></label>
+  </div>`;
+}
+$("apply-item").addEventListener("click", () => {
+  if (!lastGoal || !plan) return;
+  const v = (id: string) => (document.getElementById(id) as HTMLInputElement | HTMLSelectElement).value;
+  const s: S = { mask: 0, frac: 0, blk: 0, blkLow: 0, f: [Number(v("f-pl")), Number(v("f-ph")), Number(v("f-sl")), Number(v("f-sh"))], ff: [Number(v("f-fp")), Number(v("f-fs"))], d: { k: "none" } };
+  if (v("f-rar") === "magic") s.magic = true;
+  lastGoal.targets.forEach((_, i) => {
+    const t = v(`f-t${i}`);
+    if (t === "has" || t === "frac" || t === "des") s.mask |= 1 << i;
+    if (t === "frac") s.frac |= 1 << i;
+    if (t === "des") s.d = { k: "target", t: i };
+    if (t === "blkL" || t === "blkH") { s.blk |= 1 << i; if (t === "blkL") s.blkLow |= 1 << i; }
+  });
+  const d = v("f-d");
+  if (d === "Up" || d === "Us") s.d = { k: "unrevealed", side: (d === "Up" ? "prefix" : "suffix") as Affix, ancient: false };
+  if (d === "Fp" || d === "Fs") s.d = { k: "filler", side: (d === "Fp" ? "prefix" : "suffix") as Affix, low: false };
+  const k = stateKey(s);
+  if (plan.policy[k] || plan.states[k]) { history.push(current); current = k; renderTracker(); return; }
+  pendingJump = k;
+  solve([s]);
+});
+
+function renderSituations() {
+  if (!guide) return;
+  const card = (sit: Guide["situations"][number]) => `<div class="sit"><p class="hint">Reached in ${pct(sit.visitChance)} of crafts</p>${stepHtml(sit.key, false)}</div>`;
+  const top = [...guide.situations].sort((a, b) => b.visitChance - a.visitChance).slice(0, 12).map((x) => x.key);
+  const main = guide.situations.filter((x) => top.includes(x.key));
+  const rest = guide.situations.filter((x) => !top.includes(x.key));
+  $("situations").innerHTML = main.map(card).join("") +
+    (rest.length ? `<details class="advanced"><summary>${rest.length} less common situations</summary>${rest.map(card).join("")}</details>` : "");
+}

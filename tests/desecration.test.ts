@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { findBase, loadGameData, UNREVEALED_PREFIX, UNREVEALED_SUFFIX } from "../engine/data";
+import { findBase, UNREVEALED_PREFIX, UNREVEALED_SUFFIX } from "../engine/data";
+import { loadGameData } from "../engine/load";
 import { CraftError, exalt } from "../engine/currency";
 import { desecrate, lordOf, reveal, revealPool } from "../engine/desecration";
 import { itemKey } from "../engine/currency";

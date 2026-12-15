@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { BLOODMARK_SUFFIX, FORGEMARK_PREFIX, findBase, loadGameData } from "../engine/data";
+import { BLOODMARK_SUFFIX, FORGEMARK_PREFIX, findBase } from "../engine/data";
+import { loadGameData } from "../engine/load";
 import { CraftError, exalt } from "../engine/currency";
 import { applyMark, bloodPool, nextTier, reforge, reforgeMarginals, reforgeSample } from "../engine/reforge";
 import { fracture, whittlingChaos } from "../engine/omens";
