@@ -2,7 +2,7 @@
 // Reforging Bench as Fractured modifiers. Spec, sources and open questions: docs/mechanics/reforging.md
 
 import type { ActionResult, Bloodvial, GameData, Item, ItemMod, MarkInfo, Outcome, UsedWeight } from "./types";
-import { canonical, CraftError, merge, pick } from "./currency";
+import { canonical, CraftError, merge } from "./currency";
 import { BLOODMARK_SUFFIX, FORGEMARK_PREFIX, FORGEMARK_SUFFIX } from "./data";
 import { canSpawnOn, eligibleMods, isExact, itemTags, weightOf, type PoolEntry, type WeightOptions } from "./pool";
 
@@ -85,6 +85,8 @@ export function applyMark(data: GameData, item: Item, material: string, targetMo
   let replacement: ItemMod;
   if (mat.mark.kind === "upgrading") {
     if (item.itemLevel > UPGRADING_MAX_ITEM_LEVEL) throw new CraftError("Upgrading Forgemarks cannot be used on items higher than item level 35");
+    // The upgraded mod becomes Fractured, and "Desecrated Modifiers cannot be Fractured" (keyword text).
+    if (target.desecrated) throw new CraftError("Desecrated modifiers cannot be fractured, so they can't take an Upgrading Forgemark");
     if (!nextTier(data, item, target.id)) throw new CraftError("This modifier has no higher tier");
     replacement = { ...target, mark: mat.mark };
     uncertain = true; // tier rules for upgrades are community-sourced
@@ -92,6 +94,11 @@ export function applyMark(data: GameData, item: Item, material: string, targetMo
     if (side !== "suffix") throw new CraftError("Bloodvials replace a suffix modifier");
     if (item.mods.some((m) => m.id === BLOODMARK_SUFFIX)) throw new CraftError("An item may only have a single Bloodmark");
     replacement = { id: BLOODMARK_SUFFIX, mark: mat.mark };
+    const view: Item = { ...item, mods: item.mods.filter((m) => m !== target) };
+    // Some valid classes have no Bloodforged mods (axes, claws, flails, shields, foci; sceptre mods are tagged
+    // "scepter" in the data), and all are level 65. Refuse rather than fail at the bench.
+    if (bloodPool(data, view, mat.mark.vial!).length === 0)
+      throw new CraftError(`${material} has no Bloodforged modifier that can appear on this item`);
   } else {
     replacement = { id: side === "prefix" ? FORGEMARK_PREFIX : FORGEMARK_SUFFIX, mark: mat.mark };
   }
@@ -127,10 +134,10 @@ export function bloodPool(data: GameData, item: Item, vial: Bloodvial, opts: Wei
   return out;
 }
 
-function poolForMark(data: GameData, item: Item, mark: ItemMod, opts: WeightOptions): PoolEntry[] {
+function poolForMark(data: GameData, item: Item, mark: ItemMod, opts: ReforgeOptions): PoolEntry[] {
   const view: Item = { ...item, mods: item.mods.filter((m) => m !== mark) };
   if (mark.mark!.kind === "bloodmark") return bloodPool(data, view, mark.mark!.vial!, opts);
-  const side = data.mods[mark.id]!.affix;
+  const side = (opts.markSide ?? "kept") === "kept" ? data.mods[mark.id]!.affix : undefined;
   return eligibleMods(data, view, { affix: side, rarity: "rare", minLevel: mark.mark!.minLevel }, opts);
 }
 
@@ -146,7 +153,12 @@ function applyUpgrades(data: GameData, item: Item): Item {
   };
 }
 
-export interface ReforgeOptions extends WeightOptions { maxOutcomes?: number }
+export interface ReforgeOptions extends WeightOptions {
+  maxOutcomes?: number;
+  /** Where a Forgemark's new mod can land: "kept" = the replaced mod's side (assumed default), "either" = any side
+   *  with room. No source states which; compare both. */
+  markSide?: "kept" | "either";
+}
 
 /** Reforge at the Reforging Bench: every mark becomes a Fractured modifier. Exact distribution; marks are resolved
  *  one after another (order assumed not to matter beyond mod-group exclusion). */
@@ -155,8 +167,12 @@ export function reforge(data: GameData, item: Item, opts: ReforgeOptions = {}): 
   if (item.corrupted) throw new CraftError("Corrupted items cannot be reforged");
   const max = opts.maxOutcomes ?? 200_000;
   const used = new Map<string, UsedWeight>();
-  let uncertain = item.mods.some((m) => m.mark?.kind === "upgrading" || m.mark?.kind === "bloodmark");
-  let states: Outcome[] = [{ item: applyUpgrades(data, item), p: 1 }];
+  let uncertain = item.mods.some((m) => m.mark?.kind === "upgrading" || m.mark?.kind === "bloodmark") || opts.markSide === "either";
+  const start = applyUpgrades(data, item);
+  // Size check before enumerating: the product of the marks' pool sizes bounds the number of outcomes.
+  const estimate = start.mods.filter(isPlaceholder).reduce((n, m) => n * Math.max(1, poolForMark(data, start, m, opts).length), 1);
+  if (estimate > max) throw new CraftError(`Too many outcomes (about ${estimate}); use reforgeMarginals or reforgeSample`);
+  let states: Outcome[] = [{ item: start, p: 1 }];
   for (;;) {
     const next: Outcome[] = [];
     let done = true;
@@ -181,17 +197,33 @@ export function reforge(data: GameData, item: Item, opts: ReforgeOptions = {}): 
 }
 
 /** One random reforge, for items with many marks. */
-export function reforgeSample(data: GameData, item: Item, rng: () => number, opts: WeightOptions = {}): { item: Item; uncertain: boolean } {
+export function reforgeSample(data: GameData, item: Item, rng: () => number, opts: ReforgeOptions = {}): { item: Item; uncertain: boolean } {
   let cur = applyUpgrades(data, item);
-  let uncertain = item.mods.some((m) => m.mark?.kind === "upgrading" || m.mark?.kind === "bloodmark");
+  let uncertain = item.mods.some((m) => m.mark?.kind === "upgrading" || m.mark?.kind === "bloodmark") || opts.markSide === "either";
   for (let mark = cur.mods.find(isPlaceholder); mark; mark = cur.mods.find(isPlaceholder)) {
     const pool = poolForMark(data, cur, mark, opts);
     if (pool.length === 0) throw new CraftError("No modifier can appear for one of the marks");
     uncertain ||= pool.some((e) => !isExact(e.status));
     const total = pool.reduce((a, e) => a + e.weight, 0);
-    const chosen = pick(pool.map((e) => ({ item: { ...cur, mods: [] }, p: e.weight / total, id: e.modId })), rng) as Outcome & { id: string };
+    let r = rng() * total;
+    let chosen = pool[pool.length - 1]!;
+    for (const e of pool) {
+      if ((r -= e.weight) < 0) { chosen = e; break; }
+    }
     const m = mark;
-    cur = { ...cur, mods: cur.mods.map((x) => (x === m ? { id: chosen.id, fractured: true } : x)) };
+    cur = { ...cur, mods: cur.mods.map((x) => (x === m ? { id: chosen.modId, fractured: true } : x)) };
   }
   return { item: canonical(cur), uncertain };
+}
+
+/** For many marks: each mark's own outcome distribution, computed as if it were the only mark (other marks still
+ *  hold their slots). Exact except for mod-group clashes between the new mods, so the result is flagged. Use it for
+ *  "chance this mark gives mod X"; for joint targets use reforgeSample. */
+export function reforgeMarginals(data: GameData, item: Item, opts: ReforgeOptions = {}): { mark: ItemMod; outcomes: { modId: string; p: number }[] }[] {
+  const start = applyUpgrades(data, item);
+  return start.mods.filter(isPlaceholder).map((mark) => {
+    const pool = poolForMark(data, start, mark, opts);
+    const total = pool.reduce((a, e) => a + e.weight, 0);
+    return { mark, outcomes: pool.map((e) => ({ modId: e.modId, p: e.weight / total })) };
+  });
 }

@@ -2,7 +2,7 @@
 
 import type { ActionResult, Affix, GameData, Item, Outcome } from "./types";
 import { affixLimits, countAffixes } from "./pool";
-import { CraftError, canonical, merge } from "./currency";
+import { CraftError, canonical, isPlaceholderMod, merge } from "./currency";
 
 /** Essence name -> game item class -> possible guaranteed mod ids (data/build/essences.json, from poe2db). */
 export interface EssenceTable {
@@ -65,6 +65,7 @@ export function applyEssence(
   } else {
     if (item.rarity !== "rare") throw new CraftError(`${name} needs a rare item`);
     const targets = item.mods.filter((m) => !m.fractured && (!opts.removeAffix || data.mods[m.id]!.affix === opts.removeAffix));
+    if (targets.some((t) => isPlaceholderMod(data, t))) uncertain = true; // removing a mark/unrevealed mod: unverified
     // Assumption (unverified): removal is uniform among removable mods; if the guaranteed mod then
     // has no room, that removal is not possible (so only room-making removals are counted).
     const viable = targets.map((t) => ({ t, fit: fitting({ ...item, mods: item.mods.filter((m) => m !== t) }) })).filter((x) => x.fit.length);

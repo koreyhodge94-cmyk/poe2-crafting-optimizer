@@ -32,16 +32,30 @@ The last rule also applies to Greater/Perfect orbs and Ancient bones, which the 
 | Rule | Model | Status |
 |---|---|---|
 | Mark replaces "a modifier of your choice" | deterministic; placeholder in that slot | Text |
-| The mark keeps the replaced mod's side when reforged | reforged mod drawn from that side only | Assumed (flagged in docs; not stated anywhere) |
+| The mark keeps the replaced mod's side when reforged | default `markSide: "kept"`; `"either"` is the alternative scenario (flagged) | **Unverified**: no source says. The odds differ a lot, so the guide should show both |
 | Rare items only; not corrupted | enforced | Community ("on a Rare item") + Assumed |
 | No marking once any mod is fractured (Fracturing Orb, Essence of the Breach, an earlier reforge) | enforced | Text |
+| An item can be reforged only once | follows from the rule above | Community (conquestcapped, games.gg) + Text |
+| No item level cap on normal Forgemarks | none enforced | Text has none; some guides claim "up to item level 64" without a source (likely copied from Gnawed bones). Disputed; test in game |
+| No per-reforge cost | the Reforging Hammer is a quest item that unlocks the bench | Community |
 | Reforge result | each mark → a Fractured mod from the normal pool, same weights, mod groups respected, Greater/Perfect floor per type | Text + Community ("don't change the weights, they only remove the low tiers", conquestcapped) |
-| Several marks | resolved one after another; exact distribution (`reforge`), or `reforgeSample` for many marks | Assumed order-independence |
+| Several marks | resolved one after another; exact distribution (`reforge`) when small. With 3+ marks the outcome count explodes (~400k on a ring), so use `reforgeMarginals` (each mark's own odds, flagged) or `reforgeSample` | Assumed order-independence |
 | Unmarked mods | unchanged, not fractured | Text (only marks transform) |
 | Bloodmark | suffix only, one per item; pool = conquerors-domain suffixes with the vial's tag: Komaki `conquerors_karui_mod`, Eldra `conquerors_ezomyte_mod`, Rithva `conquerors_maraketh_mod`, Sevira `conquerors_vampire_mod` | Text + Data (vial metadata names ConquerorsReforgeKarui/Ezomyte/Maraketh/VampireJewellery match the tags). All are level 65, so items below 65 have an empty pool. **Weights unknown** (flagged) |
 | Upgrading Forgemark | the mod stays; at the bench it becomes the next tier of the same mod type, fractured; item level 35 or lower | Text + Community ("goes up one tier and becomes fractured"). Next tier ignores item level (Assumed) |
+| Upgrading Forgemark on a desecrated mod | refused | Text: "Desecrated Modifiers cannot be Fractured" |
+| Bloodvial on an item where its pool is empty | refused at marking time | Data: no Bloodforged mods for axes, claws, flails, shields, bucklers, targes, foci, quivers, rings (Sevira) or belts (Eldra); Komaki's sceptre mods are tagged `scepter`, which no base has (data typo or truly unrollable, unverified); every Bloodforged mod is level 65 |
+| Impurity and Unleash amulet mods | in both the Rithva and Sevira pools (they carry both tags) | Data |
 | Marking a desecrated mod | allowed, flagged | Unverified |
 | Marking an unrevealed desecrated mod | refused | Unverified |
+| Chaos/Annul/essences removing a mark before reforging | allowed, flagged | Unverified |
+| Omen of Whittling with marks | marks are left out of "lowest level" | Unverified, flagged |
+| Fracturing Orb on a marked item | marks can't be the fractured mod and don't count toward 4 | Unverified, flagged |
+
+## Not modelled yet
+
+- **Bloodstone of Sevira**: a jewel Bloodmark material (metadata ConquerorsReforgeVampireJewel). The data has no Bloodforged jewel mods, so its pool is unknown.
+- **The bench's 3-to-1 recipes** (poe2db Reforging_Bench, 93 recipes): 3 Lesser → 1 normal → 1 Greater for runes and essences (none to Perfect), Liquid Emotions, waystone tiers. These change what an essence effectively costs; the optimizer's shopping list should use them.
 
 ## Open questions
 

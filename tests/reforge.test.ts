@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { BLOODMARK_SUFFIX, FORGEMARK_PREFIX, findBase, loadGameData } from "../engine/data";
 import { CraftError, exalt } from "../engine/currency";
-import { applyMark, bloodPool, nextTier, reforge, reforgeSample } from "../engine/reforge";
+import { applyMark, bloodPool, nextTier, reforge, reforgeMarginals, reforgeSample } from "../engine/reforge";
+import { fracture, whittlingChaos } from "../engine/omens";
 import type { Item } from "../engine/types";
 
 const data = loadGameData();
@@ -92,5 +93,47 @@ describe("reforging", () => {
 
   it("Greater currency can't be used below its minimum modifier level", () => {
     expect(() => exalt(data, { baseId: ring, itemLevel: 30, rarity: "rare", mods: [] }, { tier: "greater" })).toThrow(/item level 35/);
+  });
+
+  it("Whittling and Fracturing ignore mark placeholders", () => {
+    const item = rareWith(ring, 5);
+    const marked = applyMark(data, item, "Vermilion Gold", item.mods[0]!.id).item;
+    const w = whittlingChaos(data, marked);
+    expect(w.uncertain).toBe(true);
+    for (const o of w.outcomes) expect(o.item.mods.some((m) => m.mark)).toBe(true);
+    const f = fracture(data, marked);
+    expect(f.uncertain).toBe(true);
+    for (const o of f.outcomes) expect(o.item.mods.find((m) => m.fractured)!.mark).toBeUndefined();
+  });
+
+  it("Upgrading Forgemark refuses desecrated mods; Bloodvials refuse empty pools", () => {
+    const item = rareWith(ring, 3, 30);
+    const t = item.mods.find((m) => nextTier(data, item, m.id))!;
+    const d: Item = { ...item, mods: item.mods.map((m) => (m === t ? { ...m, desecrated: true } : m)) };
+    expect(() => applyMark(data, d, "Crimson Silver", t.id)).toThrow(/Desecrated/);
+    const shield = Object.entries(data.bases).find(([, b]) => b.item_class === "TowerShield" && b.release_state === "released")![0];
+    const s = rareWith(shield, 4);
+    const suf = s.mods.find((m) => data.mods[m.id]!.affix === "suffix");
+    if (suf) expect(() => applyMark(data, s, "Bloodvial of Eldra", suf.id)).toThrow(/no Bloodforged/);
+    const amulet = findBase(data, "Gold Amulet");
+    const low = rareWith(amulet, 4, 60);
+    const lowSuf = low.mods.find((m) => data.mods[m.id]!.affix === "suffix")!;
+    expect(() => applyMark(data, low, "Bloodvial of Rithva", lowSuf.id)).toThrow(/no Bloodforged/);
+  });
+
+  it("three marks: refuses to enumerate quickly, marginals and side scenarios work", () => {
+    const item = rareWith(ring, 6);
+    let marked = item;
+    for (const m of item.mods.slice(0, 3)) marked = applyMark(data, marked, "Vermilion Gold", m.id).item;
+    const t0 = Date.now();
+    expect(() => reforge(data, marked)).toThrow(/reforgeMarginals/);
+    expect(Date.now() - t0).toBeLessThan(1000);
+    const mg = reforgeMarginals(data, marked);
+    expect(mg).toHaveLength(3);
+    for (const x of mg) expect(sum(x.outcomes)).toBeCloseTo(1, 9);
+    const one = applyMark(data, item, "Vermilion Gold", item.mods[0]!.id).item;
+    const either = reforge(data, one, { markSide: "either" });
+    expect(either.uncertain).toBe(true);
+    expect(sum(either.outcomes)).toBeCloseTo(1, 9);
   });
 });

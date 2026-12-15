@@ -1,7 +1,7 @@
 // Basic crafting currency. Each function returns the exact distribution of results after one use.
 // Rules, sources and open questions: docs/mechanics/basic-currency.md
 
-import type { ActionResult, Affix, GameData, Item, Outcome, Rarity, UnrevealedInfo, UsedWeight } from "./types";
+import type { ActionResult, Affix, GameData, Item, ItemMod, Outcome, Rarity, UnrevealedInfo, UsedWeight } from "./types";
 import { affixLimits, countAffixes, eligibleMods, isExact, type PoolQuery, type WeightOptions } from "./pool";
 
 export type Tier = "normal" | "greater" | "perfect";
@@ -95,6 +95,13 @@ export function exalt(data: GameData, item: Item, opts: ActionOptions = {}): Act
   return addOne(data, item, "rare", { minLevel: floor("exalted", opts.tier), affix: opts.affix }, opts);
 }
 
+/** Placeholder mods (unrevealed desecrated mods, Forgemarks, Bloodmarks). Whether plain currency can remove them is
+ *  unverified, so any result that removes one is flagged. */
+export const isPlaceholderMod = (data: GameData, m: ItemMod) => {
+  const d = data.mods[m.id]?.domain;
+  return d === "unrevealed" || d === "mark";
+};
+
 /** Modifiers a removal can hit. Fractured modifiers are locked. */
 function removable(data: GameData, item: Item, affix?: Affix) {
   return item.mods.filter((m) => !m.fractured && (!affix || data.mods[m.id]?.affix === affix));
@@ -109,7 +116,7 @@ export function annul(data: GameData, item: Item, opts: ActionOptions = {}): Act
   return {
     outcomes: merge(targets.map((t) => ({ item: canonical({ ...item, mods: item.mods.filter((m) => m !== t) }), p: 1 / targets.length }))),
     weightsUsed: [],
-    uncertain: false,
+    uncertain: targets.some((t) => isPlaceholderMod(data, t)),
   };
 }
 
@@ -120,7 +127,7 @@ export function chaos(data: GameData, item: Item, opts: ActionOptions = {}): Act
   if (targets.length === 0) throw new CraftError("No modifier can be removed");
   const outcomes: Outcome[] = [];
   const used = new Map<string, UsedWeight>();
-  let uncertain = false;
+  let uncertain = targets.some((t) => isPlaceholderMod(data, t));
   for (const t of targets) {
     const after = addOne(data, item, "rare", { ignoreMods: [t.id], minLevel: floor("chaos", opts.tier) }, opts);
     uncertain ||= after.uncertain;

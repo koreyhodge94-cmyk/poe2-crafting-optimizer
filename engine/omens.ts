@@ -2,7 +2,7 @@
 // Omen wording is quoted from the 1.0.0.4 item text. Spec and open questions: docs/mechanics/omens.md
 
 import type { ActionResult, Affix, GameData, Item, Outcome, UsedWeight } from "./types";
-import { annul, canonical, chaos, CraftError, exalt, merge, regal, type ActionOptions } from "./currency";
+import { annul, canonical, chaos, CraftError, exalt, isPlaceholderMod, merge, regal, type ActionOptions } from "./currency";
 
 function chain(data: GameData, first: ActionResult, next: (it: Item) => ActionResult | null): ActionResult {
   const outcomes: Outcome[] = [];
@@ -62,8 +62,8 @@ export function annulDesecrated(data: GameData, item: Item): ActionResult {
  *  With Sinistral/Dextral Erasure (opts.affix) the lowest mod is taken within that side only (community report,
  *  unverified, flagged). */
 export function whittlingChaos(data: GameData, item: Item, opts: ActionOptions = {}): ActionResult {
-  // An unrevealed desecrated mod has no real level; it is left out of the comparison (unverified, flagged).
-  const removable = item.mods.filter((m) => !m.fractured && !m.unrevealed && (!opts.affix || data.mods[m.id]!.affix === opts.affix));
+  // Unrevealed mods and Forgemark/Bloodmark placeholders have no real level; they are left out (unverified, flagged).
+  const removable = item.mods.filter((m) => !m.fractured && !isPlaceholderMod(data, m) && (!opts.affix || data.mods[m.id]!.affix === opts.affix));
   if (removable.length === 0) throw new CraftError("No modifier can be removed");
   const low = Math.min(...removable.map((m) => data.mods[m.id]!.level));
   const lowest = removable.filter((m) => data.mods[m.id]!.level === low);
@@ -84,7 +84,7 @@ export function whittlingChaos(data: GameData, item: Item, opts: ActionOptions =
   return {
     outcomes: merge(parts.flatMap((p) => p.outcomes)),
     weightsUsed: [...used.values()],
-    uncertain: lowest.length > 1 || !!opts.affix || item.mods.some((m) => m.unrevealed) || parts.some((p) => p.uncertain),
+    uncertain: lowest.length > 1 || !!opts.affix || item.mods.some((m) => isPlaceholderMod(data, m)) || parts.some((p) => p.uncertain),
   };
 }
 
@@ -128,7 +128,8 @@ export function fracture(data: GameData, item: Item): ActionResult {
   if (item.rarity !== "rare") throw new CraftError("Fracturing Orb needs a rare item");
   if (item.corrupted) throw new CraftError("Fracturing Orb cannot be used on a corrupted item");
   if (item.mods.some((m) => m.fractured)) throw new CraftError("Fracturing Orb cannot be used on fractured items");
-  const fracturable = item.mods.filter((m) => !m.desecrated);
+  // Marks are not modifiers yet; whether the orb can be used on a marked item at all is unverified (flagged).
+  const fracturable = item.mods.filter((m) => !m.desecrated && !isPlaceholderMod(data, m));
   if (fracturable.length < 4) throw new CraftError("Needs at least 4 fracturable modifiers");
   return {
     outcomes: fracturable.map((t) => ({
@@ -136,7 +137,7 @@ export function fracture(data: GameData, item: Item): ActionResult {
       p: 1 / fracturable.length,
     })),
     weightsUsed: [],
-    uncertain: false,
+    uncertain: item.mods.some((m) => m.mark),
   };
 }
 
