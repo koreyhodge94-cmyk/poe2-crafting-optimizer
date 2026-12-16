@@ -5,6 +5,8 @@
 // mod of their own group, how many other ("filler") mods sit on each side split by level class, and the item's
 // desecration state. Transition odds come from the real engine pools for a representative concrete item.
 
+import { buildRecipe, type Recipe, type RecipeCtx, type RecipeOptions } from "./recipe";
+import { seededRng } from "./rng";
 import type { AbyssLord, Affix, Bloodvial, BoneTier, GameData, Item, ItemMod, ModDef } from "./types";
 import { CraftError, MIN_LEVEL, type Tier } from "./currency";
 import { affixLimits, eligibleMods, type WeightOptions } from "./pool";
@@ -38,6 +40,12 @@ export interface OptimizerOptions extends WeightOptions {
   maxStates?: number;
   includeAllActions?: boolean;          // also return every action's outcome distribution per state (tests, UI alternatives)
   markSide?: "kept" | "either";
+  /** Use only methods whose rules come from the game's own text (default true). Methods that rest on community reports
+   *  or on mod pools nobody has measured (desecration, Bloodforged marks, the Reforging Bench, Vaal Orb, some omen
+   *  combinations) are left out. See isUnconfirmedRule. */
+  verifiedOnly?: boolean;
+  /** Also build a short recipe (rows keyed by what a player can see on the item), priced exactly; see recipe.ts. */
+  recipe?: boolean | RecipeOptions;
   alsoFrom?: S[];                       // extra states to solve from (the player's current item), besides a fresh base         // where a reforged Forgemark lands (unverified; default "kept", as in engine/reforge.ts)
 }
 
@@ -105,6 +113,8 @@ export interface Plan {
   converged: boolean;
   notes: string[];
   allActions?: Record<string, Step[]>;
+  /** The short recipe and the plan of following it (states it reaches, one step each). */
+  recipe?: Omit<Recipe, "fixed" | "rowOf"> & { policy: Record<string, Step>; states: Record<string, S>; rowOf: Record<string, number> };
 }
 
 const FILLER: Record<Affix, string> = { prefix: "OptimizerFillerPrefix", suffix: "OptimizerFillerSuffix" };
@@ -158,6 +168,7 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
   const lim = affixLimits(data, base, "rare");
   const magicLim = affixLimits(data, base, "magic");
   const excluded = new Set(opts.excluded ?? []);
+  const verifiedOnly = opts.verifiedOnly ?? true;
   const price = (name: string): number | undefined => (excluded.has(name) ? undefined : prices[name]?.divine);
 
   // Representative concrete mods.
@@ -378,6 +389,7 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
       try { built = build(); } catch (e) { if (e instanceof CraftError) return; throw e; }
       const alts = (Array.isArray(built) ? built : [built]).filter((d) => d.size > 0);
       if (alts.length === 0) return;
+      if (verifiedOnly && flags.some(isUnconfirmedRule)) return;
       out.push({ name, uses, cost: c + extraCost, alts, flags: inexact ? [...flags, WEIGHTS] : flags, unknown: unknownW });
     };
   }
@@ -458,7 +470,7 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
           if (m.vial && (r.affix !== "suffix" || (s.mk ?? []).some((c) => c[0] === "b") || bloodPool(data, concrete(r.s), m.vial, opts).length === 0)) continue;
           const code = m.vial ? `b:${m.vial}` : `${r.affix[0]}${m.minLevel}`;
           const next: S = { ...r.s, mk: [...(s.mk ?? []), code].sort() };
-          push(`${m.name} on ${what}`, [m.name], () => dist([{ s: next, p: 1 }]), m.vial ? ["Bloodforged weights are unknown"] : []);
+          push(`${m.name} on ${what}`, [m.name], () => dist([{ s: next, p: 1 }]), m.vial ? ["Bloodforged weights are unknown (community data has none)"] : []);
         }
     }
     if (s.mk?.length) {
@@ -538,7 +550,8 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
       const after: S = d.k === "target" ? { ...s, mask: s.mask & ~(1 << d.t), d: { k: "none" } } : { ...s, d: { k: "none" } };
       push("Orb of Annulment + Light", ["Orb of Annulment", "Omen of Light"], () => dist([{ s: after, p: 1 }]));
     }
-    // Replace-kind essences: remove a random non-fractured mod (only removals that leave room count), add the target.
+    // Replace-kind essences (game text: "Removes a random modifier and augments a Rare item with a new guaranteed
+    // modifier"): remove a random non-fractured mod (only removals that leave room count), add the target.
     // A blocker of the target's group must be the removed mod, else the essence can't add the target.
     for (const e of essenceFor) {
       if (e.kind !== "replace" || s.mask & (1 << e.target)) continue;
@@ -550,8 +563,7 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
         if (rem.length === 0) continue;
         push(`${e.name}${omen ? ` + ${omen} Crystallisation` : ""}`, [e.name, ...(omen ? [`Omen of ${omen} Crystallisation`] : [])],
           () => dist(rem.map((r) => ({ s: { ...r.s, mask: r.s.mask | (1 << e.target) }, p: 1 / rem.length }))),
-          ["the engine's replace-essence rule (which mod is removed) is community-sourced",
-            ...(omen && CORRUPTED_ESSENCES.has(e.name) ? ["which essences count as 'Corrupted' for Crystallisation omens is community-sourced"] : [])]);
+          [...(omen && CORRUPTED_ESSENCES.has(e.name) ? ["which essences count as 'Corrupted' for Crystallisation omens is community-sourced"] : [])]);
       }
     }
     // Fracturing Orb: no fractured mod, at least 4 fracturable mods (desecrated ones don't count); uniform pick.
@@ -573,10 +585,10 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
           const sides = a ? [a] : (["prefix", "suffix"] as Affix[]);
           const open = sides.filter((x) => room(s, x) > 0);
           const un = (x: S, sd: Affix): S => ({ ...x, d: { k: "unrevealed", side: sd, ancient: b.bone.tier === "ancient", ...(b.lord ? { lord: b.lord } : {}) } });
-          if (open.length > 0) push(label, uses, () => dist(open.map((x) => ({ s: un(s, x), p: 1 / open.length }))), open.length > 1 ? ["50/50 side split assumed (community)"] : []);
+          if (open.length > 0) push(label, uses, () => dist(open.map((x) => ({ s: un(s, x), p: 1 / open.length }))), [DESECRATED, ...(open.length > 1 ? ["50/50 side split assumed (community)"] : [])]);
           else {
             const rs = removals(s, a);
-            if (rs.length) push(label, uses, () => dist(rs.map((r) => ({ s: un(r.s, r.affix), p: 1 / rs.length }))), ["full item: uniform removal assumed (community)"]);
+            if (rs.length) push(label, uses, () => dist(rs.map((r) => ({ s: un(r.s, r.affix), p: 1 / rs.length }))), [DESECRATED, "full item: uniform removal assumed (community)"]);
           }
         }
     return out;
@@ -592,7 +604,7 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
       let d: Dist = dist([{ s: empty, p: 1 }]);
       for (let i = 0; i < 4; i++) d = then([...d.values()], (x) => addMod(x, {}));
       return d;
-    }, ["Alchemy is modelled as 4 random adds in a row (community description)"]);
+    }); // game text: "with 4 random modifiers" (drawn one after another by weight)
     // Orb of Transmutation: one random mod, then the magic item is a state of its own (augment / regal / essence / restart)
     for (const [tier] of tiers) {
       const minLevel = MIN_LEVEL.transmutation![tier];
@@ -831,8 +843,8 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
   // g(R) is decreasing (values only grow with R, by at most as much as R), and g(0) > 0 because every start costs
   // something. Without multi-alternative actions it is also concave (the minimum of one straight line per policy, minus
   // R), so secant steps from the right of the root stay on the right and normally only the upper end moves; actions that
-  // take the worst of several alternatives can break concavity, which the bracket handles. The root is also kept inside a bracket [lo, hi] with g(lo) > 0 > g(hi), so a step thrown off by
-  // solver tolerance or the rough first point can't send the search astray (it once crawled for 30 tries on a flat
+  // take the worst of several alternatives can break concavity, which the bracket handles. The root is also kept
+  // inside a bracket [lo, hi] with g(lo) > 0 > g(hi), so a step thrown off by solver tolerance or the rough first point can't send the search astray (it once crawled for 30 tries on a flat
   // stretch of g, where every state just restarts): see the two branches below.
   let lo = 0, glo = 0, hi = Infinity, ghi = 0, hi1 = Infinity, ghi1 = 0, last = 0; // last: which side the last try fell on (1 = lo, 2 = hi)
   const r0 = 1e6;
@@ -907,10 +919,11 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
     const m = metas[AM[a]!]!;
     return { action: m.name, uses: m.uses, cost: AC[a]!, value: qd(a, w), flags: m.flags, next };
   };
-  const stepAt = (i: number): Step | undefined => {
+  const stepAt = (i: number, pol: Int32Array = choice): Step | undefined => {
     if (i > 0 && goalAt[i]) return undefined;
-    return choice[i]! >= 0 ? toStep(choice[i]!) : { action: "Restart with a new base", uses: [], next: [], cost: 0, value: vStart, flags: [] };
+    return pol[i]! >= 0 ? toStep(pol[i]!) : { action: "Restart with a new base", uses: [], next: [], cost: 0, value: vStart, flags: [] };
   };
+  const worstPart = (a: number) => { let w = AP[a]!; for (let p = AP[a]! + 1; p < AP[a + 1]!; p++) if (qd(a, p) > qd(a, w)) w = p; return w; };
 
   // The plan lists the states it can reach from a fresh base (and the player's own item, if given), unless every
   // state was asked for. Uncertainty and price notes come from those steps.
@@ -947,13 +960,45 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
     allActions = {};
     for (let i = 1; i < n; i++) { const st: Step[] = []; for (let a = AF[i]!; a < AT[i]!; a++) st.push(toStep(a)); allActions[keys[i]!] = st; }
   }
+  let recipe: Plan["recipe"];
+  if (opts.recipe && reachable) {
+    const ctx: RecipeCtx = {
+      n, keys, stateAt: (i) => (i === 0 ? { mask: 0, frac: 0, blk: 0, blkLow: 0, f: [0, 0, 0, 0], ff: [0, 0], d: { k: "none" } } : states.get(keys[i]!)!),
+      goalAt, AF, AT, AK, AP, PE, PS, ET, EP, AS, AC, AM, actionName: (a) => metas[AM[a]!]!.name, worstPart, choice, sccStart,
+      room, targetSide: side, targetLabels: goal.targets.map((t) => t.label), basePrice: opts.basePrice, q: qv, V, R: vStart,
+    };
+    const r = buildRecipe(ctx, seededRng(20261216), opts.recipe === true ? {} : opts.recipe);
+    const rp: Record<string, Step> = {}, rs: Record<string, S> = {}, rowOf: Record<string, number> = {};
+    const seen2 = new Uint8Array(n);
+    const st2: number[] = [0];
+    seen2[0] = 1;
+    while (st2.length) {
+      const i = st2.pop()!;
+      const k = keys[i]!;
+      if (i > 0) rs[k] = states.get(k)!;
+      if (r.rowOf[i]) rowOf[k] = r.rowOf[i]!;
+      const st = stepAt(i, r.fixed);
+      if (!st) continue;
+      rp[k] = st;
+      for (const nx of st.next) { const j = idx.get(nx.key)!; if (!seen2[j]) { seen2[j] = 1; st2.push(j); } }
+    }
+    const { fixed: _f, rowOf: _r, ...rest } = r;
+    void _f; void _r;
+    recipe = { ...rest, policy: rp, states: rs, rowOf };
+  }
   return {
     expectedCost: reachable ? vStart : Infinity, policy, states: outStates, targets: goal.targets,
-    uncertain: reasons.size > 0, reasons: [...reasons], unknownWeights, converged, notes, allActions,
+    uncertain: reasons.size > 0, reasons: [...reasons], unknownWeights, converged, notes, allActions, recipe,
   };
 }
 
 const NO_ROOM = "second add had no room on some outcomes (what the game does then is unverified)";
+const DESECRATED = "desecrated-mod weights are unknown (community data has none)";
+/** A flag that says the step rests on a community report or an unmeasured mod pool, not on game text. Weight-staleness
+ *  ("measured before 1.0") and conservative modelling choices ("the worst case is assumed") are not rule flags. */
+export function isUnconfirmedRule(flag: string): boolean {
+  return /community|unverified|assumption|scenario/.test(flag) && !/the worst case is assumed/.test(flag);
+}
 
 /** How much the answer depends on weights nobody has measured (desecrated mods, some weapon classes): re-solve with the
  *  unknown weight set to each factor times the default (500). This is a sensitivity check, not an estimate. */

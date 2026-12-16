@@ -10,7 +10,9 @@ import { applyMark, MATERIALS, reforge, reforgeSample } from "../engine/reforge"
 import { applyEssence, type EssenceTable } from "../engine/essence";
 import { vaal, vaalRerollSample } from "../engine/corruption";
 import { eligibleMods } from "../engine/pool";
-import { DEAD, optimize, pricesFromCurrency, shoppingList, START, weightSensitivity, type Goal, type Plan } from "../engine/optimizer";
+import { DEAD, optimize as optimizeAll, isUnconfirmedRule, pricesFromCurrency, shoppingList, START, weightSensitivity, type Goal, type Plan } from "../engine/optimizer";
+// These tests check every mechanic, including the community-sourced ones that the app leaves out by default.
+const optimize = (...a: Parameters<typeof optimizeAll>) => optimizeAll(a[0], a[1], a[2], { verifiedOnly: false, ...a[3] });
 import type { AbyssLord, Affix, BoneTier, Item } from "../engine/types";
 
 const data = loadGameData();
@@ -195,10 +197,26 @@ describe("optimizer", () => {
     const goal: Goal = { baseId: ring, itemLevel: 82, targets: [{ label: "life", mods: life }, { label: "Ulaman res", mods: ["AbyssModArmourJewelleryUlamanSuffixLightningChaosResistance"] }] };
     const plan = optimize(data, goal, live, { basePrice: 0.05 });
     expect(plan.unknownWeights).toBe(true);
-    const sens = weightSensitivity(data, goal, live, { basePrice: 0.05 });
+    const sens = weightSensitivity(data, goal, live, { basePrice: 0.05, verifiedOnly: false });
     expect(sens.map((x) => x.factor)).toEqual([0.2, 1, 5]);
     expect(sens[1]!.expectedCost).toBeCloseTo(plan.expectedCost, 6);
     for (const x of sens) expect(Number.isFinite(x.expectedCost)).toBe(true);
+  });
+
+  it("verified-only mode (the app default) never offers a step that rests on a community rule", () => {
+    const goal = goalOf(0, 0);
+    const plan = optimizeAll(data, goal, live, { basePrice: 0.05, includeAllActions: true });
+    const all = optimize(data, goal, live, { basePrice: 0.05, includeAllActions: true });
+    const names = new Set<string>();
+    for (const steps of Object.values(plan.allActions!)) for (const st of steps) {
+      for (const f of st.flags) expect(isUnconfirmedRule(f)).toBe(false);
+      names.add(st.action);
+    }
+    expect(names.size).toBeGreaterThan(5);
+    for (const n of names) expect(n).not.toMatch(/Vaal|Collarbone|Jawbone|Rib|Cranium|Reforg|Reveal|Bloodmark|Whittling \+ .*Erasure/);
+    // leaving methods out can only cost the same or more
+    expect(plan.expectedCost).toBeGreaterThanOrEqual(all.expectedCost - 1e-6);
+    expect(Number.isFinite(plan.expectedCost)).toBe(true);
   });
 
   it("an unreachable goal costs Infinity", () => {

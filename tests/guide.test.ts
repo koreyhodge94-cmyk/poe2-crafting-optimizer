@@ -4,7 +4,9 @@ import { findBase } from "../engine/data";
 import { loadGameData } from "../engine/load";
 import { seededRng } from "../engine/rng";
 import { eligibleMods } from "../engine/pool";
-import { optimize, pricesFromCurrency, stateKey, START, type Goal, type S } from "../engine/optimizer";
+import { optimize as optimizeAll, pricesFromCurrency, stateKey, START, type Goal, type S } from "../engine/optimizer";
+// These tests check every mechanic, including the community-sourced ones that the app leaves out by default.
+const optimize = (...a: Parameters<typeof optimizeAll>) => optimizeAll(a[0], a[1], a[2], { verifiedOnly: false, ...a[3] });
 import { buildGuide, describeChange, describeState } from "../engine/guide";
 
 const data = loadGameData();
