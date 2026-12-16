@@ -641,14 +641,18 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
   };
   const qv = (c: CA) => { let w = -Infinity; for (const part of c.parts) w = Math.max(w, qPart(c.cost, part)); return w; };
   const maxIt = opts.maxIterations ?? 200000;
+  const EVAL_EVERY = 10;
   // The restart value R couples every state to START, which makes plain value iteration crawl. Instead: for a fixed R,
   // solve the states (restart costs R), compute g(R) = (best start value) - R, and find the root of g by the secant
   // method. g is concave and decreasing, so the root is the true expected cost.
   const inner = (R: number, tol: number, cap = Infinity): number => {
     const startN = itN;
     for (let i = 1; i < n; i++) if (!goalAt[i] && V[i]! > R) V[i] = R;
-    for (;;) {
+    // Modified policy iteration: between full sweeps (every action tried), cheap sweeps update each state with only
+    // its current best action (or restart). The loop only stops after a full sweep, so the fixed point is the same.
+    for (let sweep = 0; ; sweep++) {
       itN++;
+      const full = sweep % EVAL_EVERY === 0;
       let delta = 0;
       for (let o = 0; o < order.length; o++) {
         const i = order[o]!;
@@ -656,14 +660,15 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
         const cs = cacts[i]!;
         let bv = R;
         let ba = -1;
-        for (let c = 0; c < cs.length; c++) { const v = qv(cs[c]!); if (v < bv) { bv = v; ba = c; } }
+        if (full) { for (let c = 0; c < cs.length; c++) { const v = qv(cs[c]!); if (v < bv) { bv = v; ba = c; } } }
+        else if (choice[i]! >= 0) { const v = qv(cs[choice[i]!]!); if (v < bv) { bv = v; ba = choice[i]!; } }
         const old = V[i]!;
         if (old !== bv) delta = Math.max(delta, Math.abs(bv - old) / Math.max(1e-9, bv));
         V[i] = bv;
         choice[i] = ba;
       }
       tick("solve");
-      if (delta < tol || itN >= maxIt || itN - startN >= cap) break;
+      if ((full && delta < tol) || itN >= maxIt || itN - startN >= cap) break;
     }
     let sv = INF, sa = -1;
     cacts[0]!.forEach((c, k) => { const v = qv(c); if (v < sv) { sv = v; sa = k; } });
@@ -683,6 +688,7 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
     let g1 = inner(r1, tol) - r1;
     if (Math.abs(g1) <= 1e-9 * Math.max(1e-9, r1) && tol > 1e-10) g1 = inner(r1, 1e-10) - r1; // confirm at full precision
 
+    if (process.env.OPT_DEBUG) console.log("outer", outer, "R", r1, "g", g1, "tol", tol, "sweeps", itN - before);
     if (Math.abs(g1) <= 1e-9 * Math.max(1e-9, r1)) { converged = itN < maxIt; break; }
     const next = g1 === g0 ? r1 + g1 : r1 - (g1 * (r1 - r0)) / (g1 - g0);
     r0 = r1; g0 = g1;

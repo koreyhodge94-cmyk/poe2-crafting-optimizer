@@ -120,13 +120,25 @@ export function nextTier(data: GameData, item: Item, modId: string): string | un
 }
 
 /** Bloodforged pool for a vial on this item. Weights are not public: every entry uses the placeholder weight. */
+// The vial's candidate mods depend only on the game data: list them once per data set (bloodPool is called per state).
+const vialCache = new WeakMap<GameData, Map<Bloodvial, [string, GameData["mods"][string]][]>>();
+function vialCandidates(data: GameData, vial: Bloodvial) {
+  let byVial = vialCache.get(data);
+  if (!byVial) vialCache.set(data, (byVial = new Map()));
+  let list = byVial.get(vial);
+  if (!list) {
+    list = Object.entries(data.mods).filter(([, m]) => m.domain === "conquerors" && m.tags.includes(VIAL_TAG[vial]) && m.affix === "suffix");
+    byVial.set(vial, list);
+  }
+  return list;
+}
+
 export function bloodPool(data: GameData, item: Item, vial: Bloodvial, opts: WeightOptions = {}): PoolEntry[] {
   const base = data.bases[item.baseId]!;
   const tags = itemTags(data, item);
   const groupsTaken = new Set(item.mods.flatMap((m) => data.mods[m.id]!.groups));
   const out: PoolEntry[] = [];
-  for (const [id, m] of Object.entries(data.mods)) {
-    if (m.domain !== "conquerors" || !m.tags.includes(VIAL_TAG[vial]) || m.affix !== "suffix") continue;
+  for (const [id, m] of vialCandidates(data, vial)) {
     if (m.level > item.itemLevel || m.groups.some((g) => groupsTaken.has(g)) || !canSpawnOn(m, tags)) continue;
     const w = weightOf(data, base, id, opts);
     if (w.weight > 0) out.push({ modId: id, affix: "suffix", weight: w.weight, status: w.status });
