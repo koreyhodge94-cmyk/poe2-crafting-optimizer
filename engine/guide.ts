@@ -18,6 +18,14 @@ export interface Situation {
   outcomes: Outcome[];   // what can happen, grouped, most likely first
   flags: string[];
 }
+/** One line of "the plan in short": what the plan does with an item of this rarity and this many wanted mods. */
+export interface Phase {
+  rarity: "normal" | "magic" | "rare";
+  have: number;                 // wanted mods on the item
+  reach: number;                // share of crafts that get here at least once
+  actions: { name: string; share: number }[]; // what the plan does here, most common first (share of visits)
+  startOver: number;            // share of visits where the plan says start over
+}
 export interface Guide {
   expectedCost: number;
   costPercentiles: { p50: number; p90: number; p99: number };
@@ -25,12 +33,15 @@ export interface Guide {
   successRate: number;
   shopping: ShoppingLine[];
   situations: Situation[];
+  phases: Phase[];
   lowLevel: number;
   uncertain: boolean;
   reasons: string[];
   notes: string[];
 }
 
+const START_OVER = "\u0000start over";
+const popcount = (m: number) => { let c = 0; for (let x = m; x > 0; x &= x - 1) c++; return c; };
 const pct = (xs: number[], q: number) => { if (!xs.length) return NaN; const s = [...xs].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(q * s.length))]!; };
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
@@ -120,17 +131,34 @@ export function buildGuide(data: GameData, goal: Goal, plan: Plan, prices: Price
   const baseCounts: number[] = [];
   const perRun: Record<string, number[]> = {};
   const visits = new Map<string, { n: number; order: number }>();
+  // phases: (rarity, wanted mods) -> visits per action, first-visit order
+  const phaseStats = new Map<string, { rarity: Phase["rarity"]; have: number; acts: Map<string, number>; total: number; reached: number; order: number }>();
   let ok = 0;
   for (let r = 0; r < runs; r++) {
     let k = START;
     let cost = 0, bases = 0, step = 0;
     const counts: Record<string, number> = {};
     const seen = new Set<string>();
+    const seenPhase = new Set<string>();
     let done = false;
     for (; step < 20000; step++) {
       if (isGoal(plan.states[k])) { done = true; break; }
       const st = plan.policy[k];
       if (k !== START && !seen.has(k)) { seen.add(k); const v = visits.get(k) ?? { n: 0, order: 0 }; v.n++; v.order += step; visits.set(k, v); }
+      {
+        const s = plan.states[k];
+        const rarity: Phase["rarity"] = k === START ? "normal" : s?.magic ? "magic" : "rare";
+        const have = s && s.mask > 0 ? popcount(s.mask) : 0;
+        if (k !== DEAD && (s ? s.mask >= 0 : k === START)) {
+          const pk = `${rarity}|${have}`;
+          let ps = phaseStats.get(pk);
+          if (!ps) { ps = { rarity, have, acts: new Map(), total: 0, reached: 0, order: 0 }; phaseStats.set(pk, ps); }
+          const name = !st || st.next.length === 0 ? START_OVER : st.action;
+          ps.acts.set(name, (ps.acts.get(name) ?? 0) + 1);
+          ps.total++;
+          if (!seenPhase.has(pk)) { seenPhase.add(pk); ps.reached++; ps.order += step; }
+        }
+      }
       if (!st || st.next.length === 0) { k = START; continue; }
       if (k === START) bases++;
       cost += st.cost;
@@ -169,6 +197,13 @@ export function buildGuide(data: GameData, goal: Goal, plan: Plan, prices: Price
     situations.push({ key: k, visitChance: chance, order: v.order / v.n, item: describeState(goal, s, low), action: st.next.length ? st.action : "Start over with a new base (this item isn't worth more currency)", uses: st.uses, stepCost: st.cost, outcomes: outcomesOf(goal, plan, s, st.next, low, st.action), flags: st.flags });
   }
   situations.sort((a, b) => a.order - b.order);
+  const phases: Phase[] = [...phaseStats.values()].filter((p) => p.reached / Math.max(1, runs) >= minVisit)
+    .sort((a, b) => a.order / a.reached - b.order / b.reached)
+    .map((p) => {
+      const acts = [...p.acts].sort((a, b) => b[1] - a[1]);
+      return { rarity: p.rarity, have: p.have, reach: p.reached / runs, startOver: (p.acts.get(START_OVER) ?? 0) / p.total,
+        actions: acts.filter(([n]) => n !== START_OVER).map(([name, c]) => ({ name, share: c / p.total })) };
+    });
   return {
     expectedCost: plan.expectedCost,
     costPercentiles: { p50: pct(costs, 0.5), p90: pct(costs, 0.9), p99: pct(costs, 0.99) },
@@ -176,6 +211,7 @@ export function buildGuide(data: GameData, goal: Goal, plan: Plan, prices: Price
     successRate: ok / runs,
     shopping,
     situations,
+    phases,
     lowLevel: low,
     uncertain: plan.uncertain,
     reasons: plan.reasons,

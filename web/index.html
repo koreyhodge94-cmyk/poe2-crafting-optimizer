@@ -37,9 +37,11 @@
 
       <details class="advanced">
         <summary>Options</summary>
-        <label><input type="checkbox" id="sensitivity" checked /> Show how much the answer depends on weights nobody has measured</label>
         <label>Don't use these items (comma separated) <input id="excluded" placeholder="e.g. Fracturing Orb, Omen of Light" /></label>
-        <label>Where a reforged Forgemark lands (unverified in game)
+        <label><input type="checkbox" id="sensitivity" checked /> Give the cost as a range when some mods have no measured weight (takes longer)</label>
+        <label><input type="checkbox" id="advanced" /> Also use methods whose rules come from player reports, not the game's own text
+          (desecration with bones, the Reforging Bench, Vaal Orb, Whittling with Erasure, Greater Exaltation with a side omen). They can be cheaper, but they aren't confirmed.</label>
+        <label id="mark-side-row" class="hidden">Where a reforged Forgemark lands (not confirmed)
           <select id="mark-side"><option value="kept">Same side as the mod it replaced</option><option value="either">Either side</option></select>
         </label>
       </details>
@@ -50,34 +52,30 @@
     </section>
 
     <section class="card hidden" id="result">
-      <h2>2. The plan</h2>
+      <h2>2. Your plan</h2>
       <div id="summary"></div>
-      <div id="warnings"></div>
-      <h3>Shopping list</h3>
-      <p class="hint">Average use per finished item. "90% of crafts" means 9 in 10 crafts need this many or fewer. Click a price to change it, then recalculate.</p>
+      <h3>What to buy</h3>
+      <p class="hint">"To be safe" is enough for 9 crafts in 10. You can change a price and recalculate.</p>
       <table id="shopping"></table>
       <button id="recalc" class="secondary hidden">Recalculate with my prices</button>
+      <h3>The plan in short</h3>
+      <ol id="phases" class="phases"></ol>
+      <div id="warnings"></div>
     </section>
 
     <section class="card hidden" id="tracker">
-      <h2>3. Craft it step by step</h2>
-      <p class="hint">Do the step shown, then click what happened to your item. If you went off the plan, describe your item under "Set my item".</p>
+      <h2>3. Craft it with me</h2>
+      <p class="hint">Do what the card says, then tap what happened. The card always shows the cheapest next move for your item.</p>
       <div id="now"></div>
       <details id="set-item" class="advanced">
-        <summary>Set my item</summary>
+        <summary>Something else happened? Describe your item</summary>
         <div id="item-form"></div>
         <button id="apply-item" class="secondary">Use this item</button>
       </details>
     </section>
-
-    <section class="card hidden" id="all-steps">
-      <h2>4. All situations you're likely to meet</h2>
-      <p class="hint">The 12 most common situations, in the order they usually come up. Less common ones (at least 2 in 100 crafts) are below.</p>
-      <div id="situations"></div>
-    </section>
   </main>
   <footer>
-    Odds come from community-measured spawn weights (Craft of Exile / Prohibited Library), checked against 1.0 game data. Anything not verified is marked.
+    Odds use the community's measured mod weights (Craft of Exile / Prohibited Library data) matched to 1.0 game data. GGG doesn't publish weights, so no tool can confirm them exactly.
   </footer>
   <script type="module" src="./main.ts"></script>
 </body>

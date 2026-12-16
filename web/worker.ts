@@ -83,7 +83,7 @@ self.onmessage = async (ev: MessageEvent<ToWorker>) => {
       const onProgress = (q: { phase: "explore" | "solve"; states: number; sweeps: number; seconds: number }) => post({ type: "progress",
         text: stage + (q.phase === "explore" ? `Mapping every way the item can change: ${fmt(q.states)} item states so far (${q.seconds.toFixed(0)} s)…`
           : `Finding the cheapest plan over ${fmt(q.states)} item states: pass ${fmt(q.sweeps)} (${q.seconds.toFixed(0)} s)…`) });
-      const opts = { maxStates: MAX_STATES, onProgress, basePrice: m.basePrice, essences, essenceText, excluded: m.excluded, markSide: m.markSide, ...(m.alsoFrom ? { alsoFrom: m.alsoFrom } : {}) };
+      const opts = { maxStates: MAX_STATES, onProgress, basePrice: m.basePrice, essences, essenceText, excluded: m.excluded, markSide: m.markSide, verifiedOnly: m.verifiedOnly, ...(m.alsoFrom ? { alsoFrom: m.alsoFrom } : {}) };
       post({ type: "progress", text: "Working out the cheapest plan…" });
       const plan = optimize(data, m.goal, p, opts);
       post({ type: "progress", text: "Writing the guide…" });

@@ -14,7 +14,7 @@ export interface BaseInfo { id: string; name: string; itemClass: string; limits:
 export type ToWorker =
   | { type: "init"; baseUrl: string }
   | { type: "targets"; baseId: string; itemLevel: number }
-  | { type: "solve"; goal: Goal; basePrice: number; priceOverrides: Record<string, number>; excluded: string[]; markSide: "kept" | "either"; alsoFrom?: S[]; sensitivity: boolean };
+  | { type: "solve"; goal: Goal; basePrice: number; priceOverrides: Record<string, number>; excluded: string[]; markSide: "kept" | "either"; alsoFrom?: S[]; sensitivity: boolean; verifiedOnly: boolean };
 
 export type FromWorker =
   | { type: "ready"; bases: BaseInfo[]; pricesFetchedAt: string | null; prices: Prices }

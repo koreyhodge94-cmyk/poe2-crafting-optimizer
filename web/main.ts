@@ -1,7 +1,7 @@
 // The guide page: pick a base and mods, solve in a worker, then show the summary, shopping list, an interactive
 // step-by-step tracker and every likely situation.
 import { VAAL_HIT, describeChange, describeState, type Guide } from "../engine/guide";
-import { START, DEAD, stateKey, type Goal, type Prices, type S, type Target } from "../engine/optimizer";
+import { START, DEAD, isUnconfirmedRule, stateKey, type Goal, type Prices, type S, type Target } from "../engine/optimizer";
 import type { Affix } from "../engine/types";
 import type { BaseInfo, FromWorker, TargetOption, ToWorker } from "./api";
 
@@ -79,7 +79,6 @@ function onWorker(ev: MessageEvent<FromWorker>) {
     else { current = START; history = []; }
     pendingJump = undefined;
     renderTracker();
-    renderSituations();
   } else if (m.type === "sensitivity") {
     setBusy(false);
     status(`Done in ${m.seconds.toFixed(1)} s.`);
@@ -199,41 +198,39 @@ function solve(alsoFrom?: S[]) {
     const want = chosen.filter((c) => c.opt.affix === a).length;
     if (want > b.limits.rare[a]) { status(`You picked ${want} ${a}es, but a rare ${b.name} can have at most ${b.limits.rare[a]}. Remove ${want - b.limits.rare[a]}.`); return; }
   }
+  // In the default (confirmed methods only) mode, desecrated and Bloodforged mods can't be made.
+  const special = chosen.filter((c) => c.opt.source !== "normal");
+  if (special.length && !$<HTMLInputElement>("advanced").checked) {
+    status(`${special.map((c) => c.label).join(", ")} can only come from ${special.some((c) => c.opt.source === "desecrated") ? "desecration (bones)" : "Bloodforged marks"}, whose rules aren't confirmed by the game. To plan it anyway, open Options and tick "Also use methods whose rules come from player reports".`);
+    return;
+  }
   setBusy(true);
   status("Starting…");
   send({
     type: "solve", goal: lastGoal, basePrice, priceOverrides,
     excluded: $<HTMLInputElement>("excluded").value.split(",").map((s) => s.trim()).filter(Boolean),
     markSide: $<HTMLSelectElement>("mark-side").value as "kept" | "either", sensitivity: $<HTMLInputElement>("sensitivity").checked,
+    verifiedOnly: !$<HTMLInputElement>("advanced").checked,
     ...(alsoFrom ? { alsoFrom } : {}),
   });
 }
 $("solve").addEventListener("click", () => solve());
+$("advanced").addEventListener("change", () => $("mark-side-row").classList.toggle("hidden", !$<HTMLInputElement>("advanced").checked));
 $("recalc").addEventListener("click", () => solve());
 
 // ---- results -----------------------------------------------------------------------------------------------------
 function renderResult(sens?: { factor: number; expectedCost: number; start: string }[]) {
   $("result").classList.remove("hidden");
   if (!plan || !guide || !Number.isFinite(plan.expectedCost)) {
-    $("summary").innerHTML = `<p class="big">Not possible</p><p>No combination of the currency available reaches all of these mods on this base. Check the item level and that the mods can roll together.</p>`;
-    $("warnings").innerHTML = "";
-    $("shopping").innerHTML = "";
-    ["tracker", "all-steps"].forEach((id) => $(id).classList.add("hidden"));
+    $("summary").innerHTML = `<p class="big">Not possible</p><p>No combination of the currency available reaches all of these mods on this base. Check the item level and that the mods can roll together${$<HTMLInputElement>("advanced").checked ? "" : ", or allow the unconfirmed methods under Options"}.</p>`;
+    ["warnings", "shopping", "phases"].forEach((id) => { $(id).innerHTML = ""; });
+    $("tracker").classList.add("hidden");
     return;
   }
+  renderSummary(sens);
   const g = guide;
-  $("summary").innerHTML = `
-    <div class="stats">
-      <div><span>Average cost</span><b class="big">${div(g.expectedCost)} div</b></div>
-      <div><span>Half of crafts cost at most</span><b>${div(g.costPercentiles.p50)} div</b></div>
-      <div><span>9 in 10 crafts cost at most</span><b>${div(g.costPercentiles.p90)} div</b></div>
-      <div><span>Bases used (average / 90%)</span><b>${g.bases.average.toFixed(1)} / ${g.bases.p90}</b></div>
-    </div>
-    ${g.successRate < 1 ? `<p class="warn">${(100 * (1 - g.successRate)).toFixed(1)}% of the simulated crafts did not finish within the step limit, so the "at most" figures above are too low. Treat them as a lower bound.</p>` : ""}
-    <p class="hint">"Low" mods below mean modifier level under ${g.lowLevel}, which is below every tier you accept. Hold Alt in game to see a mod's level.</p>`;
-  renderWarnings(sens);
-  $("shopping").innerHTML = `<tr><th>Item</th><th class="num">Price (div)</th><th class="num">Average</th><th class="num">90% of crafts</th><th class="num">Average cost (div)</th></tr>` +
-    g.shopping.map((l) => `<tr><td>${esc(l.name)}${l.thinMarket ? `<span class="tag warn">thin market</span>` : ""}</td>
+  $("shopping").innerHTML = `<tr><th>Item</th><th class="num">Price (div)</th><th class="num">Average</th><th class="num">To be safe</th><th class="num">Average spend (div)</th></tr>` +
+    g.shopping.map((l) => `<tr><td>${esc(l.name)}${l.thinMarket ? `<span class="tag warn" title="Few trades on poe.ninja, so the price may be off">few trades</span>` : ""}</td>
       <td class="num">${l.name === "Base item" ? div(l.unitPrice) : `<input data-n="${esc(l.name)}" type="number" step="any" min="0" value="${l.unitPrice}" />`}</td>
       <td class="num">${l.average.toFixed(1)}</td><td class="num">${l.p90}</td><td class="num">${div(l.averageCost)}</td></tr>`).join("");
   $("shopping").querySelectorAll<HTMLInputElement>("input").forEach((inp) => inp.addEventListener("change", () => {
@@ -242,24 +239,59 @@ function renderResult(sens?: { factor: number; expectedCost: number; start: stri
     priceOverrides[inp.dataset.n!] = v;
     $("recalc").classList.remove("hidden");
   }));
-  ["tracker", "all-steps"].forEach((id) => $(id).classList.remove("hidden"));
+  renderPhases();
+  renderWarnings();
+  $("tracker").classList.remove("hidden");
   renderItemForm();
 }
 
-/** The caveats box; called again when the unknown-weights check arrives (without touching price inputs or the tracker). */
+/** The top box: cost (a range when some weights are unmeasured), budget, and one line on how sure the plan is. */
+function renderSummary(sens?: { factor: number; expectedCost: number; start: string }[]) {
+  if (!guide || !plan) return;
+  const g = guide;
+  const costs = sens?.map((x) => x.expectedCost).filter(Number.isFinite) ?? [];
+  const lo = costs.length ? Math.min(...costs, g.expectedCost) : g.expectedCost, hi = costs.length ? Math.max(...costs, g.expectedCost) : g.expectedCost;
+  const range = hi > lo * 1.02 ? `<p class="hint">Somewhere between <b>${div(lo)}</b> and <b>${div(hi)}</b> div, because ${plan.unknownWeights ? "a few mods that can roll on this base have never been measured" : "some weights are uncertain"}. ${div(g.expectedCost)} div is the most likely.</p>`
+    : plan.unknownWeights && !sens ? `<p class="hint">Working out a cost range for the few mods nobody has measured…</p>` : "";
+  const advanced = $<HTMLInputElement>("advanced").checked;
+  $("summary").innerHTML = `
+    <div class="stats">
+      <div><span>Average cost</span><b class="big">${div(g.expectedCost)} div</b></div>
+      <div><span>Bring this much to finish 9 times in 10</span><b>${div(g.costPercentiles.p90)} div</b></div>
+      <div><span>Half of crafts cost at most</span><b>${div(g.costPercentiles.p50)} div</b></div>
+      <div><span>Bases you'll use (average)</span><b>${g.bases.average.toFixed(1)}</b></div>
+    </div>
+    ${range}
+    <p class="${advanced ? "warn" : "ok"}">${advanced
+      ? "This plan may use methods whose rules come from player reports. Those steps are marked on their card."
+      : "✔ Uses only crafting methods whose rules come from the game's own item text."}</p>
+    ${g.successRate < 1 ? `<p class="warn">${(100 * (1 - g.successRate)).toFixed(1)}% of simulated crafts didn't finish within the step limit, so treat the budget as a minimum.</p>` : ""}`;
+}
+
+/** "The plan in short": one line per kind of item the craft goes through (rarity and how many wanted mods). */
+function renderPhases() {
+  if (!guide || !lastGoal) return;
+  const T = lastGoal.targets.length;
+  const what = (p: Guide["phases"][number]) => p.rarity === "normal" ? "A new (normal) base"
+    : `${p.rarity === "magic" ? "Magic" : "Rare"} item with ${p.have === 0 ? "none" : p.have === T ? "all" : `${p.have}`} of your ${T} mods`;
+  const lines = guide.phases.filter((p) => p.reach >= 0.02).map((p) => {
+    const main = p.actions.filter((a) => a.share >= 0.15).map((a) => a.name);
+    const doIt = main.length ? main.map(esc).join(", or ") : "";
+    const over = p.startOver >= 0.05 ? `${doIt ? "; " : ""}${p.startOver >= 0.95 ? "start over with a new base" : `start over when it rolled badly (about ${pct(p.startOver)} of the time)`}` : "";
+    return `<li><span class="when">${esc(what(p))}</span><span class="do">${doIt}${over}</span></li>`;
+  });
+  $("phases").innerHTML = lines.join("") || "<li>Follow the cards below.</li>";
+}
+
+/** Notes, folded away: nothing here is needed to follow the plan. */
 function renderWarnings(sens?: { factor: number; expectedCost: number; start: string }[]) {
   if (!guide) return;
-  const g = guide;
-  // Group "<action>: <reason>" by reason so each caveat is listed once with the steps it affects.
-  const byReason = new Map<string, Set<string>>();
-  for (const r of g.reasons) { const i = r.indexOf(": "); const act = i > 0 ? r.slice(0, i) : ""; const why = i > 0 ? r.slice(i + 2) : r; (byReason.get(why) ?? byReason.set(why, new Set()).get(why)!).add(act); }
-  const reasons = [...byReason].map(([why, acts]) => `${why[0]!.toUpperCase()}${why.slice(1)}${acts.size ? ` (${[...acts].filter(Boolean).join(", ")})` : ""}`);
-  const notes = g.notes;
-  let w = "";
-  if (reasons.length) w += `<div class="warnbox"><b>Not fully verified.</b> Parts of this plan rely on:<ul>${reasons.map((r) => `<li>${esc(r)}</li>`).join("")}</ul></div>`;
-  if (sens?.length) w += `<div class="warnbox"><b>Unknown weights.</b> Some mods have no measured weight. If they are 5× rarer or 5× more common than assumed, the average cost becomes: ${sens.map((s) => `${s.factor}× → ${div(s.expectedCost)} div (starts with ${esc(s.start)})`).join("; ")}.</div>`;
-  if (notes.length) w += `<details class="advanced"><summary>Notes about this plan</summary><ul>${notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></details>`;
-  $("warnings").innerHTML = w;
+  if (sens) renderSummary(sens);
+  const notes = guide.notes.filter((n) => !/weightSensitivity/.test(n));
+  $("warnings").innerHTML = `<details class="advanced"><summary>How this was worked out</summary><ul>
+    <li>The planner compares every confirmed crafting method${$<HTMLInputElement>("advanced").checked ? " (and the unconfirmed ones you allowed)" : ""} for every state your item can be in, and picks the cheapest on average.</li>
+    <li>Mod odds use the community's measured weights (Craft of Exile / Prohibited Library). GGG doesn't publish weights; some were measured before 1.0 changed the mod, and a few were never measured.</li>
+    ${notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></details>`;
 }
 
 // ---- tracker -----------------------------------------------------------------------------------------------------
@@ -275,17 +307,23 @@ function stepHtml(key: string, clickable: boolean) {
     <p class="do"><b>Start over with a new base.</b> Spending more on this item costs more on average than starting fresh.</p>
     ${clickable ? `<div class="outcomes"><button class="outcome" data-k="${START}"><span>I started over</span></button></div>` : ""}</div>`;
   const cost = st.uses.map((u) => `${esc(u)} (${div((priceOverrides[u] ?? prices[u]?.divine) ?? 0)} div)`).join(" + ");
-  const outs = st.next.map((n) => ({ ...n, text: n.key !== DEAD && plan!.states[n.key] ? (st.action === "Vaal Orb" ? VAAL_HIT : describeChange(lastGoal!, key === START ? undefined : s, plan!.states[n.key]!, lowLevel)) : st.action === "Vaal Orb" ? "misses: the item is corrupted and can't be changed again, start over" : "the item can no longer reach the goal: start over" }))
-    .sort((a, b) => b.p - a.p);
-  // merge identical texts for the static list; keep separate buttons when they lead to different states
+  const textOf = (k: string) => k !== DEAD && plan!.states[k] ? (st.action === "Vaal Orb" ? VAAL_HIT : describeChange(lastGoal!, key === START ? undefined : s, plan!.states[k]!, lowLevel))
+    : st.action === "Vaal Orb" ? "misses: the item is corrupted and can't be changed again, start over" : "the item can no longer reach the goal: start over";
+  const endsHere = (k: string) => k === DEAD || (k !== START && plan!.policy[k] !== undefined && !plan!.policy[k]!.next.length);
+  const outs = st.next.map((n) => ({ ...n, text: textOf(n.key) + (endsHere(n.key) && !/start over/.test(textOf(n.key)) ? " → start over with a new base" : "") })).sort((a, b) => b.p - a.p);
+  const unconfirmed = st.flags.filter(isUnconfirmedRule);
+  const btn = (o: { key: string; text: string; p: number }) => clickable
+    ? `<button class="outcome" data-k="${esc(o.key)}"><span>${esc(o.text)}</span><span class="p">${pct(o.p)}</span></button>`
+    : `<div class="outcome" style="padding:6px 10px;border-radius:7px"><span>${esc(o.text)}</span><span class="p">${pct(o.p)}</span></div>`;
+  const top = outs.slice(0, 3), rest = outs.slice(3);
   return `<div class="step">
     <ul class="item">${item.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
-    <p class="do">Next: <b>${esc(st.action)}</b></p>
-    <p class="hint">${cost ? `Uses ${cost}. ` : "Free. "}Expected cost from here to finish: ${div(st.value)} div.</p>
-    ${st.flags.length ? `<p class="flags">⚠ ${st.flags.map(esc).join(" · ")}</p>` : ""}
-    <div class="outcomes">${outs.map((o) => clickable
-      ? `<button class="outcome" data-k="${esc(o.key)}"><span>${esc(o.text)}</span><span class="p">${pct(o.p)}</span></button>`
-      : `<div class="outcome" style="padding:6px 10px;border-radius:7px"><span>${esc(o.text)}</span><span class="p">${pct(o.p)}</span></div>`).join("")}</div>
+    <p class="do">Do this: <b>${esc(st.action)}</b></p>
+    <p class="hint">${cost ? `Uses ${cost}. ` : "Free. "}On average ${div(st.value)} div more to finish from here.</p>
+    ${unconfirmed.length ? `<p class="flags">Not confirmed by the game: ${unconfirmed.map(esc).join(" · ")}</p>` : ""}
+    <p class="what">What happened? <span class="hint">(In game, hold Alt over the item to see each mod's level.)</span></p>
+    <div class="outcomes">${top.map(btn).join("")}</div>
+    ${rest.length ? `<details class="more-outcomes"><summary>${rest.length} less likely result${rest.length > 1 ? "s" : ""} (${pct(rest.reduce((a, o) => a + o.p, 0))} together)</summary><div class="outcomes">${rest.map(btn).join("")}</div></details>` : ""}
   </div>`;
 }
 function renderTracker() {
@@ -348,12 +386,3 @@ $("apply-item").addEventListener("click", () => {
   solve([s]);
 });
 
-function renderSituations() {
-  if (!guide) return;
-  const card = (sit: Guide["situations"][number]) => `<div class="sit"><p class="hint">Reached in ${pct(sit.visitChance)} of crafts</p>${stepHtml(sit.key, false)}</div>`;
-  const top = [...guide.situations].sort((a, b) => b.visitChance - a.visitChance).slice(0, 12).map((x) => x.key);
-  const main = guide.situations.filter((x) => top.includes(x.key));
-  const rest = guide.situations.filter((x) => !top.includes(x.key));
-  $("situations").innerHTML = main.map(card).join("") +
-    (rest.length ? `<details class="advanced"><summary>${rest.length} less common situations</summary>${rest.map(card).join("")}</details>` : "");
-}
