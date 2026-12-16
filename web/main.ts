@@ -48,6 +48,7 @@ let lastBase: BaseInfo | undefined;
 let plan: Extract<FromWorker, { type: "solved" }>["plan"] | undefined;
 let guide: Guide | undefined;
 let lowLevel = 0;
+let planProblems: string[] = [];
 const priceOverrides: Record<string, number> = {};
 let current = START;
 let history: string[] = [];
@@ -62,11 +63,15 @@ async function loadLivePrices() {
     const r = await fetch(new URL(`prices-live.json?t=${Date.now()}`, document.baseURI).href, { cache: "no-store" });
     if (!r.ok) return;
     const d = await r.json() as { fetchedAt?: string; prices?: Record<string, [number, number]> };
-    if (!d?.prices || typeof d.fetchedAt !== "string" || !Number.isFinite(Date.parse(d.fetchedAt))) return;
+    if (!d?.prices || typeof d.prices !== "object" || typeof d.fetchedAt !== "string" || !Number.isFinite(Date.parse(d.fetchedAt))) return;
+    // never let an old live file override newer built-in prices, and ignore one the refresh stopped updating 2 days ago
+    const at = Date.parse(d.fetchedAt);
+    if ((snapshotAt && at <= snapshotAt) || Date.now() - at > 48 * 3600e3) return;
     send({ type: "livePrices", prices: d.prices, fetchedAt: d.fetchedAt });
   } catch { /* keep the built-in snapshot */ }
 }
 let priceTimer: number | undefined;
+let snapshotAt = 0;
 function showPriceAge(fetchedAt: string) {
   const draw = () => {
     const mins = Math.max(0, Math.round((Date.now() - Date.parse(fetchedAt)) / 60000));
@@ -87,12 +92,14 @@ function onWorker(ev: MessageEvent<FromWorker>) {
     bases = m.bases;
     prices = m.prices;
     $("base-list").innerHTML = bases.map((b) => `<option value="${esc(b.name)}">${esc(b.itemClass)}</option>`).join("");
+    snapshotAt = m.pricesFetchedAt ? Date.parse(m.pricesFetchedAt) || 0 : 0;
     if (m.pricesFetchedAt) showPriceAge(m.pricesFetchedAt); else $("prices-date").textContent = "price date unknown";
     if ($("status").textContent === "Loading game data…") status("");
     void loadLivePrices();
   } else if (m.type === "prices") {
     prices = m.prices;
     showPriceAge(m.fetchedAt);
+    if (plan) status("Prices were just updated from poe.ninja. Click \"Find the cheapest way\" again to plan with them.");
   } else if (m.type === "targets") {
     options = m.options;
     renderTargetPicker();
@@ -102,6 +109,7 @@ function onWorker(ev: MessageEvent<FromWorker>) {
     plan = m.plan;
     guide = m.guide;
     lowLevel = m.lowLevel;
+    planProblems = m.problems ?? [];
     // While the unknown-weights check runs, the guide is readable and Cancel stops only the check.
     if (!m.sensitivityPending) setBusy(false);
     status(m.sensitivityPending ? `Guide ready in ${m.seconds.toFixed(1)} s. Checking how much unknown weights matter…` : `Done in ${m.seconds.toFixed(1)} s.`);
@@ -299,6 +307,7 @@ function renderSummary(sens?: { factor: number; expectedCost: number; start: str
     <p class="${advanced ? "warn" : "ok"}">${advanced
       ? "This plan may use methods whose rules come from player reports. Those steps are marked on their card."
       : "✔ Uses only crafting methods whose rules come from the game's own item text."}</p>
+    ${planProblems.length ? `<p class="warn">Heads up: even after re-planning, this plan ${planProblems.map(esc).join("; and ")}. There may be no gentler way to craft this with the methods the game confirms.</p>` : ""}
     ${g.successRate < 0.999 ? `<p class="warn">${(100 * (1 - g.successRate)).toFixed(1)}% of simulated crafts didn't finish within the step limit, so treat the budget as a minimum.</p>` : ""}`;
 }
 
@@ -361,20 +370,28 @@ function stepHtml(key: string, clickable: boolean) {
   // the most likely of them; the next card describes the item, and "Describe your item" covers any mismatch.
   const nextName = (k: string) => { const t = plan!.states[k]; if (t && t.mask === ALL && !t.magic && t.d.k !== "unrevealed") return "done"; return plan!.policy[k]?.action ?? ""; };
   const wantedOnly = (txt: string) => {
-    // a wrong (too low) tier of a wanted mod counts as nothing gained; the next card says so if it matters
-    const bits = txt.split(", ").filter((b) => !/you don't need|no change you care about|wrong tier/.test(b));
+    const bits = txt.split(", ").filter((b) => !/you don't need|no change you care about/.test(b));
     return bits.length ? bits.join(", ") : "";
   };
   const groups = new Map<string, { key: string; p: number; best: number; text: string }>();
   for (const n of st.next) {
     if (endsHere(n.key)) continue;
     const w = wantedOnly(textOf(n.key)), na = nextName(n.key);
-    const g = groups.get(na + "|" + w) ?? { key: n.key, p: 0, best: 0, text: "" };
+    // Only results that leave the item the same in everything the plan can act on (wanted mods, blocked or fractured
+    // mods, open prefix and suffix slots, desecration, marks) share a button: they differ only in the level of mods you
+    // don't need. Review finding: merging more than that could send the player down the wrong path.
+    const t = plan!.states[n.key]!;
+    const shape = [t.magic ? 1 : 0, t.mask, t.frac, t.blk, t.blkLow, t.f[0] + t.f[1], t.f[2] + t.f[3], t.ff[0], t.ff[1], JSON.stringify(t.d), (t.mk ?? []).join(",")].join("|");
+    const gk = na + "|" + w + "|" + shape;
+    const g = groups.get(gk) ?? { key: n.key, p: 0, best: 0, text: "" };
     g.p += n.p;
     if (n.p > g.best) { g.best = n.p; g.key = n.key; }
     const again = na === st.action;
-    g.text = (w || (again ? "nothing you want yet" : "only mods you don't need")) + (na === "done" ? " → done!" : again ? ` → ${st.action} again` : ` → next: ${na}`);
-    groups.set(na + "|" + w, g);
+    // what changed, without the level of mods you don't need (results that differ only in that share this button)
+    const plainText = textOf(n.key).replace(/ \((?:level below \d+|level \d+\+|all (?:below )?level \d+\+?)\)/g, "");
+    const said = /^no change you care about$/.test(plainText) ? (again ? "nothing you want yet" : "no change you care about") : plainText;
+    g.text = said + (na === "done" ? " → done!" : again ? ` → ${st.action} again` : ` → next: ${na}`);
+    groups.set(gk, g);
   }
   const keep = [...groups.values()].sort((a, b) => b.p - a.p);
   const binP = st.next.filter((n) => endsHere(n.key)).reduce((a, n) => a + n.p, 0);

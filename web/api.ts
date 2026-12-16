@@ -22,6 +22,6 @@ export type FromWorker =
   | { type: "targets"; options: TargetOption[] }
   | { type: "prices"; prices: Prices; fetchedAt: string; count: number }
   | { type: "progress"; text: string }
-  | { type: "solved"; plan: Pick<Plan, "expectedCost" | "policy" | "states" | "uncertain" | "reasons" | "notes" | "converged" | "unknownWeights">; guide: Guide; lowLevel: number; seconds: number; sensitivityPending: boolean }
+  | { type: "solved"; plan: Pick<Plan, "expectedCost" | "policy" | "states" | "uncertain" | "reasons" | "notes" | "converged" | "unknownWeights">; guide: Guide; lowLevel: number; seconds: number; sensitivityPending: boolean; problems: string[] }
   | { type: "sensitivity"; sensitivity: { factor: number; expectedCost: number; start: string }[]; seconds: number }
   | { type: "error"; message: string };

@@ -23,11 +23,15 @@ const EQUIPMENT = new Set(["Amulet", "Ring", "Belt", "Body Armour", "Helmet", "G
   "One Hand Mace", "Two Hand Mace", "Spear", "Quarterstaff", "Bow", "Crossbow", "Wand", "Staff", "Sceptre", "Talisman", "Jewel",
   "One Hand Sword", "Two Hand Sword", "One Hand Axe", "Two Hand Axe", "Dagger", "Claw", "Flail"]);
 
+/** Names of every crafting item in the game data: a live price file can only set prices for these. */
+const knownNames = new Set<string>();
+
 async function init(baseUrl: string) {
   const get = async (n: string) => { const r = await fetch(new URL(`${n}.json`, baseUrl)); if (!r.ok) throw new Error(`Could not load ${n}.json`); return r.json(); };
   const [mods, bases, weights, enchants, currency, ess, report] = await Promise.all(["mods", "bases", "weights", "enchants", "currency", "essences", "report"].map(get));
   data = buildGameData({ mods, bases, weights, enchants });
   prices = pricesFromCurrency(currency);
+  for (const c of Object.values<{ name: string }>(currency)) knownNames.add(c.name);
   essences = ess;
   for (const c of Object.values<{ name: string; description: string | null }>(currency)) if (c.description) essenceText[c.name] = c.description;
   const seen = new Set<string>();
@@ -77,8 +81,12 @@ self.onmessage = async (ev: MessageEvent<ToWorker>) => {
       // their snapshot price, so a thin hour on poe.ninja never makes an item look free or unavailable.
       const next: Prices = { ...prices };
       let count = 0;
-      for (const [name, [divine, low]] of Object.entries(m.prices))
+      for (const [name, v] of Object.entries(m.prices ?? {})) {
+        if (!Object.prototype.hasOwnProperty.call(prices, name) && !knownNames.has(name)) continue; // only items the app knows
+        if (!Array.isArray(v)) continue;
+        const [divine, low] = v;
         if (typeof divine === "number" && divine > 0 && Number.isFinite(divine)) { next[name] = { divine, lowVolume: !!low }; count++; }
+      }
       prices = next;
       post({ type: "prices", prices, fetchedAt: m.fetchedAt, count });
     }
@@ -96,7 +104,7 @@ self.onmessage = async (ev: MessageEvent<ToWorker>) => {
       post({ type: "progress", text: "Working out the cheapest plan…" });
       // Plan, then check it (few bases, no orb wasted on an item that is then thrown away); re-plan if it fails.
       const checked = planWithChecks(data, m.goal, p, opts, 10000, (_e, i) => {
-        stage = i === 0 ? "" : `The first plan threw away too many items, so I'm planning again (try ${i + 1} of ${EFFORT_STEPS.length}). `;
+        stage = i === 0 ? "" : `The first plan used too many bases or threw items away too often, so I'm planning again (try ${i + 1} of ${EFFORT_STEPS.length}). `;
         if (i > 0) post({ type: "progress", text: stage });
       });
       const plan = checked.plan;
@@ -107,7 +115,7 @@ self.onmessage = async (ev: MessageEvent<ToWorker>) => {
       post({
         type: "solved",
         plan: { expectedCost: plan.expectedCost, policy: plan.policy, states: plan.states, uncertain: plan.uncertain, reasons: plan.reasons, notes: plan.notes, converged: plan.converged, unknownWeights: plan.unknownWeights },
-        guide: guide!, lowLevel: lowLevel(data, m.goal), seconds: (performance.now() - t0) / 1000, sensitivityPending: pending,
+        guide: guide!, lowLevel: lowLevel(data, m.goal), seconds: (performance.now() - t0) / 1000, sensitivityPending: pending, problems: checked.passed ? [] : checked.problems,
       });
       if (pending) {
         stage = "Guide ready. Now checking how much unknown weights matter (2 more solves): ";
