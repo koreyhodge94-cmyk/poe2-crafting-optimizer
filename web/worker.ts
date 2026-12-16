@@ -89,13 +89,19 @@ self.onmessage = async (ev: MessageEvent<ToWorker>) => {
       post({ type: "progress", text: "Writing the guide…" });
       const rng = seededRng(12345);
       const guide = Number.isFinite(plan.expectedCost) ? buildGuide(data, m.goal, plan, p, m.basePrice, rng, 10000, 0.02) : undefined;
-      let sensitivity;
-      if (m.sensitivity && plan.unknownWeights) { stage = "Checking how much unknown weights matter (2 more solves). "; post({ type: "progress", text: stage }); sensitivity = weightSensitivity(data, m.goal, p, opts, [0.2, 1, 5], plan); }
+      const pending = Boolean(m.sensitivity && plan.unknownWeights && guide);
+      // The guide goes out first; the unknown-weights check (2 more full solves) follows, so big crafts aren't held up.
       post({
         type: "solved",
         plan: { expectedCost: plan.expectedCost, policy: plan.policy, states: plan.states, uncertain: plan.uncertain, reasons: plan.reasons, notes: plan.notes, converged: plan.converged, unknownWeights: plan.unknownWeights },
-        guide: guide!, lowLevel: lowLevel(data, m.goal), sensitivity, seconds: (performance.now() - t0) / 1000,
+        guide: guide!, lowLevel: lowLevel(data, m.goal), seconds: (performance.now() - t0) / 1000, sensitivityPending: pending,
       });
+      if (pending) {
+        stage = "Guide ready. Now checking how much unknown weights matter (2 more solves): ";
+        post({ type: "progress", text: stage });
+        const sensitivity = weightSensitivity(data, m.goal, p, opts, [0.2, 1, 5], plan);
+        post({ type: "sensitivity", sensitivity, seconds: (performance.now() - t0) / 1000 });
+      }
     }
   } catch (e) {
     post({ type: "error", message: e instanceof Error ? e.message : String(e) });

@@ -71,14 +71,19 @@ function onWorker(ev: MessageEvent<FromWorker>) {
     plan = m.plan;
     guide = m.guide;
     lowLevel = m.lowLevel;
-    setBusy(false);
-    status(`Done in ${m.seconds.toFixed(1)} s.`);
-    renderResult(m.sensitivity);
+    // While the unknown-weights check runs, the guide is readable and Cancel stops only the check.
+    if (!m.sensitivityPending) setBusy(false);
+    status(m.sensitivityPending ? `Guide ready in ${m.seconds.toFixed(1)} s. Checking how much unknown weights matter…` : `Done in ${m.seconds.toFixed(1)} s.`);
+    renderResult();
     if (pendingJump && plan.policy[pendingJump]) { history = []; current = pendingJump; }
     else { current = START; history = []; }
     pendingJump = undefined;
     renderTracker();
     renderSituations();
+  } else if (m.type === "sensitivity") {
+    setBusy(false);
+    status(`Done in ${m.seconds.toFixed(1)} s.`);
+    renderWarnings(m.sensitivity);
   }
 }
 startWorker();
@@ -186,16 +191,7 @@ function renderResult(sens?: { factor: number; expectedCost: number; start: stri
     </div>
     ${g.successRate < 1 ? `<p class="warn">${(100 * (1 - g.successRate)).toFixed(1)}% of the simulated crafts did not finish within the step limit, so the "at most" figures above are too low. Treat them as a lower bound.</p>` : ""}
     <p class="hint">"Low" mods below mean modifier level under ${g.lowLevel}, which is below every tier you accept. Hold Alt in game to see a mod's level.</p>`;
-  // Group "<action>: <reason>" by reason so each caveat is listed once with the steps it affects.
-  const byReason = new Map<string, Set<string>>();
-  for (const r of g.reasons) { const i = r.indexOf(": "); const act = i > 0 ? r.slice(0, i) : ""; const why = i > 0 ? r.slice(i + 2) : r; (byReason.get(why) ?? byReason.set(why, new Set()).get(why)!).add(act); }
-  const reasons = [...byReason].map(([why, acts]) => `${why[0]!.toUpperCase()}${why.slice(1)}${acts.size ? ` (${[...acts].filter(Boolean).join(", ")})` : ""}`);
-  const notes = g.notes;
-  let w = "";
-  if (reasons.length) w += `<div class="warnbox"><b>Not fully verified.</b> Parts of this plan rely on:<ul>${reasons.map((r) => `<li>${esc(r)}</li>`).join("")}</ul></div>`;
-  if (sens?.length) w += `<div class="warnbox"><b>Unknown weights.</b> Some mods have no measured weight. If they are 5× rarer or 5× more common than assumed, the average cost becomes: ${sens.map((s) => `${s.factor}× → ${div(s.expectedCost)} div (starts with ${esc(s.start)})`).join("; ")}.</div>`;
-  if (notes.length) w += `<details class="advanced"><summary>Notes about this plan</summary><ul>${notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></details>`;
-  $("warnings").innerHTML = w;
+  renderWarnings(sens);
   $("shopping").innerHTML = `<tr><th>Item</th><th class="num">Price (div)</th><th class="num">Average</th><th class="num">90% of crafts</th><th class="num">Average cost (div)</th></tr>` +
     g.shopping.map((l) => `<tr><td>${esc(l.name)}${l.thinMarket ? `<span class="tag warn">thin market</span>` : ""}</td>
       <td class="num">${l.name === "Base item" ? div(l.unitPrice) : `<input data-n="${esc(l.name)}" type="number" step="any" min="0" value="${l.unitPrice}" />`}</td>
@@ -208,6 +204,22 @@ function renderResult(sens?: { factor: number; expectedCost: number; start: stri
   }));
   ["tracker", "all-steps"].forEach((id) => $(id).classList.remove("hidden"));
   renderItemForm();
+}
+
+/** The caveats box; called again when the unknown-weights check arrives (without touching price inputs or the tracker). */
+function renderWarnings(sens?: { factor: number; expectedCost: number; start: string }[]) {
+  if (!guide) return;
+  const g = guide;
+  // Group "<action>: <reason>" by reason so each caveat is listed once with the steps it affects.
+  const byReason = new Map<string, Set<string>>();
+  for (const r of g.reasons) { const i = r.indexOf(": "); const act = i > 0 ? r.slice(0, i) : ""; const why = i > 0 ? r.slice(i + 2) : r; (byReason.get(why) ?? byReason.set(why, new Set()).get(why)!).add(act); }
+  const reasons = [...byReason].map(([why, acts]) => `${why[0]!.toUpperCase()}${why.slice(1)}${acts.size ? ` (${[...acts].filter(Boolean).join(", ")})` : ""}`);
+  const notes = g.notes;
+  let w = "";
+  if (reasons.length) w += `<div class="warnbox"><b>Not fully verified.</b> Parts of this plan rely on:<ul>${reasons.map((r) => `<li>${esc(r)}</li>`).join("")}</ul></div>`;
+  if (sens?.length) w += `<div class="warnbox"><b>Unknown weights.</b> Some mods have no measured weight. If they are 5× rarer or 5× more common than assumed, the average cost becomes: ${sens.map((s) => `${s.factor}× → ${div(s.expectedCost)} div (starts with ${esc(s.start)})`).join("; ")}.</div>`;
+  if (notes.length) w += `<details class="advanced"><summary>Notes about this plan</summary><ul>${notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></details>`;
+  $("warnings").innerHTML = w;
 }
 
 // ---- tracker -----------------------------------------------------------------------------------------------------
