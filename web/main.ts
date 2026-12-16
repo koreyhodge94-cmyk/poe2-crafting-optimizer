@@ -51,6 +51,9 @@ let lowLevel = 0;
 const priceOverrides: Record<string, number> = {};
 let current = START;
 let history: string[] = [];
+/** The craft log: one entry per tapped result, kept in step with `history` (undo removes the last one). */
+let craftLog: { action: string; result: string; cost: number }[] = [];
+let solvedBasePrice = 0;
 let pendingJump: string | undefined;
 
 function onWorker(ev: MessageEvent<FromWorker>) {
@@ -77,6 +80,7 @@ function onWorker(ev: MessageEvent<FromWorker>) {
     renderResult();
     if (pendingJump && plan.policy[pendingJump]) { history = []; current = pendingJump; }
     else { current = START; history = []; }
+    craftLog = [];
     pendingJump = undefined;
     renderTracker();
   } else if (m.type === "sensitivity") {
@@ -188,6 +192,7 @@ function solve(alsoFrom?: S[]) {
   if (!b || !chosen.length) return;
   const bpRaw = $<HTMLInputElement>("base-price").value.trim();
   const basePrice = Number(bpRaw);
+  solvedBasePrice = basePrice;
   if (bpRaw === "" || !Number.isFinite(basePrice) || basePrice < 0) { status("Enter what one base item costs you (in divines; 0 only if you really have spare bases)."); return; }
   const targets: Target[] = chosen.map((c) => ({ label: `${c.label} (T${c.minTier + 1}+)`, mods: c.opt.tiers.slice(0, c.minTier + 1).map((t) => t.id) }));
   lastSides = chosen.map((c) => c.opt.affix);
@@ -274,7 +279,8 @@ function renderPhases() {
   const T = lastGoal.targets.length;
   const what = (p: Guide["phases"][number]) => p.rarity === "normal" ? "A new (normal) base"
     : `${p.rarity === "magic" ? "Magic" : "Rare"} item with ${p.have === 0 ? "none" : p.have === T ? "all" : `${p.have}`} of your ${T} mods`;
-  const lines = guide.phases.filter((p) => p.reach >= 0.02).map((p) => {
+  const rank = { normal: 0, magic: 1, rare: 2 } as Record<string, number>;
+  const lines = guide.phases.filter((p) => p.reach >= 0.02).sort((a, b) => (rank[a.rarity] ?? 3) - (rank[b.rarity] ?? 3) || a.have - b.have).map((p) => {
     const main = p.actions.filter((a) => a.share >= 0.15).map((a) => a.name);
     const doIt = main.length ? main.map(esc).join(", or ") : "";
     const over = p.startOver >= 0.05 ? `${doIt ? "; " : ""}${p.startOver >= 0.95 ? "start over with a new base" : `start over when it rolled badly (about ${pct(p.startOver)} of the time)`}` : "";
@@ -291,7 +297,16 @@ function renderWarnings(sens?: { factor: number; expectedCost: number; start: st
   $("warnings").innerHTML = `<details class="advanced"><summary>How this was worked out</summary><ul>
     <li>The planner compares every confirmed crafting method${$<HTMLInputElement>("advanced").checked ? " (and the unconfirmed ones you allowed)" : ""} for every state your item can be in, and picks the cheapest on average.</li>
     <li>Mod odds use the community's measured weights (Craft of Exile / Prohibited Library). GGG doesn't publish weights; some were measured before 1.0 changed the mod, and a few were never measured.</li>
-    ${notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></details>`;
+    ${notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></details>
+    <details class="advanced"><summary>Help make crafts cheaper: tests you can do in game</summary>
+    <p class="hint">Some methods are left out because their rules come only from player reports. Each test below settles one rule. Tell us the result and, if it matches, those methods can be switched on for everyone. Use cheap items: the result is the same.</p>
+    <ol class="tests">
+      <li><b>Reforging side.</b> Put a Forgemark on a <i>prefix</i> of a cheap rare and reforge it at the Reforging Bench. Does the new mod always stay a prefix? Do it 5 times (also with a suffix).</li>
+      <li><b>Lord omens at the Well of Souls.</b> Use a bone with an Omen of the Sovereign (or another lord omen), then reveal at the Well of Souls. Are all 3 choices from that lord? Do it 3 times.</li>
+      <li><b>Whittling with Erasure.</b> On a rare with 2 prefixes and 2 suffixes, use Omen of Whittling and Omen of Sinistral Erasure together with a Chaos Orb. Note which mod was removed and its level (hold Alt). Is it always the lowest-level <i>prefix</i>? Do it 5 times.</li>
+      <li><b>Greater Exaltation with a side omen.</b> Use Omen of Greater Exaltation with Omen of Sinistral Exaltation on a rare with 2 open prefixes. Do both new mods land as prefixes?</li>
+      <li><b>Vaal Orb on a ring or amulet.</b> Use 20 Vaal Orbs on cheap rare rings. How many changed the ring's existing mods? Players report about 1 in 4 on other items, but nobody has checked rings and amulets.</li>
+    </ol></details>`;
 }
 
 // ---- tracker -----------------------------------------------------------------------------------------------------
@@ -305,7 +320,8 @@ function stepHtml(key: string, clickable: boolean) {
   if (!st) return `<div class="step"><ul class="item">${item.map((x) => `<li>${esc(x)}</li>`).join("")}</ul><p>This item isn't covered by the plan. Use "Set my item" to plan from it.</p></div>`;
   if (!st.next.length || key === DEAD) return `<div class="step"><ul class="item">${item.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
     <p class="do"><b>Start over with a new base.</b> Spending more on this item costs more on average than starting fresh.</p>
-    ${clickable ? `<div class="outcomes"><button class="outcome" data-k="${START}"><span>I started over</span></button></div>` : ""}</div>`;
+    ${clickable ? `<div class="outcomes"><button class="outcome" data-k="${START}" data-a="Start over" data-r="new base" data-c="0"><span>I started over</span></button></div>` : ""}</div>`;
+  const stepCost = st.uses.reduce((a, u) => a + ((priceOverrides[u] ?? prices[u]?.divine) ?? 0), 0) + (key === START ? solvedBasePrice : 0);
   const cost = st.uses.map((u) => `${esc(u)} (${div((priceOverrides[u] ?? prices[u]?.divine) ?? 0)} div)`).join(" + ");
   const textOf = (k: string) => k !== DEAD && plan!.states[k] ? (st.action === "Vaal Orb" ? VAAL_HIT : describeChange(lastGoal!, key === START ? undefined : s, plan!.states[k]!, lowLevel))
     : st.action === "Vaal Orb" ? "misses: the item is corrupted and can't be changed again, start over" : "the item can no longer reach the goal: start over";
@@ -313,7 +329,7 @@ function stepHtml(key: string, clickable: boolean) {
   const outs = st.next.map((n) => ({ ...n, text: textOf(n.key) + (endsHere(n.key) && !/start over/.test(textOf(n.key)) ? " → start over with a new base" : "") })).sort((a, b) => b.p - a.p);
   const unconfirmed = st.flags.filter(isUnconfirmedRule);
   const btn = (o: { key: string; text: string; p: number }) => clickable
-    ? `<button class="outcome" data-k="${esc(o.key)}"><span>${esc(o.text)}</span><span class="p">${pct(o.p)}</span></button>`
+    ? `<button class="outcome" data-k="${esc(o.key)}" data-a="${esc(st.action)}" data-r="${esc(o.text)}" data-c="${stepCost}"><span>${esc(o.text)}</span><span class="p">${pct(o.p)}</span></button>`
     : `<div class="outcome" style="padding:6px 10px;border-radius:7px"><span>${esc(o.text)}</span><span class="p">${pct(o.p)}</span></div>`;
   const top = outs.slice(0, 3), rest = outs.slice(3);
   return `<div class="step">
@@ -329,9 +345,32 @@ function stepHtml(key: string, clickable: boolean) {
 function renderTracker() {
   const hist = history.length ? `<p class="history">Step ${history.length + 1} · <button class="link" id="undo">↶ undo last</button> <button class="link" id="restart">restart</button></p>` : "";
   $("now").innerHTML = hist + stepHtml(current, true);
-  $("now").querySelectorAll<HTMLButtonElement>("button.outcome").forEach((b) => b.addEventListener("click", () => { history.push(current); current = b.dataset.k!; renderTracker(); }));
-  document.getElementById("undo")?.addEventListener("click", () => { current = history.pop() ?? START; renderTracker(); });
-  document.getElementById("restart")?.addEventListener("click", () => { current = START; history = []; renderTracker(); });
+  $("now").innerHTML += logHtml();
+  $("now").querySelectorAll<HTMLButtonElement>("button.outcome").forEach((b) => b.addEventListener("click", () => {
+    history.push(current); current = b.dataset.k!;
+    craftLog.push({ action: b.dataset.a ?? "", result: b.dataset.r ?? "", cost: Number(b.dataset.c) || 0 });
+    renderTracker();
+  }));
+  document.getElementById("undo")?.addEventListener("click", () => { current = history.pop() ?? START; craftLog.pop(); renderTracker(); });
+  document.getElementById("restart")?.addEventListener("click", () => { current = START; history = []; craftLog = []; renderTracker(); });
+  document.getElementById("copy-log")?.addEventListener("click", () => {
+    navigator.clipboard?.writeText(logText()).then(() => { const b = document.getElementById("copy-log"); if (b) b.textContent = "Copied"; }, () => {});
+  });
+}
+function logText() {
+  const spent = craftLog.reduce((a, e) => a + e.cost, 0);
+  return craftLog.map((e, i) => `${i + 1}. ${e.action}: ${e.result}${e.cost ? ` (${div(e.cost)} div)` : ""}`).join("\n")
+    + `\nSpent so far: ${div(spent)} div. Plan average for the whole craft: ${plan ? div(plan.expectedCost) : "?"} div.`;
+}
+/** What you've done so far, with the currency it used, so you can compare with the plan or share it. */
+function logHtml() {
+  if (!craftLog.length) return "";
+  const spent = craftLog.reduce((a, e) => a + e.cost, 0);
+  const bases = craftLog.filter((e, i) => i === 0 || e.action === "Start over").length;
+  return `<details class="craft-log"><summary>Your craft log: ${craftLog.length} step${craftLog.length > 1 ? "s" : ""}, ${div(spent)} div spent, ${bases} base${bases > 1 ? "s" : ""} used</summary>
+    <ol>${craftLog.map((e) => `<li><b>${esc(e.action)}</b>: ${esc(e.result)}${e.cost ? ` <span class="hint">(${div(e.cost)} div)</span>` : ""}</li>`).join("")}</ol>
+    <p class="hint">Spending more than the average is normal on unlucky runs: 1 craft in 10 costs more than the "to be safe" amount above.</p>
+    <button class="secondary" id="copy-log">Copy log</button></details>`;
 }
 
 // "Set my item": build an abstract state from the player's description.
@@ -381,7 +420,7 @@ $("apply-item").addEventListener("click", () => {
     if (lim && sideCount(a) > lim[a]) { msg(`That is ${sideCount(a)} ${a}es, but a ${s.magic ? "magic" : "rare"} item of this base can have at most ${lim[a]}. Check the counts.`); return; }
   if (!s.magic && s.mask === (1 << lastGoal.targets.length) - 1 && s.d.k !== "unrevealed") { msg("That item already has every mod you want: it's finished."); return; }
   const k = stateKey(s);
-  if (plan.policy[k] || plan.states[k]) { history.push(current); current = k; renderTracker(); return; }
+  if (plan.policy[k] || plan.states[k]) { history.push(current); current = k; craftLog.push({ action: "Set my item", result: "described the item by hand", cost: 0 }); renderTracker(); return; }
   pendingJump = k;
   solve([s]);
 });

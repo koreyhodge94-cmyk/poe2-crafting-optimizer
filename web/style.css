@@ -76,3 +76,8 @@ td input { width: 90px; text-align: right; }
 .step .what { margin: 12px 0 0; font-weight: 600; }
 .more-outcomes { margin-top: 8px; }
 .more-outcomes summary { cursor: pointer; color: var(--muted, #a59f95); font-size: .92em; }
+.craft-log { margin-top: 14px; }
+.craft-log summary { cursor: pointer; color: var(--muted, #aaa); }
+.craft-log ol { margin: 8px 0; padding-left: 22px; font-size: 0.92em; }
+.what .hint { font-weight: normal; }
+.tests li { margin: 6px 0; }
