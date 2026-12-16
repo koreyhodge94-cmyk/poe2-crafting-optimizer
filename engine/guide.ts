@@ -24,7 +24,7 @@ export interface Phase {
   have: number;                 // wanted mods on the item
   reach: number;                // share of crafts that get here at least once
   actions: { name: string; share: number }[]; // what the plan does here, most common first (share of visits)
-  startOver: number;            // share of visits where the plan says start over
+  startOver: number;            // share of arrivals at this stage that end in starting over (per arrival, not per orb used)
 }
 export interface Guide {
   expectedCost: number;
@@ -132,7 +132,7 @@ export function buildGuide(data: GameData, goal: Goal, plan: Plan, prices: Price
   const perRun: Record<string, number[]> = {};
   const visits = new Map<string, { n: number; order: number }>();
   // phases: (rarity, wanted mods) -> visits per action, first-visit order
-  const phaseStats = new Map<string, { rarity: Phase["rarity"]; have: number; acts: Map<string, number>; total: number; reached: number; order: number }>();
+  const phaseStats = new Map<string, { rarity: Phase["rarity"]; have: number; acts: Map<string, number>; total: number; reached: number; order: number; entries: number; restarts: number }>();
   let ok = 0;
   for (let r = 0; r < runs; r++) {
     let k = START;
@@ -140,6 +140,7 @@ export function buildGuide(data: GameData, goal: Goal, plan: Plan, prices: Price
     const counts: Record<string, number> = {};
     const seen = new Set<string>();
     const seenPhase = new Set<string>();
+    let prevPk = "";
     let done = false;
     for (; step < 20000; step++) {
       if (isGoal(plan.states[k])) { done = true; break; }
@@ -152,10 +153,12 @@ export function buildGuide(data: GameData, goal: Goal, plan: Plan, prices: Price
         if (k !== DEAD && (s ? s.mask >= 0 : k === START)) {
           const pk = `${rarity}|${have}`;
           let ps = phaseStats.get(pk);
-          if (!ps) { ps = { rarity, have, acts: new Map(), total: 0, reached: 0, order: 0 }; phaseStats.set(pk, ps); }
+          if (!ps) { ps = { rarity, have, acts: new Map(), total: 0, reached: 0, order: 0, entries: 0, restarts: 0 }; phaseStats.set(pk, ps); }
           const name = !st || st.next.length === 0 ? START_OVER : st.action;
           ps.acts.set(name, (ps.acts.get(name) ?? 0) + 1);
           ps.total++;
+          if (pk !== prevPk) { ps.entries++; prevPk = pk; }
+          if (name === START_OVER) { ps.restarts++; prevPk = ""; }
           if (!seenPhase.has(pk)) { seenPhase.add(pk); ps.reached++; ps.order += step; }
         }
       }
@@ -201,7 +204,7 @@ export function buildGuide(data: GameData, goal: Goal, plan: Plan, prices: Price
     .sort((a, b) => a.order / a.reached - b.order / b.reached)
     .map((p) => {
       const acts = [...p.acts].sort((a, b) => b[1] - a[1]);
-      return { rarity: p.rarity, have: p.have, reach: p.reached / runs, startOver: (p.acts.get(START_OVER) ?? 0) / p.total,
+      return { rarity: p.rarity, have: p.have, reach: p.reached / runs, startOver: p.restarts / Math.max(1, p.entries),
         actions: acts.filter(([n]) => n !== START_OVER).map(([name, c]) => ({ name, share: c / p.total })) };
     });
   return {

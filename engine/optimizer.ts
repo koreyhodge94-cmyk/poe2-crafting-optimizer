@@ -457,7 +457,9 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
 
     // Reforging: mark mods (the player's choice), then reforge. Once a mark is on the item the model offers only more
     // marks or the reforge (a restriction: whether other currency interacts with marks is unverified).
-    if (s.frac === 0 && s.ff[0] + s.ff[1] === 0) {
+    // In verified-only mode the reforge itself is left out (its side rule is unconfirmed), so marks would only lead to
+    // dead-end states (review: ~95% of a small goal's states). Skip marking entirely.
+    if (!verifiedOnly && s.frac === 0 && s.ff[0] + s.ff[1] === 0) {
       const choices = new Map<string, { r: Removal; what: string }>();
       for (const r of removals(s)) {
         if (r.low === "target" || r.low === "unrevealed" || (s.d.k === "filler" && desKey(r.s.d) === "-")) continue; // desecrated: unverified, skipped

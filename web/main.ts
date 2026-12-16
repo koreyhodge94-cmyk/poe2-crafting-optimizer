@@ -192,7 +192,6 @@ function solve(alsoFrom?: S[]) {
   if (!b || !chosen.length) return;
   const bpRaw = $<HTMLInputElement>("base-price").value.trim();
   const basePrice = Number(bpRaw);
-  solvedBasePrice = basePrice;
   if (bpRaw === "" || !Number.isFinite(basePrice) || basePrice < 0) { status("Enter what one base item costs you (in divines; 0 only if you really have spare bases)."); return; }
   const targets: Target[] = chosen.map((c) => ({ label: `${c.label} (T${c.minTier + 1}+)`, mods: c.opt.tiers.slice(0, c.minTier + 1).map((t) => t.id) }));
   lastSides = chosen.map((c) => c.opt.affix);
@@ -211,6 +210,7 @@ function solve(alsoFrom?: S[]) {
   }
   setBusy(true);
   status("Starting…");
+  solvedBasePrice = basePrice;
   send({
     type: "solve", goal: lastGoal, basePrice, priceOverrides,
     excluded: $<HTMLInputElement>("excluded").value.split(",").map((s) => s.trim()).filter(Boolean),
@@ -270,7 +270,7 @@ function renderSummary(sens?: { factor: number; expectedCost: number; start: str
     <p class="${advanced ? "warn" : "ok"}">${advanced
       ? "This plan may use methods whose rules come from player reports. Those steps are marked on their card."
       : "✔ Uses only crafting methods whose rules come from the game's own item text."}</p>
-    ${g.successRate < 1 ? `<p class="warn">${(100 * (1 - g.successRate)).toFixed(1)}% of simulated crafts didn't finish within the step limit, so treat the budget as a minimum.</p>` : ""}`;
+    ${g.successRate < 0.999 ? `<p class="warn">${(100 * (1 - g.successRate)).toFixed(1)}% of simulated crafts didn't finish within the step limit, so treat the budget as a minimum.</p>` : ""}`;
 }
 
 /** "The plan in short": one line per kind of item the craft goes through (rarity and how many wanted mods). */
@@ -281,7 +281,7 @@ function renderPhases() {
     : `${p.rarity === "magic" ? "Magic" : "Rare"} item with ${p.have === 0 ? "none" : p.have === T ? "all" : `${p.have}`} of your ${T} mods`;
   const rank = { normal: 0, magic: 1, rare: 2 } as Record<string, number>;
   const lines = guide.phases.filter((p) => p.reach >= 0.02).sort((a, b) => (rank[a.rarity] ?? 3) - (rank[b.rarity] ?? 3) || a.have - b.have).map((p) => {
-    const main = p.actions.filter((a) => a.share >= 0.15).map((a) => a.name);
+    const main = p.actions.filter((a, i) => i === 0 || a.share >= 0.15).slice(0, 3).map((a) => a.name);
     const doIt = main.length ? main.map(esc).join(", or ") : "";
     const over = p.startOver >= 0.05 ? `${doIt ? "; " : ""}${p.startOver >= 0.95 ? "start over with a new base" : `start over when it rolled badly (about ${pct(p.startOver)} of the time)`}` : "";
     return `<li><span class="when">${esc(what(p))}</span><span class="do">${doIt}${over}</span></li>`;
@@ -366,8 +366,8 @@ function logText() {
 function logHtml() {
   if (!craftLog.length) return "";
   const spent = craftLog.reduce((a, e) => a + e.cost, 0);
-  const bases = craftLog.filter((e, i) => i === 0 || e.action === "Start over").length;
-  return `<details class="craft-log"><summary>Your craft log: ${craftLog.length} step${craftLog.length > 1 ? "s" : ""}, ${div(spent)} div spent, ${bases} base${bases > 1 ? "s" : ""} used</summary>
+  const bases = craftLog.filter((e, i) => (i === 0 && e.action !== "Set my item") || (e.action === "Start over" && i < craftLog.length - 1)).length;
+  return `<details class="craft-log"><summary>Your craft log: ${craftLog.length} step${craftLog.length > 1 ? "s" : ""}, ${div(spent)} div spent, ${bases} base${bases === 1 ? "" : "s"} used</summary>
     <ol>${craftLog.map((e) => `<li><b>${esc(e.action)}</b>: ${esc(e.result)}${e.cost ? ` <span class="hint">(${div(e.cost)} div)</span>` : ""}</li>`).join("")}</ol>
     <p class="hint">Spending more than the average is normal on unlucky runs: 1 craft in 10 costs more than the "to be safe" amount above.</p>
     <button class="secondary" id="copy-log">Copy log</button></details>`;

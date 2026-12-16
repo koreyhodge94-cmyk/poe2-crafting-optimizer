@@ -213,7 +213,11 @@ describe("optimizer", () => {
       names.add(st.action);
     }
     expect(names.size).toBeGreaterThan(5);
-    for (const n of names) expect(n).not.toMatch(/Vaal|Collarbone|Jawbone|Rib|Cranium|Reforg|Reveal|Bloodmark|Whittling \+ .*Erasure/);
+    for (const n of names) expect(n).not.toMatch(/Vaal|Collarbone|Jawbone|Rib|Cranium|Reforg|Reveal|Bloodmark|Whittling \+ .*Erasure| on (the|a) /);
+    // a step without any flag can still lead somewhere unconfirmed: no reachable state may carry a reforging mark
+    for (const s of Object.values(plan.states)) expect(s?.mk).toBeUndefined();
+    // a step without any flag can still lead somewhere unconfirmed: no reachable state may carry a reforging mark
+    for (const s of Object.values(plan.states)) expect(s?.mk).toBeUndefined();
     // leaving methods out can only cost the same or more
     expect(plan.expectedCost).toBeGreaterThanOrEqual(all.expectedCost - 1e-6);
     expect(Number.isFinite(plan.expectedCost)).toBe(true);
