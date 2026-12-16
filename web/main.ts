@@ -1,6 +1,6 @@
 // The guide page: pick a base and mods, solve in a worker, then show the summary, shopping list, an interactive
 // step-by-step tracker and every likely situation.
-import { describeChange, describeState, type Guide } from "../engine/guide";
+import { VAAL_HIT, describeChange, describeState, type Guide } from "../engine/guide";
 import { START, DEAD, stateKey, type Goal, type Prices, type S, type Target } from "../engine/optimizer";
 import type { Affix } from "../engine/types";
 import type { BaseInfo, FromWorker, TargetOption, ToWorker } from "./api";
@@ -223,7 +223,7 @@ function stepHtml(key: string, clickable: boolean) {
     <p class="do"><b>Start over with a new base.</b> Spending more on this item costs more on average than starting fresh.</p>
     ${clickable ? `<div class="outcomes"><button class="outcome" data-k="${START}"><span>I started over</span></button></div>` : ""}</div>`;
   const cost = st.uses.map((u) => `${esc(u)} (${div((priceOverrides[u] ?? prices[u]?.divine) ?? 0)} div)`).join(" + ");
-  const outs = st.next.map((n) => ({ ...n, text: n.key !== DEAD && plan!.states[n.key] ? describeChange(lastGoal!, key === START ? undefined : s, plan!.states[n.key]!, lowLevel) + (st.action === "Vaal Orb" ? " (the item is now corrupted)" : "") : st.action === "Vaal Orb" ? "misses: the item is corrupted and can't be changed again, start over" : "the item can no longer reach the goal: start over" }))
+  const outs = st.next.map((n) => ({ ...n, text: n.key !== DEAD && plan!.states[n.key] ? (st.action === "Vaal Orb" ? VAAL_HIT : describeChange(lastGoal!, key === START ? undefined : s, plan!.states[n.key]!, lowLevel)) : st.action === "Vaal Orb" ? "misses: the item is corrupted and can't be changed again, start over" : "the item can no longer reach the goal: start over" }))
     .sort((a, b) => b.p - a.p);
   // merge identical texts for the static list; keep separate buttons when they lead to different states
   return `<div class="step">

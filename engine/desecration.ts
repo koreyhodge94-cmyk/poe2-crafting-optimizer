@@ -109,6 +109,14 @@ export function desecrate(data: GameData, item: Item, bone: Bone, opts: Desecrat
 /** Everything that can be offered when the unrevealed mod is revealed: the item's normal mods for that side plus
  *  Abyss Lord / otherworldly desecrated mods. Community sources: "the list of Desecrated Modifiers ... are the same
  *  as the usual modifiers"; Kurgal/Ulaman/Amanamu mods only come from revealing. */
+// Desecrated mods depend only on the game data: list them once per data set (revealPool runs for many states).
+const desecratedCache = new WeakMap<GameData, [string, GameData["mods"][string]][]>();
+function desecratedMods(data: GameData) {
+  let list = desecratedCache.get(data);
+  if (!list) desecratedCache.set(data, (list = Object.entries(data.mods).filter(([, m]) => m.domain === "desecrated")));
+  return list;
+}
+
 export function revealPool(data: GameData, item: Item, opts: WeightOptions = {}): { pool: PoolEntry[]; lordPool: PoolEntry[]; side: Affix } {
   const target = item.mods.find((m) => m.unrevealed);
   if (!target) throw new CraftError("Item has no unrevealed modifier");
@@ -122,8 +130,8 @@ export function revealPool(data: GameData, item: Item, opts: WeightOptions = {})
   if (info.breach && JEWELLERY.includes(base.item_class)) tags.add("breach_desecration");
   const groupsTaken = new Set(view.mods.flatMap((m) => data.mods[m.id]!.groups));
   const special: PoolEntry[] = [];
-  for (const [id, mod] of Object.entries(data.mods)) {
-    if (mod.domain !== "desecrated" || mod.affix !== side || mod.level > item.itemLevel) continue;
+  for (const [id, mod] of desecratedMods(data)) {
+    if (mod.affix !== side || mod.level > item.itemLevel) continue;
     if (mod.groups.some((g) => groupsTaken.has(g)) || !canSpawnOn(mod, tags)) continue;
     const w = weightOf(data, base, id, opts);
     if (w.weight > 0) special.push({ modId: id, affix: side, weight: w.weight, status: w.status });
@@ -207,9 +215,14 @@ function optionDistribution(
   const rank = (e: PoolEntry | undefined) => (e ? pref.get(e.modId) ?? Infinity : Infinity);
   const wantedEntries = pool.filter((e) => pref.has(e.modId));
   // blocked(x, y): y can't be offered after x (same mod, or a shared group when groupsFrom is given)
-  const groups = new Map(pool.map((e) => [e.modId, new Set(groupsFrom ? groupsFrom.mods[e.modId]!.groups : [])]));
-  const blocked = (x: PoolEntry, y: PoolEntry) => x.modId === y.modId || [...groups.get(y.modId)!].some((g) => groups.get(x.modId)!.has(g));
-  const blockedWeight = new Map(firstPool.map((a) => [a.modId, pool.filter((y) => blocked(a, y)).reduce((s, y) => s + y.weight, 0)]));
+  // Without groupsFrom only the same mod is blocked (fast path; same result as the general test with empty groups).
+  const groups = groupsFrom ? new Map(pool.map((e) => [e.modId, groupsFrom.mods[e.modId]!.groups])) : undefined;
+  const blocked = groups
+    ? (x: PoolEntry, y: PoolEntry) => x.modId === y.modId || groups.get(y.modId)!.some((g) => groups.get(x.modId)!.includes(g))
+    : (x: PoolEntry, y: PoolEntry) => x.modId === y.modId;
+  const weightOfId = new Map<string, number>();
+  for (const y of pool) weightOfId.set(y.modId, (weightOfId.get(y.modId) ?? 0) + y.weight);
+  const blockedWeight = new Map(firstPool.map((a) => [a.modId, groups ? pool.filter((y) => blocked(a, y)).reduce((s, y) => s + y.weight, 0) : weightOfId.get(a.modId) ?? 0]));
   const add = (best: number, p: number) => {
     if (best !== Infinity) hits[best]! += p;
   };

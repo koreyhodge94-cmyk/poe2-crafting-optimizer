@@ -63,9 +63,32 @@ export interface S {
 const desKey = (d: Des) =>
   d.k === "none" ? "-" : d.k === "unrevealed" ? `U${d.side[0]}${d.ancient ? "a" : ""}${d.lord ?? ""}` : d.k === "target" ? `T${d.t}` : `F${d.side[0]}${d.low ? "L" : "H"}`;
 const key = (s: S) =>
-  s.mask < 0 ? DEAD : `${s.magic ? "M" : "R"}|${s.mask}|${s.frac}|${s.blk}.${s.blkLow}|${s.f.join(",")}|${s.ff.join(",")}|${desKey(s.d)}${s.mk?.length ? `|${s.mk.join(",")}` : ""}`;
+  s.mask < 0 ? DEAD : (s.magic ? "M|" : "R|") + s.mask + "|" + s.frac + "|" + s.blk + "." + s.blkLow + "|" + s.f[0] + "," + s.f[1] + "," + s.f[2] + "," + s.f[3] + "|" + s.ff[0] + "," + s.ff[1] + "|" + desKey(s.d) + (s.mk?.length ? "|" + s.mk.join(",") : "");
 const markSide = (code: string): Affix => (code[0] === "p" ? "prefix" : "suffix");
 const DEAD_STATE: S = { mask: -1, frac: 0, blk: 0, blkLow: 0, f: [0, 0, 0, 0], ff: [0, 0], d: { k: "none" } };
+/** Typed array that grows by doubling (keeps per-state solver data compact for large goals). */
+class Grow<A extends Int32Array | Float64Array | Uint8Array> {
+  length = 0;
+  constructor(private a: A, private make: (n: number) => A) {}
+  push(x: number) { if (this.length === this.a.length) this.resize(this.a.length * 2); this.a[this.length++] = x; }
+  get(i: number) { return this.a[i]!; }
+  set(i: number, x: number) { if (i >= this.a.length) this.resize(Math.max(i + 1, this.a.length * 2)); this.a[i] = x; if (i >= this.length) this.length = i + 1; }
+  private resize(n: number) { const b = this.make(n); b.set(this.a); this.a = b; }
+  /** The filled part (or the first n entries). The builder lets go of its buffer: a view is returned when little
+   *  space would be wasted (no copy, so no second large buffer at the peak), else an exact-size copy. */
+  done(n = this.length): A {
+    const a = this.a;
+    this.a = this.make(0);
+    if (n <= a.length && n >= a.length * 0.6) return a.subarray(0, n) as A;
+    const b = this.make(n);
+    b.set(a.subarray(0, Math.min(n, this.length)) as never);
+    return b;
+  }
+}
+const cmpNums = (x: number[], y: number[]) => { for (let k = 0; k < Math.min(x.length, y.length); k++) if (x[k] !== y[k]) return x[k]! - y[k]!; return x.length - y.length; };
+class GrowI32 extends Grow<Int32Array> { constructor() { super(new Int32Array(1024), (n) => new Int32Array(n)); } }
+class GrowF64 extends Grow<Float64Array> { constructor() { super(new Float64Array(1024), (n) => new Float64Array(n)); } }
+class GrowU8 extends Grow<Uint8Array> { constructor() { super(new Uint8Array(1024), (n) => new Uint8Array(n)); } }
 const fi = (a: Affix, low: boolean) => (a === "prefix" ? 0 : 2) + (low ? 0 : 1);
 const si = (a: Affix) => (a === "prefix" ? 0 : 1);
 
@@ -270,6 +293,29 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
     }
     return d;
   };
+  // Chance that a state is on the goal after k plain Chaos-style steps (Vaal Orb). All goal states are worth 0, so
+  // the Vaal Orb's hits all lead to one representative goal state.
+  const GOAL_STATE: S = { mask: ALL, frac: 0, blk: 0, blkLow: 0, f: [0, 0, 0, 0], ff: [0, 0], d: { k: "none" } };
+  const goalCache = [new Map<string, number>(), new Map<string, number>(), new Map<string, number>(), new Map<string, number>()];
+  const goalAfter = (x: S, k: number): number => {
+    if (x.mask < 0) return 0;
+    if (k === 0) return x.mask === ALL && !x.magic && x.d.k !== "unrevealed" ? 1 : 0;
+    const c = goalCache[k]!;
+    const kk = key(x);
+    let v = c.get(kk);
+    if (v === undefined) {
+      const step = chaosOnce(x);
+      v = 0;
+      if (step.length === 0) v = goalAfter(x, k - 1); // nothing removable: the step changes nothing
+      else for (const y of step) v += y.p * goalAfter(y.s, k - 1);
+      if (c.size > 500000) c.clear();
+      c.set(kk, v);
+    }
+    return v;
+  };
+  // One plain Chaos-style step (uniform removal, then a normal add), for the Vaal Orb. Not cached: goalAfter caches
+  // its numbers, and caching the outcome lists here held hundreds of MB on 6-mod goals.
+  const chaosOnce = (x: S): P[] => [...then(uniform(removals(x)), (y) => addMod(y, {})).values()];
   const dist = (xs: P[]): Dist => { const d: Dist = new Map(); for (const x of xs) add(d, x.s, x.p); return d; };
 
   // ---- actions -------------------------------------------------------------------------------------------------
@@ -473,13 +519,12 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
     if (vaalReroll !== undefined && s.d.k === "none" && nonFrac() > 0) {
       const r = vaalReroll;
       push("Vaal Orb", ["Vaal Orb"], () => {
+        // Only the chance to end on the goal matters (every other result is lost), so it is computed per state and
+        // cached: after k more Chaos-style steps, P_k(x) = sum over one step's outcomes y of p * P_(k-1)(y).
+        const pGoal = (r / 3) * (goalAfter(s, 1) + goalAfter(s, 2) + goalAfter(s, 3));
         const d: Dist = new Map();
-        let cur: P[] = [{ s, p: 1 }];
-        for (let k = 1; k <= 3; k++) {
-          cur = [...then(cur, (x) => (x.mask < 0 ? [] : [...then(uniform(removals(x)), (y) => addMod(y, {})).values()])).values()];
-          for (const x of cur) add(d, x.s.mask === ALL && x.s.d.k !== "unrevealed" ? x.s : DEAD_STATE, (r / 3) * x.p);
-        }
-        add(d, DEAD_STATE, 1 - r);
+        if (pGoal > 0) add(d, GOAL_STATE, pGoal);
+        add(d, DEAD_STATE, 1 - pGoal);
         return d;
       }, ["Vaal Orb: the 1-in-4 chance to randomise 1-3 mods (Chaos-style) is community-sourced, and on classes without a special outcome it is an assumption",
         "a corrupted item that misses the goal is treated as lost"]);
@@ -559,15 +604,15 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
   }
 
   // ---- explore the state graph ---------------------------------------------------------------------------------
-  // Every state gets an index when first seen (0 is START). Each action is compiled to flat arrays at once, so the
-  // outcome lists with their item states are not kept in memory (they used ~45 KB per state on 5-mod goals).
+  // Every state gets an index when first seen (0 is START). Each action is compiled at once into flat growable typed
+  // arrays (actions -> parts -> edges), so no per-action objects or outcome lists stay in memory. Action names, uses
+  // and flags are interned (most states share them).
   const isGoal = (s: S) => s.mask === ALL && !s.magic && s.d.k !== "unrevealed";
   const states = new Map<string, S>();
   const keys: string[] = [START];
   const idx = new Map<string, number>([[START, 0]]);
   const queue: S[] = [];
-  const visit = (s: S): number => {
-    const k = key(s);
+  const visit = (s: S, k = key(s)): number => {
     let i = idx.get(k);
     if (i === undefined) { i = keys.length; idx.set(k, i); keys.push(k); states.set(k, s); queue.push(s); }
     return i;
@@ -579,34 +624,64 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
     const now = Date.now();
     if (opts.onProgress && now - lastTick > 500) { lastTick = now; opts.onProgress({ phase, states: states.size, sweeps: itN, seconds: (now - T0) / 1000 }); }
   };
-  // Each compiled action keeps its self-loop apart: repeating an action until the state changes costs
-  // (cost + sum over other outcomes p*V) / (1 - p_self), which is exact and makes the sweeps converge much faster.
-  interface Part { to: Int32Array; p: Float64Array; stay: number }
-  type Meta = Omit<Action, "alts">;
-  interface CA { a: Meta; cost: number; parts: Part[]; sig: string; self: number }
-  const compile = (self: number) => (act: Action): CA => {
-    const sigs: string[] = [];
-    const parts = act.alts.map((d) => {
-      const es = [...d.values()].map((e) => [visit(e.s), e.p] as const);
-      sigs.push(es.map(([t, p]) => `${t}:${p.toPrecision(15)}`).sort().join(";"));
-      const stay = es.filter(([t]) => t === self).reduce((x, [, p]) => x + p, 0);
-      const rest = es.filter(([t]) => t !== self);
-      return { to: Int32Array.from(rest.map(([t]) => t)), p: Float64Array.from(rest.map(([, p]) => p)), stay };
-    });
-    const { alts: _drop, ...a } = act;
-    return { a, cost: act.cost, parts, sig: sigs.sort().join("||"), self };
+  type Meta = Omit<Action, "alts" | "cost">;
+  const metas: Meta[] = [];
+  const metaIdx = new Map<string, number>();
+  const metaOf = (a: Action) => {
+    const mk = `${a.name}\u0001${a.uses.join("\u0002")}\u0001${a.flags.join("\u0002")}\u0001${a.unknown ? 1 : 0}`;
+    let m = metaIdx.get(mk);
+    if (m === undefined) { m = metas.length; metaIdx.set(mk, m); metas.push({ name: a.name, uses: a.uses, flags: a.flags, unknown: a.unknown }); }
+    return m;
   };
-  // Drop exactly dominated actions: same outcome distribution, higher price (e.g. a Greater orb whose floor changes nothing).
-  const prune = (cs: CA[]) => {
-    const bestBySig = new Map<string, CA>();
-    for (const c of cs) { const o = bestBySig.get(c.sig); if (!o || c.cost < o.cost) bestBySig.set(c.sig, c); }
-    const kept = cs.filter((c) => bestBySig.get(c.sig) === c);
-    for (const c of cs) c.sig = ""; // only needed here; the strings are large
-    return kept;
+  // per state: its actions are aFrom[i] .. aTo[i] (exclusive)
+  const aFrom = new GrowI32(), aTo = new GrowI32();
+  // per action
+  const aCost = new GrowF64(), aMeta = new GrowI32(), aSelf = new GrowI32(), aPart = new GrowI32(), aKeep = new GrowU8();
+  // per part: its edges are pEdge[p] .. pEdge[p+1]; parts of action a are aPart[a] .. aPart[a+1]
+  const pEdge = new GrowI32(), pStay = new GrowF64();
+  const eTo = new GrowI32(), eP = new GrowF64();
+  pEdge.push(0);
+  aPart.push(0);
+  // Compile the actions of state `self` (-1 for START). Exactly dominated actions (same outcome distribution, higher
+  // price, e.g. a Greater orb whose floor changes nothing) are kept for listing but marked unused by the solver.
+  const compileAll = (self: number, acts: Action[]) => {
+    const from = aCost.length;
+    // Signature of each action's outcome distribution: parts in a canonical order, each with its edges sorted by
+    // target. Compared exactly (the numbers themselves), so two actions are merged only if their outcomes are equal.
+    const sigs: number[][] = [];
+    for (const act of acts) {
+      const parts: number[][] = [];
+      for (const d of act.alts) {
+        let stay = 0;
+        const es: [number, number][] = [];
+        for (const [k, e] of d) { const t = visit(e.s, k); if (t === self) stay += e.p; else es.push([t, e.p]); }
+        es.sort((x, y) => x[0] - y[0]);
+        const sig = [stay, es.length];
+        for (const [t, p] of es) { eTo.push(t); eP.push(p); sig.push(t, p); }
+        parts.push(sig);
+        pStay.push(stay);
+        pEdge.push(eTo.length);
+      }
+      aPart.push(pStay.length);
+      aCost.push(act.cost); aMeta.push(metaOf(act)); aSelf.push(self); aKeep.push(1);
+      parts.sort(cmpNums);
+      sigs.push(parts.flatMap((x) => [x.length, ...x]));
+    }
+    const same = (x: number[], y: number[]) => x.length === y.length && x.every((v, k) => Math.abs(v - y[k]!) <= 1e-12 * Math.max(1, Math.abs(v)));
+    for (let j = 0; j < sigs.length; j++) {
+      if (!aKeep.get(from + j)) continue;
+      for (let k = j + 1; k < sigs.length; k++) {
+        if (!aKeep.get(from + k) || !same(sigs[j]!, sigs[k]!)) continue;
+        if (aCost.get(from + k) < aCost.get(from + j)) { aKeep.set(from + j, 0); break; }
+        aKeep.set(from + k, 0);
+      }
+    }
+    return [from, aCost.length] as const;
   };
-  const cacts: CA[][] = [];
-  const fullActs: CA[][] | undefined = opts.includeAllActions ? [] : undefined;
-  cacts[0] = prune(startActions().map(compile(-1)));
+  {
+    const [f, t] = compileAll(-1, startActions());
+    aFrom.set(0, f); aTo.set(0, t);
+  }
   for (const x of opts.alsoFrom ?? []) visit(x); // e.g. the player's current item (guide tracker)
   while (queue.length) {
     tick("explore");
@@ -615,63 +690,137 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
     const s = queue.pop()!;
     const k = key(s);
     const i = idx.get(k)!;
-    if (isGoal(s) || k === DEAD) { cacts[i] = []; if (fullActs) fullActs[i] = []; continue; }
-    const all = actions(s).map(compile(i));
-    cacts[i] = prune(all);
-    if (fullActs) fullActs[i] = all;
+    const [f, t] = isGoal(s) || k === DEAD ? [aCost.length, aCost.length] : compileAll(i, actions(s));
+    aFrom.set(i, f); aTo.set(i, t);
   }
+  const n = keys.length;
+  const AF = aFrom.done(n), AT = aTo.done(n);
+  const AC = aCost.done(), AM = aMeta.done(), AS = aSelf.done(), AP = aPart.done(), AK = aKeep.done();
+  const PE = pEdge.done(), PS = pStay.done(), ET = eTo.done(), EP = eP.done();
 
-  if (process.env.OPT_DEBUG) console.log('explored', Date.now() - T0, states.size);
+  if (process.env.OPT_DEBUG) console.log('explored', Date.now() - T0, n, 'actions', AC.length, 'edges', ET.length, 'metas', metas.length, 'caches', poolCache.size, revealCache.size, goalCache.map((c) => c.size).join('/'), 'heapMB', ((globalThis as { gc?: () => void }).gc?.(), Math.round(process.memoryUsage().heapUsed / 1e6)), 'abMB', Math.round(process.memoryUsage().arrayBuffers / 1e6), 'rssMB', Math.round(process.memoryUsage().rss / 1e6));
   // ---- value iteration (minimise expected divines); restarting is always allowed --------------------------------
   const INF = 1e12;
-  const n = keys.length;
   // Sweep order: states closest to the goal first (most targets present), so each sweep reuses fresh values.
   const pop = (m: number) => { let c = 0; for (let x = m; x > 0; x &= x - 1) c++; return c; };
-  const order = Int32Array.from(Array.from({ length: n - 1 }, (_, t) => t + 1).sort((x, y) => pop(Math.max(0, states.get(keys[y]!)!.mask)) - pop(Math.max(0, states.get(keys[x]!)!.mask))));
+  const popAt = new Int8Array(n);
   const goalAt = new Uint8Array(n);
-  for (let i = 1; i < n; i++) if (isGoal(states.get(keys[i]!)!)) goalAt[i] = 1;
+  for (let i = 1; i < n; i++) { const s = states.get(keys[i]!)!; popAt[i] = pop(Math.max(0, s.mask)); if (isGoal(s)) goalAt[i] = 1; }
+  // Split the states into strongly connected components (groups of states that can lead back to each other without a
+  // restart). Tarjan's algorithm emits each group only after every group it can lead to, so solving the groups in
+  // that order means a group's outside successors are already final: each group is solved on its own, to the same
+  // tolerance (topological value iteration). Restarting goes to START, which is outside every group and fixed at R.
+  const sccOf: number[][] = [];
+  {
+    const index = new Int32Array(n).fill(-1), low = new Int32Array(n), onSt = new Uint8Array(n), st: number[] = [];
+    let counter = 0;
+    for (let root = 1; root < n; root++) {
+      if (index[root]! >= 0) continue;
+      // frame: state, next action, next edge (-1 = start of that action's edges)
+      const work: [number, number, number][] = [[root, AF[root]!, -1]];
+      index[root] = low[root] = counter++; st.push(root); onSt[root] = 1;
+      while (work.length) {
+        const top = work[work.length - 1]!;
+        const v = top[0];
+        let pushed = false;
+        while (top[1] < AT[v]!) {
+          const a = top[1];
+          if (!AK[a]) { top[1]++; top[2] = -1; continue; }
+          if (top[2] < 0) top[2] = PE[AP[a]!]!;
+          if (top[2] >= PE[AP[a + 1]!]!) { top[1]++; top[2] = -1; continue; }
+          const w = ET[top[2]]!; top[2]++;
+          if (w === 0) continue; // START is solved separately (fixed at R inside the solve)
+          if (index[w]! < 0) { index[w] = low[w] = counter++; st.push(w); onSt[w] = 1; work.push([w, AF[w]!, -1]); pushed = true; break; }
+          if (onSt[w] && index[w]! < low[v]!) low[v] = index[w]!;
+        }
+        if (pushed) continue;
+        work.pop();
+        if (work.length) { const u = work[work.length - 1]![0]; if (low[v]! < low[u]!) low[u] = low[v]!; }
+        if (low[v] === index[v]) {
+          const comp: number[] = [];
+          let w: number;
+          do { w = st.pop()!; onSt[w] = 0; comp.push(w); } while (w !== v);
+          // within a group: states closest to the goal first (most targets present), so each sweep reuses fresh values
+          sccOf.push(comp.sort((x, y) => popAt[y]! - popAt[x]! || x - y));
+        }
+      }
+    }
+  }
+  // Renumber the states in solving order so each sweep walks the arrays front to back (better memory locality).
+  const sccStart = new Int32Array(sccOf.length + 1);
+  {
+    const newOf = new Int32Array(n);
+    let pos = 1;
+    sccOf.forEach((comp, c) => { sccStart[c] = pos; for (const old of comp) newOf[old] = pos++; });
+    sccStart[sccOf.length] = pos;
+    sccOf.length = 0;
+    const oldKeys = keys.slice(), oldAF = AF.slice(), oldAT = AT.slice(), oldGoal = goalAt.slice();
+    for (let i = 1; i < n; i++) { const j = newOf[i]!; keys[j] = oldKeys[i]!; idx.set(oldKeys[i]!, j); AF[j] = oldAF[i]!; AT[j] = oldAT[i]!; goalAt[j] = oldGoal[i]!; }
+    for (let e = 0; e < ET.length; e++) ET[e] = newOf[ET[e]!]!;
+    for (let a = 0; a < AS.length; a++) if (AS[a]! > 0) AS[a] = newOf[AS[a]!]!;
+  }
+  const nScc = sccStart.length - 1;
+  if (process.env.OPT_DEBUG) console.log("groups", nScc);
   const V = new Float64Array(n).fill(INF);
-  goalAt.forEach((g, i) => { if (g) V[i] = 0; });
-  const choice = new Int32Array(n).fill(-1);
-  const qPart = (cost: number, c: Part) => {
-    if (c.stay >= 1 - 1e-15) return INF;
+  for (let i = 1; i < n; i++) if (goalAt[i]) V[i] = 0;
+  const choice = new Int32Array(n).fill(-1); // global action index, or -1 = restart
+  // Value of one alternative (part) of action a: repeating a until the state changes costs
+  // (cost + sum over other outcomes p*V) / (1 - p_self), exact for "repeat until something changes".
+  const qPart = (cost: number, p: number) => {
+    const stay = PS[p]!;
+    if (stay >= 1 - 1e-15) return INF;
     let v = cost;
-    for (let e = 0; e < c.to.length; e++) v += c.p[e]! * V[c.to[e]!]!;
-    return v / (1 - c.stay);
+    for (let e = PE[p]!, end = PE[p + 1]!; e < end; e++) v += EP[e]! * V[ET[e]!]!;
+    return v / (1 - stay);
   };
-  const qv = (c: CA) => { let w = -Infinity; for (const part of c.parts) w = Math.max(w, qPart(c.cost, part)); return w; };
+  // An action with several alternatives (the model can't tell which happens) takes the worst.
+  const qv = (a: number) => {
+    const cost = AC[a]!;
+    let w = -Infinity;
+    for (let p = AP[a]!, end = AP[a + 1]!; p < end; p++) { const v = qPart(cost, p); if (v > w) w = v; }
+    return w;
+  };
   const maxIt = opts.maxIterations ?? 200000;
   const EVAL_EVERY = 10;
+  let tFull = 0, tEval = 0;
   // The restart value R couples every state to START, which makes plain value iteration crawl. Instead: for a fixed R,
   // solve the states (restart costs R), compute g(R) = (best start value) - R, and find the root of g by the secant
   // method. g is concave and decreasing, so the root is the true expected cost.
+  let work = 0; // state updates, for progress and the iteration cap (itN = full-graph sweeps equivalent)
   const inner = (R: number, tol: number, cap = Infinity): number => {
-    const startN = itN;
     for (let i = 1; i < n; i++) if (!goalAt[i] && V[i]! > R) V[i] = R;
-    // Modified policy iteration: between full sweeps (every action tried), cheap sweeps update each state with only
-    // its current best action (or restart). The loop only stops after a full sweep, so the fixed point is the same.
-    for (let sweep = 0; ; sweep++) {
-      itN++;
-      const full = sweep % EVAL_EVERY === 0;
-      let delta = 0;
-      for (let o = 0; o < order.length; o++) {
-        const i = order[o]!;
-        if (goalAt[i]) continue;
-        const cs = cacts[i]!;
-        let bv = R;
-        let ba = -1;
-        if (full) { for (let c = 0; c < cs.length; c++) { const v = qv(cs[c]!); if (v < bv) { bv = v; ba = c; } } }
-        else if (choice[i]! >= 0) { const v = qv(cs[choice[i]!]!); if (v < bv) { bv = v; ba = choice[i]!; } }
-        const old = V[i]!;
-        if (old !== bv) delta = Math.max(delta, Math.abs(bv - old) / Math.max(1e-9, bv));
-        V[i] = bv;
-        choice[i] = ba;
+    let tSweep = performance.now();
+    for (let c = 0; c < nScc; c++) {
+      const lo = sccStart[c]!, hi = sccStart[c + 1]!;
+      // A single state that can't come back to itself except through its own self-loop (already in closed form) is
+      // final after one evaluation.
+      const single = hi - lo === 1;
+      // Modified policy iteration within the group: between full sweeps (every action tried), cheap sweeps update
+      // each state with only its current best action (or restart). It only stops after a full sweep.
+      for (let sweep = 0; ; sweep++) {
+        const full = sweep % EVAL_EVERY === 0;
+        let delta = 0;
+        for (let i = lo; i < hi; i++) {
+          if (goalAt[i]) continue;
+          let bv = R;
+          let ba = -1;
+          if (full) { for (let a = AF[i]!, end = AT[i]!; a < end; a++) if (AK[a]) { const v = qv(a); if (v < bv) { bv = v; ba = a; } } }
+          else if (choice[i]! >= 0) { const v = qv(choice[i]!); if (v < bv) { bv = v; ba = choice[i]!; } }
+          const old = V[i]!;
+          if (old !== bv) { const d = Math.abs(bv - old) / Math.max(1e-9, bv); if (d > delta) delta = d; }
+          V[i] = bv;
+          choice[i] = ba;
+        }
+        work += hi - lo;
+        if (single || (full && delta < tol) || sweep + 1 >= cap) break;
+        if (work > maxIt * n) break;
       }
-      tick("solve");
-      if ((full && delta < tol) || itN >= maxIt || itN - startN >= cap) break;
+      itN = Math.floor(work / n);
+      if ((c & 1023) === 0) tick("solve");
     }
+    if (process.env.OPT_DEBUG) tFull += performance.now() - tSweep;
     let sv = INF, sa = -1;
-    cacts[0]!.forEach((c, k) => { const v = qv(c); if (v < sv) { sv = v; sa = k; } });
+    for (let a = AF[0]!, end = AT[0]!; a < end; a++) if (AK[a]) { const v = qv(a); if (v < sv) { sv = v; sa = a; } }
     V[0] = sv;
     choice[0] = sa;
     return sv;
@@ -679,66 +828,127 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
   let converged = false;
   // Every explored state is reachable from START, so the goal is reachable iff some explored state is a goal.
   const goalReachable = goalAt.some((g) => g === 1);
-  let r0 = 1e6;
-  let g0 = inner(r0, 1e-6, 50) - r0; // rough: only used for the first secant slope
-  let r1 = Math.min(r0, g0 + r0);
-  for (let outer = 0; goalReachable && outer < 100 && itN < maxIt; outer++) {
+  // g(R) is decreasing (values only grow with R, by at most as much as R), and g(0) > 0 because every start costs
+  // something. Without multi-alternative actions it is also concave (the minimum of one straight line per policy, minus
+  // R), so secant steps from the right of the root stay on the right and normally only the upper end moves; actions that
+  // take the worst of several alternatives can break concavity, which the bracket handles. The root is also kept inside a bracket [lo, hi] with g(lo) > 0 > g(hi), so a step thrown off by
+  // solver tolerance or the rough first point can't send the search astray (it once crawled for 30 tries on a flat
+  // stretch of g, where every state just restarts): see the two branches below.
+  let lo = 0, glo = 0, hi = Infinity, ghi = 0, hi1 = Infinity, ghi1 = 0, last = 0; // last: which side the last try fell on (1 = lo, 2 = hi)
+  const r0 = 1e6;
+  // Every solve starts from the values of the last solve with g < 0 (a larger R). Those are upper bounds for any
+  // smaller R (values only grow with R), so value iteration comes down from above, which converges quickly; starting
+  // from a solve at a smaller R would have to creep up from below, which can take thousands of sweeps.
+  const Vhi = new Float64Array(n), choiceHi = new Int32Array(n);
+  // Rough first point. Value iteration from above only ever overestimates the start value, so a negative g here is
+  // still a valid upper end of the bracket.
+  let g0 = inner(r0, 1e-6, 50) - r0;
+  Vhi.set(V);
+  if (g0 < 0) { hi = r0; ghi = NaN; } // a rough g isn't on the curve: never interpolate with it
+  let r1 = r0 + g0; // = start value at r0, which is at least the true cost when g0 < 0
+  if (!(r1 > 0) || r1 >= r0) r1 = g0 < 0 ? r0 / 2 : r0 * 2;
+  for (let outer = 0; goalReachable && outer < 200 && itN < maxIt; outer++) {
     const before = itN;
-    const tol = Math.max(1e-10, Math.min(1e-4, (1e-2 * Math.abs(g0)) / Math.max(1e-9, r1)));
+    const tol = Math.max(1e-10, Math.min(1e-3, (1e-2 * Math.abs(g0)) / Math.max(1e-9, r1)));
+    if (hi < Infinity && r1 < hi) V.set(Vhi);
     let g1 = inner(r1, tol) - r1;
-    if (Math.abs(g1) <= 1e-9 * Math.max(1e-9, r1) && tol > 1e-10) g1 = inner(r1, 1e-10) - r1; // confirm at full precision
+    // Confirm at full precision before stopping, and before trusting g > 0: solves start from above, so a loose g < 0 is
+    // a safe upper end, but a loose g > 0 may be an overestimate of a g that is really negative.
+    if ((g1 > 0 || Math.abs(g1) <= 1e-8 * Math.max(1e-9, r1)) && tol > 1e-10) g1 = inner(r1, 1e-10) - r1;
 
-    if (process.env.OPT_DEBUG) console.log("outer", outer, "R", r1, "g", g1, "tol", tol, "sweeps", itN - before);
-    if (Math.abs(g1) <= 1e-9 * Math.max(1e-9, r1)) { converged = itN < maxIt; break; }
-    const next = g1 === g0 ? r1 + g1 : r1 - (g1 * (r1 - r0)) / (g1 - g0);
-    r0 = r1; g0 = g1;
-    r1 = next > 0 ? next : r1 / 2;
+    if (process.env.OPT_DEBUG) console.log("outer", outer, "R", r1, "g", g1, "tol", tol, "sweeps", itN - before, "bracket", lo, hi);
+    if (Math.abs(g1) <= 1e-8 * Math.max(1e-9, r1)) { converged = itN < maxIt; break; }
+    const end = g1 > 0 ? 1 : 2;
+    const repeat = end === last;
+    last = end;
+    let next: number;
+    if (end === 2) {
+      // Upper end: the secant through the last two upper points (at or above the root when g is concave), or the start
+      // value at r1 (always at or above the root).
+      if (r1 < hi) { hi1 = hi; ghi1 = ghi; hi = r1; ghi = g1; Vhi.set(V); choiceHi.set(choice); }
+      next = hi1 < Infinity && ghi1 !== ghi ? hi - (ghi * (hi - hi1)) / (ghi - ghi1) : hi + ghi;
+      // The start value at hi is always an upper bound, but can creep slowly; once a lower end is known, bisect if that is further.
+      if (!(next > lo && next < hi)) next = lo > 0 ? Math.min(hi + ghi, (lo + hi) / 2) : hi + ghi;
+    } else {
+      // Below the root (a rough first slope, or a secant step where g isn't concave): interpolate between the two ends; a
+      // second time in a row, bisect (interpolation crawls when g is flat there).
+      if (r1 > lo) { lo = r1; glo = g1; }
+      next = repeat || hi === Infinity ? NaN : lo - (glo * (hi - lo)) / (ghi - glo);
+    }
+    // The root is pinned between lo and hi to 1e-9 (relative): done. (The stop above is at 1e-8 because near the root
+    // g is within the inner solve's own error, about 1e-9 of R, and can't always get lower.)
+    if (hi < Infinity && hi - lo <= 1e-9 * hi) { converged = itN < maxIt; break; }
+    if (!(next > lo && next < hi)) next = hi === Infinity ? Math.max(r1 * 2, lo * 2) : (lo + hi) / 2;
+    if (process.env.OPT_DEBUG && !(next > lo && next < hi)) console.log("bracket collapsed", lo, hi, next);
+    g0 = g1; r1 = next;
   }
+  // Stopped early: report the last solve known to be from above (an overestimate), not a possible underestimate.
+  if (!converged && goalReachable && hi < Infinity && !Number.isNaN(ghi)) { V.set(Vhi); choice.set(choiceHi); }
   if (!converged && process.env.OPT_DEBUG) console.log("not converged", r1);
-  if (process.env.OPT_DEBUG) console.log('explore+solve', Date.now() - T0, 'sweeps', itN);
+  if (process.env.OPT_DEBUG) console.log('explore+solve', Date.now() - T0, 'sweeps', itN, 'tFull', Math.round(tFull), 'tEval', Math.round(tEval));
   const vStart = V[0]!;
-  const best = new Map<string, CA | null>();
-  for (let i = 1; i < n; i++) if (!goalAt[i]) best.set(keys[i]!, choice[i]! >= 0 ? cacts[i]![choice[i]!]! : null);
   const reachable = goalReachable && vStart < INF / 10;
   if (!reachable) notes.push("No combination of the available currency reaches this target.");
   else if (!converged) notes.push("The search stopped before it settled; the expected cost may be slightly off.");
 
-  const qd = (c: CA, part: Part) => { let v = c.cost + (part.stay ? part.stay * V[c.self]! : 0); for (let e = 0; e < part.to.length; e++) v += part.p[e]! * V[part.to[e]!]!; return v; };
-  // The step shows the worst alternative (the one the solver assumed).
-  const toStep = (c: CA): Step => {
-    const w = c.parts.reduce((x, part) => (qd(c, part) > qd(c, x) ? part : x), c.parts[0]!);
-    const next = Array.from(w.to, (t, e) => ({ key: keys[t]!, p: w.p[e]! }));
-    if (w.stay > 0) next.push({ key: keys[c.self]!, p: w.stay });
-    return { action: c.a.name, uses: c.a.uses, cost: c.cost, value: qd(c, w), flags: c.a.flags, next };
+  const qd = (a: number, p: number) => {
+    const self = AS[a]!;
+    let v = AC[a]! + (PS[p]! ? PS[p]! * V[self]! : 0);
+    for (let e = PE[p]!, end = PE[p + 1]!; e < end; e++) v += EP[e]! * V[ET[e]!]!;
+    return v;
   };
-  const policy: Record<string, Step> = {};
-  for (const [k, c] of best) policy[k] = c ? toStep(c) : { action: "Restart with a new base", uses: [], next: [], cost: 0, value: vStart, flags: [] };
-  if (choice[0]! >= 0) policy[START] = toStep(cacts[0]![choice[0]!]!);
+  // The step shows the worst alternative (the one the solver assumed).
+  const toStep = (a: number): Step => {
+    let w = AP[a]!;
+    for (let p = AP[a]! + 1; p < AP[a + 1]!; p++) if (qd(a, p) > qd(a, w)) w = p;
+    const next: { key: string; p: number }[] = [];
+    for (let e = PE[w]!; e < PE[w + 1]!; e++) next.push({ key: keys[ET[e]!]!, p: EP[e]! });
+    if (PS[w]! > 0) next.push({ key: keys[AS[a]!]!, p: PS[w]! });
+    const m = metas[AM[a]!]!;
+    return { action: m.name, uses: m.uses, cost: AC[a]!, value: qd(a, w), flags: m.flags, next };
+  };
+  const stepAt = (i: number): Step | undefined => {
+    if (i > 0 && goalAt[i]) return undefined;
+    return choice[i]! >= 0 ? toStep(choice[i]!) : { action: "Restart with a new base", uses: [], next: [], cost: 0, value: vStart, flags: [] };
+  };
 
-  // Uncertainty and price notes from the steps the plan can actually reach.
-  const seen = new Set<string>([START]);
-  const stack = [START];
+  // The plan lists the states it can reach from a fresh base (and the player's own item, if given), unless every
+  // state was asked for. Uncertainty and price notes come from those steps.
+  const policy: Record<string, Step> = {};
+  const outStates: Record<string, S> = {};
   const reasons = new Set<string>();
   const used = new Set<string>();
   let unknownWeights = false;
+  const roots = [0, ...(opts.alsoFrom ?? []).map((x) => idx.get(key(x))!)];
+  const seen = new Uint8Array(n);
+  const stack: number[] = [];
+  for (const r of roots) if (!seen[r]) { seen[r] = 1; stack.push(r); }
   while (stack.length) {
-    const k = stack.pop()!;
-    const a = best.get(k);
-    const st = policy[k];
+    const i = stack.pop()!;
+    const k = keys[i]!;
+    if (i > 0) outStates[k] = states.get(k)!;
+    const st = stepAt(i);
     if (!st) continue;
-    if (a?.a.unknown) unknownWeights = true;
+    if (i === 0 && choice[0]! < 0) continue;
+    policy[k] = st;
+    if (choice[i]! >= 0 && metas[AM[choice[i]!]!]!.unknown) unknownWeights = true;
     st.flags.forEach((f) => reasons.add(`${st.action}: ${f}`));
     st.uses.forEach((u) => used.add(u));
-    for (const n of st.next) if (!seen.has(n.key)) { seen.add(n.key); stack.push(n.key); }
+    for (const nx of st.next) { const j = idx.get(nx.key)!; if (!seen[j]) { seen[j] = 1; stack.push(j); } }
   }
+  if (opts.includeAllActions) for (let i = 1; i < n; i++) { const k = keys[i]!; outStates[k] = states.get(k)!; const st = stepAt(i); if (st) policy[k] = st; }
   if (!converged) reasons.add("value iteration did not converge");
   if (unknownWeights) notes.push("Some steps use mods with no measured weight; see weightSensitivity for how much that can move the cost.");
   for (const u of used) if (prices[u]?.lowVolume) notes.push(`${u}: thin market, price may be off.`);
   notes.push("Not in the comparison: catalysts and Omen of Catalysing Exaltation (their boost is unpublished), Upgrading Forgemarks, Altered Collarbone.");
   notes.push("Odds treat non-target mods as interchangeable and ignore their mod groups (approximation; see docs/mechanics/optimizer.md).");
-  const allActions = fullActs ? Object.fromEntries(fullActs.map((as, i) => [keys[i]!, as.map(toStep)]).filter(([k]) => k !== START)) : undefined;
+  let allActions: Record<string, Step[]> | undefined;
+  if (opts.includeAllActions) {
+    allActions = {};
+    for (let i = 1; i < n; i++) { const st: Step[] = []; for (let a = AF[i]!; a < AT[i]!; a++) st.push(toStep(a)); allActions[keys[i]!] = st; }
+  }
   return {
-    expectedCost: reachable ? vStart : Infinity, policy, states: Object.fromEntries(states), targets: goal.targets,
+    expectedCost: reachable ? vStart : Infinity, policy, states: outStates, targets: goal.targets,
     uncertain: reasons.size > 0, reasons: [...reasons], unknownWeights, converged, notes, allActions,
   };
 }
@@ -747,11 +957,12 @@ const NO_ROOM = "second add had no room on some outcomes (what the game does the
 
 /** How much the answer depends on weights nobody has measured (desecrated mods, some weapon classes): re-solve with the
  *  unknown weight set to each factor times the default (500). This is a sensitivity check, not an estimate. */
-export function weightSensitivity(data: GameData, goal: Goal, prices: Prices, opts: OptimizerOptions, factors = [0.2, 1, 5]):
+export function weightSensitivity(data: GameData, goal: Goal, prices: Prices, opts: OptimizerOptions, factors = [0.2, 1, 5], known?: Plan):
   { factor: number; unknownWeight: number; expectedCost: number; start: string }[] {
   const baseW = opts.unknownWeight ?? 500;
   return factors.map((f) => {
-    const p = optimize(data, goal, prices, { ...opts, unknownWeight: baseW * f });
+    // `known` is the plan already solved with these same options (factor 1), so it isn't solved twice
+    const p = f === 1 && known ? known : optimize(data, goal, prices, { ...opts, unknownWeight: baseW * f });
     return { factor: f, unknownWeight: baseW * f, expectedCost: p.expectedCost, start: p.policy[START]?.action ?? "" };
   });
 }

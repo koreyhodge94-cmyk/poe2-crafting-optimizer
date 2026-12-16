@@ -15,8 +15,8 @@ let data: GameData;
 let prices: Prices;
 let essences: EssenceTable;
 const essenceText: Record<string, string> = {};
-/** Above this the browser tab may run out of memory (about 10 KB per state). */
-const MAX_STATES = 250_000;
+/** Above this the browser tab may run out of memory (measured 12-16: 645k states used about 2.8 GB). */
+const MAX_STATES = 1_000_000;
 const post = (m: FromWorker) => (self as unknown as Worker).postMessage(m);
 void findBase;
 
@@ -79,9 +79,10 @@ self.onmessage = async (ev: MessageEvent<ToWorker>) => {
       const p: Prices = { ...prices };
       for (const [n, v] of Object.entries(m.priceOverrides)) p[n] = { divine: v, lowVolume: false };
       const fmt = (x: number) => x.toLocaleString("en-US");
+      let stage = "";
       const onProgress = (q: { phase: "explore" | "solve"; states: number; sweeps: number; seconds: number }) => post({ type: "progress",
-        text: q.phase === "explore" ? `Mapping every way the item can change: ${fmt(q.states)} item states so far (${q.seconds.toFixed(0)} s)…`
-          : `Finding the cheapest plan over ${fmt(q.states)} item states: pass ${fmt(q.sweeps)} (${q.seconds.toFixed(0)} s)…` });
+        text: stage + (q.phase === "explore" ? `Mapping every way the item can change: ${fmt(q.states)} item states so far (${q.seconds.toFixed(0)} s)…`
+          : `Finding the cheapest plan over ${fmt(q.states)} item states: pass ${fmt(q.sweeps)} (${q.seconds.toFixed(0)} s)…`) });
       const opts = { maxStates: MAX_STATES, onProgress, basePrice: m.basePrice, essences, essenceText, excluded: m.excluded, markSide: m.markSide, ...(m.alsoFrom ? { alsoFrom: m.alsoFrom } : {}) };
       post({ type: "progress", text: "Working out the cheapest plan…" });
       const plan = optimize(data, m.goal, p, opts);
@@ -89,7 +90,7 @@ self.onmessage = async (ev: MessageEvent<ToWorker>) => {
       const rng = seededRng(12345);
       const guide = Number.isFinite(plan.expectedCost) ? buildGuide(data, m.goal, plan, p, m.basePrice, rng, 10000, 0.02) : undefined;
       let sensitivity;
-      if (m.sensitivity && plan.unknownWeights) { post({ type: "progress", text: "Checking how much unknown weights matter…" }); sensitivity = weightSensitivity(data, m.goal, p, opts); }
+      if (m.sensitivity && plan.unknownWeights) { stage = "Checking how much unknown weights matter (2 more solves). "; post({ type: "progress", text: stage }); sensitivity = weightSensitivity(data, m.goal, p, opts, [0.2, 1, 5], plan); }
       post({
         type: "solved",
         plan: { expectedCost: plan.expectedCost, policy: plan.policy, states: plan.states, uncertain: plan.uncertain, reasons: plan.reasons, notes: plan.notes, converged: plan.converged, unknownWeights: plan.unknownWeights },

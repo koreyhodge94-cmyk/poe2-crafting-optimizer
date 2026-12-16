@@ -65,6 +65,9 @@ export function describeState(goal: Goal, s: S, low: number): string[] {
   return out;
 }
 
+/** A Vaal Orb hit: the plan only tracks that the item ends on the goal (its other mods may be rerolled too). */
+export const VAAL_HIT = "hits: the item ends with every mod you wanted (and is now corrupted)";
+
 /** What changed between two states, in a few words. */
 export function describeChange(goal: Goal, a: S | undefined, b: S, low?: number): string {
   if (b.mask < 0) return "the item can no longer reach the goal: start over";
@@ -186,7 +189,7 @@ function outcomesOf(goal: Goal, plan: Plan, from: S | undefined, next: { key: st
   for (const n of next) {
     const s = plan.states[n.key];
     const text = n.key === DEAD || !s ? (corrupts ? "misses: the item is corrupted and can't be changed again, start over" : "the item can no longer reach the goal: start over")
-      : describeChange(goal, from, s, low) + (corrupts ? " (the item is now corrupted)" : "");
+      : corrupts ? VAAL_HIT : describeChange(goal, from, s, low);
     byText.set(text, (byText.get(text) ?? 0) + n.p);
   }
   return [...byText].map(([text, p]) => ({ text, p })).sort((a, b) => b.p - a.p);
