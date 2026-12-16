@@ -15,6 +15,8 @@ let data: GameData;
 let prices: Prices;
 let essences: EssenceTable;
 const essenceText: Record<string, string> = {};
+/** Above this the browser tab may run out of memory (about 10 KB per state). */
+const MAX_STATES = 250_000;
 const post = (m: FromWorker) => (self as unknown as Worker).postMessage(m);
 void findBase;
 
@@ -76,7 +78,11 @@ self.onmessage = async (ev: MessageEvent<ToWorker>) => {
       const t0 = performance.now();
       const p: Prices = { ...prices };
       for (const [n, v] of Object.entries(m.priceOverrides)) p[n] = { divine: v, lowVolume: false };
-      const opts = { basePrice: m.basePrice, essences, essenceText, excluded: m.excluded, markSide: m.markSide, ...(m.alsoFrom ? { alsoFrom: m.alsoFrom } : {}) };
+      const fmt = (x: number) => x.toLocaleString("en-US");
+      const onProgress = (q: { phase: "explore" | "solve"; states: number; sweeps: number; seconds: number }) => post({ type: "progress",
+        text: q.phase === "explore" ? `Mapping every way the item can change: ${fmt(q.states)} item states so far (${q.seconds.toFixed(0)} s)…`
+          : `Finding the cheapest plan over ${fmt(q.states)} item states: pass ${fmt(q.sweeps)} (${q.seconds.toFixed(0)} s)…` });
+      const opts = { maxStates: MAX_STATES, onProgress, basePrice: m.basePrice, essences, essenceText, excluded: m.excluded, markSide: m.markSide, ...(m.alsoFrom ? { alsoFrom: m.alsoFrom } : {}) };
       post({ type: "progress", text: "Working out the cheapest plan…" });
       const plan = optimize(data, m.goal, p, opts);
       post({ type: "progress", text: "Writing the guide…" });

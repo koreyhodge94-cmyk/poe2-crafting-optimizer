@@ -32,6 +32,10 @@ export interface OptimizerOptions extends WeightOptions {
   essenceText?: Record<string, string>; // essence name -> in-game description (to tell upgrade vs replace)
   excluded?: string[];                  // currency names the user doesn't want to use
   maxIterations?: number;
+  /** Called now and then during a long solve (about every half second) with what the search is doing. */
+  onProgress?: (p: { phase: "explore" | "solve"; states: number; sweeps: number; seconds: number }) => void;
+  /** Stop exploring past this many states (the solve throws a CraftError saying the goal is too large). */
+  maxStates?: number;
   includeAllActions?: boolean;          // also return every action's outcome distribution per state (tests, UI alternatives)
   markSide?: "kept" | "either";
   alsoFrom?: S[];                       // extra states to solve from (the player's current item), besides a fresh base         // where a reforged Forgemark lands (unverified; default "kept", as in engine/reforge.ts)
@@ -555,59 +559,80 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
   }
 
   // ---- explore the state graph ---------------------------------------------------------------------------------
+  // Every state gets an index when first seen (0 is START). Each action is compiled to flat arrays at once, so the
+  // outcome lists with their item states are not kept in memory (they used ~45 KB per state on 5-mod goals).
   const isGoal = (s: S) => s.mask === ALL && !s.magic && s.d.k !== "unrevealed";
   const states = new Map<string, S>();
-  const acts = new Map<string, Action[]>();
+  const keys: string[] = [START];
+  const idx = new Map<string, number>([[START, 0]]);
   const queue: S[] = [];
-  const visit = (s: S) => { const k = key(s); if (!states.has(k)) { states.set(k, s); queue.push(s); } };
-  const T0 = Date.now();
-  const start = startActions();
-  for (const a of start) for (const d of a.alts) for (const { s } of d.values()) visit(s);
-  for (const x of opts.alsoFrom ?? []) visit(x); // e.g. the player's current item (guide tracker)
-  while (queue.length) {
-    const s = queue.pop()!;
+  const visit = (s: S): number => {
     const k = key(s);
-    if (isGoal(s) || k === DEAD) { acts.set(k, []); continue; }
-    const as = actions(s);
-    acts.set(k, as);
-    for (const a of as) for (const d of a.alts) for (const { s: n } of d.values()) visit(n);
-  }
-
-  if (process.env.OPT_DEBUG) console.log('explored', Date.now() - T0, states.size);
-  // ---- value iteration (minimise expected divines); restarting is always allowed --------------------------------
-  // Compiled to flat arrays: index 0 is START; every other state has an index. Gauss-Seidel sweeps.
-  const INF = 1e12;
-  // Order: states closest to the goal first (most targets present), START last, so each sweep reuses fresh values.
-  const pop = (n: number) => { let c = 0; for (let x = n; x > 0; x &= x - 1) c++; return c; };
-  const keys = [START, ...[...states.keys()].sort((x, y) => pop(Math.max(0, states.get(y)!.mask)) - pop(Math.max(0, states.get(x)!.mask)))];
-  const idx = new Map(keys.map((k, i) => [k, i]));
-  const goalAt = new Uint8Array(keys.length);
-  keys.forEach((k, i) => { if (i > 0 && isGoal(states.get(k)!)) goalAt[i] = 1; });
+    let i = idx.get(k);
+    if (i === undefined) { i = keys.length; idx.set(k, i); keys.push(k); states.set(k, s); queue.push(s); }
+    return i;
+  };
+  const T0 = Date.now();
+  let lastTick = Date.now();
+  let itN = 0;
+  const tick = (phase: "explore" | "solve") => {
+    const now = Date.now();
+    if (opts.onProgress && now - lastTick > 500) { lastTick = now; opts.onProgress({ phase, states: states.size, sweeps: itN, seconds: (now - T0) / 1000 }); }
+  };
   // Each compiled action keeps its self-loop apart: repeating an action until the state changes costs
   // (cost + sum over other outcomes p*V) / (1 - p_self), which is exact and makes the sweeps converge much faster.
   interface Part { to: Int32Array; p: Float64Array; stay: number }
-  interface CA { a: Action; cost: number; parts: Part[]; sig: string }
-  const compile = (self: number) => (a: Action): CA => {
+  type Meta = Omit<Action, "alts">;
+  interface CA { a: Meta; cost: number; parts: Part[]; sig: string; self: number }
+  const compile = (self: number) => (act: Action): CA => {
     const sigs: string[] = [];
-    const parts = a.alts.map((d) => {
-      const es = [...d].map(([k, e]) => [idx.get(k)!, e.p] as const);
+    const parts = act.alts.map((d) => {
+      const es = [...d.values()].map((e) => [visit(e.s), e.p] as const);
       sigs.push(es.map(([t, p]) => `${t}:${p.toPrecision(15)}`).sort().join(";"));
       const stay = es.filter(([t]) => t === self).reduce((x, [, p]) => x + p, 0);
       const rest = es.filter(([t]) => t !== self);
       return { to: Int32Array.from(rest.map(([t]) => t)), p: Float64Array.from(rest.map(([, p]) => p)), stay };
     });
-    return { a, cost: a.cost, parts, sig: sigs.sort().join("||") };
+    const { alts: _drop, ...a } = act;
+    return { a, cost: act.cost, parts, sig: sigs.sort().join("||"), self };
   };
   // Drop exactly dominated actions: same outcome distribution, higher price (e.g. a Greater orb whose floor changes nothing).
   const prune = (cs: CA[]) => {
     const bestBySig = new Map<string, CA>();
     for (const c of cs) { const o = bestBySig.get(c.sig); if (!o || c.cost < o.cost) bestBySig.set(c.sig, c); }
-    return cs.filter((c) => bestBySig.get(c.sig) === c);
+    const kept = cs.filter((c) => bestBySig.get(c.sig) === c);
+    for (const c of cs) c.sig = ""; // only needed here; the strings are large
+    return kept;
   };
-  const cacts: CA[][] = keys.map((k, i) => prune((i === 0 ? start : acts.get(k) ?? []).map(compile(i))));
-  const V = new Float64Array(keys.length).fill(INF);
+  const cacts: CA[][] = [];
+  const fullActs: CA[][] | undefined = opts.includeAllActions ? [] : undefined;
+  cacts[0] = prune(startActions().map(compile(-1)));
+  for (const x of opts.alsoFrom ?? []) visit(x); // e.g. the player's current item (guide tracker)
+  while (queue.length) {
+    tick("explore");
+    if (opts.maxStates && states.size > opts.maxStates)
+      throw new CraftError(`This goal is too large to solve here (more than ${opts.maxStates.toLocaleString("en-US")} item states). Try fewer mods or accept lower tiers.`);
+    const s = queue.pop()!;
+    const k = key(s);
+    const i = idx.get(k)!;
+    if (isGoal(s) || k === DEAD) { cacts[i] = []; if (fullActs) fullActs[i] = []; continue; }
+    const all = actions(s).map(compile(i));
+    cacts[i] = prune(all);
+    if (fullActs) fullActs[i] = all;
+  }
+
+  if (process.env.OPT_DEBUG) console.log('explored', Date.now() - T0, states.size);
+  // ---- value iteration (minimise expected divines); restarting is always allowed --------------------------------
+  const INF = 1e12;
+  const n = keys.length;
+  // Sweep order: states closest to the goal first (most targets present), so each sweep reuses fresh values.
+  const pop = (m: number) => { let c = 0; for (let x = m; x > 0; x &= x - 1) c++; return c; };
+  const order = Int32Array.from(Array.from({ length: n - 1 }, (_, t) => t + 1).sort((x, y) => pop(Math.max(0, states.get(keys[y]!)!.mask)) - pop(Math.max(0, states.get(keys[x]!)!.mask))));
+  const goalAt = new Uint8Array(n);
+  for (let i = 1; i < n; i++) if (isGoal(states.get(keys[i]!)!)) goalAt[i] = 1;
+  const V = new Float64Array(n).fill(INF);
   goalAt.forEach((g, i) => { if (g) V[i] = 0; });
-  const choice = new Int32Array(keys.length).fill(-1);
+  const choice = new Int32Array(n).fill(-1);
   const qPart = (cost: number, c: Part) => {
     if (c.stay >= 1 - 1e-15) return INF;
     let v = cost;
@@ -619,14 +644,14 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
   // The restart value R couples every state to START, which makes plain value iteration crawl. Instead: for a fixed R,
   // solve the states (restart costs R), compute g(R) = (best start value) - R, and find the root of g by the secant
   // method. g is concave and decreasing, so the root is the true expected cost.
-  let itN = 0;
   const inner = (R: number, tol: number, cap = Infinity): number => {
     const startN = itN;
-    for (let i = 1; i < keys.length; i++) if (!goalAt[i] && V[i]! > R) V[i] = R;
+    for (let i = 1; i < n; i++) if (!goalAt[i] && V[i]! > R) V[i] = R;
     for (;;) {
       itN++;
       let delta = 0;
-      for (let i = 1; i < keys.length; i++) {
+      for (let o = 0; o < order.length; o++) {
+        const i = order[o]!;
         if (goalAt[i]) continue;
         const cs = cacts[i]!;
         let bv = R;
@@ -637,6 +662,7 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
         V[i] = bv;
         choice[i] = ba;
       }
+      tick("solve");
       if (delta < tol || itN >= maxIt || itN - startN >= cap) break;
     }
     let sv = INF, sa = -1;
@@ -665,22 +691,23 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
   if (!converged && process.env.OPT_DEBUG) console.log("not converged", r1);
   if (process.env.OPT_DEBUG) console.log('explore+solve', Date.now() - T0, 'sweeps', itN);
   const vStart = V[0]!;
-  const best = new Map<string, Action | null>();
-  keys.forEach((k, i) => { if (!goalAt[i]) best.set(k, choice[i]! >= 0 ? cacts[i]![choice[i]!]!.a : null); });
-  const vOf = (k: string) => V[idx.get(k)!]!;
+  const best = new Map<string, CA | null>();
+  for (let i = 1; i < n; i++) if (!goalAt[i]) best.set(keys[i]!, choice[i]! >= 0 ? cacts[i]![choice[i]!]! : null);
   const reachable = goalReachable && vStart < INF / 10;
   if (!reachable) notes.push("No combination of the available currency reaches this target.");
   else if (!converged) notes.push("The search stopped before it settled; the expected cost may be slightly off.");
 
-  const qd = (a: Action, d: Dist) => { let v = a.cost; for (const [nk, { p }] of d) v += p * vOf(nk); return v; };
+  const qd = (c: CA, part: Part) => { let v = c.cost + (part.stay ? part.stay * V[c.self]! : 0); for (let e = 0; e < part.to.length; e++) v += part.p[e]! * V[part.to[e]!]!; return v; };
   // The step shows the worst alternative (the one the solver assumed).
-  const worst = (a: Action) => a.alts.reduce((w, d) => (qd(a, d) > qd(a, w) ? d : w), a.alts[0]!);
-  const toStep = (a: Action): Step => {
-    const d = worst(a);
-    return { action: a.name, uses: a.uses, cost: a.cost, value: qd(a, d), flags: a.flags, next: [...d].map(([nk, { p }]) => ({ key: nk, p })) };
+  const toStep = (c: CA): Step => {
+    const w = c.parts.reduce((x, part) => (qd(c, part) > qd(c, x) ? part : x), c.parts[0]!);
+    const next = Array.from(w.to, (t, e) => ({ key: keys[t]!, p: w.p[e]! }));
+    if (w.stay > 0) next.push({ key: keys[c.self]!, p: w.stay });
+    return { action: c.a.name, uses: c.a.uses, cost: c.cost, value: qd(c, w), flags: c.a.flags, next };
   };
   const policy: Record<string, Step> = {};
-  for (const [k, a] of best) policy[k] = a ? toStep(a) : { action: "Restart with a new base", uses: [], next: [], cost: 0, value: vStart, flags: [] };
+  for (const [k, c] of best) policy[k] = c ? toStep(c) : { action: "Restart with a new base", uses: [], next: [], cost: 0, value: vStart, flags: [] };
+  if (choice[0]! >= 0) policy[START] = toStep(cacts[0]![choice[0]!]!);
 
   // Uncertainty and price notes from the steps the plan can actually reach.
   const seen = new Set<string>([START]);
@@ -693,7 +720,7 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
     const a = best.get(k);
     const st = policy[k];
     if (!st) continue;
-    if (a?.unknown) unknownWeights = true;
+    if (a?.a.unknown) unknownWeights = true;
     st.flags.forEach((f) => reasons.add(`${st.action}: ${f}`));
     st.uses.forEach((u) => used.add(u));
     for (const n of st.next) if (!seen.has(n.key)) { seen.add(n.key); stack.push(n.key); }
@@ -703,7 +730,7 @@ export function optimize(dataIn: GameData, goal: Goal, prices: Prices, opts: Opt
   for (const u of used) if (prices[u]?.lowVolume) notes.push(`${u}: thin market, price may be off.`);
   notes.push("Not in the comparison: catalysts and Omen of Catalysing Exaltation (their boost is unpublished), Upgrading Forgemarks, Altered Collarbone.");
   notes.push("Odds treat non-target mods as interchangeable and ignore their mod groups (approximation; see docs/mechanics/optimizer.md).");
-  const allActions = opts.includeAllActions ? Object.fromEntries([...acts].map(([k, as]) => [k, as.map(toStep)])) : undefined;
+  const allActions = fullActs ? Object.fromEntries(fullActs.map((as, i) => [keys[i]!, as.map(toStep)]).filter(([k]) => k !== START)) : undefined;
   return {
     expectedCost: reachable ? vStart : Infinity, policy, states: Object.fromEntries(states), targets: goal.targets,
     uncertain: reasons.size > 0, reasons: [...reasons], unknownWeights, converged, notes, allActions,

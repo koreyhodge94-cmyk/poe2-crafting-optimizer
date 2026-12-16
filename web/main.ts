@@ -10,8 +10,32 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 const div = (n: number) => (!Number.isFinite(n) ? "—" : n >= 100 ? n.toFixed(0) : n >= 10 ? n.toFixed(1) : n >= 1 ? n.toFixed(2) : n.toFixed(3));
 const pct = (p: number) => (p >= 0.995 ? "≈100%" : p < 0.001 ? "<0.1%" : `${(p * 100).toFixed(p < 0.1 ? 1 : 0)}%`);
 
-const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+let worker: Worker;
 const send = (m: ToWorker) => worker.postMessage(m);
+let busySince = 0;
+let lastHeard = 0;
+function startWorker() {
+  worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+  worker.onmessage = onWorker;
+  worker.onerror = (e) => { e.preventDefault(); failed(`The calculation stopped unexpectedly${e.message ? ` (${e.message})` : ""}. This usually means the browser ran out of memory: try fewer mods or lower tiers.`); };
+  send({ type: "init", baseUrl: new URL("./", document.baseURI).href });
+}
+function setBusy(on: boolean) {
+  busySince = on ? Date.now() : 0;
+  lastHeard = Date.now();
+  $<HTMLButtonElement>("solve").disabled = on;
+  $("cancel").classList.toggle("hidden", !on);
+}
+function failed(text: string) {
+  setBusy(false);
+  status(text);
+  worker.terminate();
+  startWorker();
+}
+// A silent worker (e.g. the tab is out of memory) would look like a hang: say so after 45 s without news.
+setInterval(() => {
+  if (busySince && Date.now() - lastHeard > 45000) status(`No progress for ${Math.round((Date.now() - lastHeard) / 1000)} s. The browser may be out of memory: press Cancel and try fewer mods or lower tiers.`);
+}, 5000);
 
 let bases: BaseInfo[] = [];
 let prices: Prices = {};
@@ -29,24 +53,25 @@ let current = START;
 let history: string[] = [];
 let pendingJump: string | undefined;
 
-worker.onmessage = (ev: MessageEvent<FromWorker>) => {
+function onWorker(ev: MessageEvent<FromWorker>) {
   const m = ev.data;
+  lastHeard = Date.now();
   if (m.type === "ready") {
     bases = m.bases;
     prices = m.prices;
     $("base-list").innerHTML = bases.map((b) => `<option value="${esc(b.name)}">${esc(b.itemClass)}</option>`).join("");
     $("prices-date").textContent = m.pricesFetchedAt ? `prices from poe.ninja, ${new Date(m.pricesFetchedAt).toLocaleString()}` : "price date unknown";
-    status("");
+    if ($("status").textContent === "Loading game data…") status("");
   } else if (m.type === "targets") {
     options = m.options;
     renderTargetPicker();
   } else if (m.type === "progress") status(m.text);
-  else if (m.type === "error") { status(`Error: ${m.message}`); $<HTMLButtonElement>("solve").disabled = false; }
+  else if (m.type === "error") { setBusy(false); status(`Error: ${m.message}`); }
   else if (m.type === "solved") {
     plan = m.plan;
     guide = m.guide;
     lowLevel = m.lowLevel;
-    $<HTMLButtonElement>("solve").disabled = false;
+    setBusy(false);
     status(`Done in ${m.seconds.toFixed(1)} s.`);
     renderResult(m.sensitivity);
     if (pendingJump && plan.policy[pendingJump]) { history = []; current = pendingJump; }
@@ -55,8 +80,9 @@ worker.onmessage = (ev: MessageEvent<FromWorker>) => {
     renderTracker();
     renderSituations();
   }
-};
-send({ type: "init", baseUrl: new URL("./", document.baseURI).href });
+}
+startWorker();
+$("cancel").addEventListener("click", () => failed("Cancelled."));
 status("Loading game data…");
 
 function status(t: string) { $("status").textContent = t; }
@@ -123,7 +149,12 @@ function solve(alsoFrom?: S[]) {
   lastSides = chosen.map((c) => c.opt.affix);
   lastBase = b;
   lastGoal = { baseId: b.id, itemLevel: Number(ilvlInput.value) || 82, targets };
-  $<HTMLButtonElement>("solve").disabled = true;
+  // Each side can only hold so many mods: say so before searching.
+  for (const a of ["prefix", "suffix"] as Affix[]) {
+    const want = chosen.filter((c) => c.opt.affix === a).length;
+    if (want > b.limits.rare[a]) { status(`You picked ${want} ${a}es, but a rare ${b.name} can have at most ${b.limits.rare[a]}. Remove ${want - b.limits.rare[a]}.`); return; }
+  }
+  setBusy(true);
   status("Starting…");
   send({
     type: "solve", goal: lastGoal, basePrice, priceOverrides,
