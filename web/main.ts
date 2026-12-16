@@ -56,6 +56,30 @@ let craftLog: { action: string; result: string; cost: number }[] = [];
 let solvedBasePrice = 0;
 let pendingJump: string | undefined;
 
+/** Fresh prices: a scheduled task re-uploads prices-live.json from poe.ninja every 2 hours. Missing file = snapshot. */
+async function loadLivePrices() {
+  try {
+    const r = await fetch(new URL(`prices-live.json?t=${Date.now()}`, document.baseURI).href, { cache: "no-store" });
+    if (!r.ok) return;
+    const d = await r.json() as { fetchedAt?: string; prices?: Record<string, [number, number]> };
+    if (!d?.prices || typeof d.fetchedAt !== "string" || !Number.isFinite(Date.parse(d.fetchedAt))) return;
+    send({ type: "livePrices", prices: d.prices, fetchedAt: d.fetchedAt });
+  } catch { /* keep the built-in snapshot */ }
+}
+let priceTimer: number | undefined;
+function showPriceAge(fetchedAt: string) {
+  const draw = () => {
+    const mins = Math.max(0, Math.round((Date.now() - Date.parse(fetchedAt)) / 60000));
+    const age = mins < 60 ? `${mins} min ago` : mins < 48 * 60 ? `${(mins / 60).toFixed(1)} hours ago` : `${Math.round(mins / 1440)} days ago`;
+    const el = $("prices-date");
+    el.textContent = `prices from poe.ninja, ${age}`;
+    el.classList.toggle("stale", mins > 6 * 60);
+  };
+  draw();
+  clearInterval(priceTimer);
+  priceTimer = window.setInterval(draw, 60000);
+}
+
 function onWorker(ev: MessageEvent<FromWorker>) {
   const m = ev.data;
   lastHeard = Date.now();
@@ -63,8 +87,12 @@ function onWorker(ev: MessageEvent<FromWorker>) {
     bases = m.bases;
     prices = m.prices;
     $("base-list").innerHTML = bases.map((b) => `<option value="${esc(b.name)}">${esc(b.itemClass)}</option>`).join("");
-    $("prices-date").textContent = m.pricesFetchedAt ? `prices from poe.ninja, ${new Date(m.pricesFetchedAt).toLocaleString()}` : "price date unknown";
+    if (m.pricesFetchedAt) showPriceAge(m.pricesFetchedAt); else $("prices-date").textContent = "price date unknown";
     if ($("status").textContent === "Loading game data…") status("");
+    void loadLivePrices();
+  } else if (m.type === "prices") {
+    prices = m.prices;
+    showPriceAge(m.fetchedAt);
   } else if (m.type === "targets") {
     options = m.options;
     renderTargetPicker();
@@ -254,7 +282,8 @@ function renderResult(sens?: { factor: number; expectedCost: number; start: stri
 function renderSummary(sens?: { factor: number; expectedCost: number; start: string }[]) {
   if (!guide || !plan) return;
   const g = guide;
-  const costs = sens?.map((x) => x.expectedCost).filter(Number.isFinite) ?? [];
+  // sensitivity re-solves also include the time charge for new bases; remove it the same way (approximate: uses this plan's base count)
+  const costs = sens?.map((x) => x.expectedCost - g.restartEffort * g.bases.average).filter(Number.isFinite) ?? [];
   const lo = costs.length ? Math.min(...costs, g.expectedCost) : g.expectedCost, hi = costs.length ? Math.max(...costs, g.expectedCost) : g.expectedCost;
   const range = hi > lo * 1.02 ? `<p class="hint">Somewhere between <b>${div(lo)}</b> and <b>${div(hi)}</b> div, because ${plan.unknownWeights ? "a few mods that can roll on this base have never been measured" : "some weights are uncertain"}. ${div(g.expectedCost)} div is the most likely.</p>`
     : plan.unknownWeights && !sens ? `<p class="hint">Working out a cost range for the few mods nobody has measured…</p>` : "";
@@ -296,6 +325,7 @@ function renderWarnings(sens?: { factor: number; expectedCost: number; start: st
   const notes = guide.notes.filter((n) => !/weightSensitivity/.test(n));
   $("warnings").innerHTML = `<details class="advanced"><summary>How this was worked out</summary><ul>
     <li>The planner compares every confirmed crafting method${$<HTMLInputElement>("advanced").checked ? " (and the unconfirmed ones you allowed)" : ""} for every state your item can be in, and picks the cheapest on average.</li>
+    <li>Buying a base and starting again takes your time, so the planner counts each new base as ${div(guide.restartEffort)} div on top of its price. It then checks its own plan: a handful of bases at most, and no orb used on an item that is then usually thrown away (deliberate gambles like the Fracturing Orb excepted). A plan that fails is re-planned. The costs shown are currency only.</li>
     <li>Mod odds use the community's measured weights (Craft of Exile / Prohibited Library). GGG doesn't publish weights; some were measured before 1.0 changed the mod, and a few were never measured.</li>
     ${notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></details>
     <details class="advanced"><summary>Help make crafts cheaper: tests you can do in game</summary>
@@ -325,21 +355,44 @@ function stepHtml(key: string, clickable: boolean) {
   const cost = st.uses.map((u) => `${esc(u)} (${div((priceOverrides[u] ?? prices[u]?.divine) ?? 0)} div)`).join(" + ");
   const textOf = (k: string) => k !== DEAD && plan!.states[k] ? (st.action === "Vaal Orb" ? VAAL_HIT : describeChange(lastGoal!, key === START ? undefined : s, plan!.states[k]!, lowLevel))
     : st.action === "Vaal Orb" ? "misses: the item is corrupted and can't be changed again, start over" : "the item can no longer reach the goal: start over";
-  const endsHere = (k: string) => k === DEAD || (k !== START && plan!.policy[k] !== undefined && !plan!.policy[k]!.next.length);
-  const outs = st.next.map((n) => ({ ...n, text: textOf(n.key) + (endsHere(n.key) && !/start over/.test(textOf(n.key)) ? " → start over with a new base" : "") })).sort((a, b) => b.p - a.p);
+  const endsHere = (k: string) => k === DEAD || !plan!.states[k] || (k !== START && plan!.policy[k] !== undefined && !plan!.policy[k]!.next.length);
+  // Group by what the player does next: every result that means "start over" is one button, listed last.
+  // Results that differ only in mods you don't need, and that lead to the same next move, share one button. It goes to
+  // the most likely of them; the next card describes the item, and "Describe your item" covers any mismatch.
+  const nextName = (k: string) => { const t = plan!.states[k]; if (t && t.mask === ALL && !t.magic && t.d.k !== "unrevealed") return "done"; return plan!.policy[k]?.action ?? ""; };
+  const wantedOnly = (txt: string) => {
+    // a wrong (too low) tier of a wanted mod counts as nothing gained; the next card says so if it matters
+    const bits = txt.split(", ").filter((b) => !/you don't need|no change you care about|wrong tier/.test(b));
+    return bits.length ? bits.join(", ") : "";
+  };
+  const groups = new Map<string, { key: string; p: number; best: number; text: string }>();
+  for (const n of st.next) {
+    if (endsHere(n.key)) continue;
+    const w = wantedOnly(textOf(n.key)), na = nextName(n.key);
+    const g = groups.get(na + "|" + w) ?? { key: n.key, p: 0, best: 0, text: "" };
+    g.p += n.p;
+    if (n.p > g.best) { g.best = n.p; g.key = n.key; }
+    const again = na === st.action;
+    g.text = (w || (again ? "nothing you want yet" : "only mods you don't need")) + (na === "done" ? " → done!" : again ? ` → ${st.action} again` : ` → next: ${na}`);
+    groups.set(na + "|" + w, g);
+  }
+  const keep = [...groups.values()].sort((a, b) => b.p - a.p);
+  const binP = st.next.filter((n) => endsHere(n.key)).reduce((a, n) => a + n.p, 0);
+  const bin = binP > 0 ? [{ key: START, p: binP, text: st.action === "Vaal Orb" ? "misses (the item is now corrupted) → start over with a new base" : keep.length ? "anything else → start over with a new base" : "start over with a new base" }] : [];
+  const top = keep.slice(0, 3), rest = keep.slice(3);
   const unconfirmed = st.flags.filter(isUnconfirmedRule);
   const btn = (o: { key: string; text: string; p: number }) => clickable
-    ? `<button class="outcome" data-k="${esc(o.key)}" data-a="${esc(st.action)}" data-r="${esc(o.text)}" data-c="${stepCost}"><span>${esc(o.text)}</span><span class="p">${pct(o.p)}</span></button>`
+    ? `<button class="outcome${o.key === START ? " bin" : ""}" data-k="${esc(o.key)}" data-a="${esc(st.action)}" data-r="${esc(o.text)}" data-c="${stepCost}"><span>${esc(o.text)}</span><span class="p">${pct(o.p)}</span></button>`
     : `<div class="outcome" style="padding:6px 10px;border-radius:7px"><span>${esc(o.text)}</span><span class="p">${pct(o.p)}</span></div>`;
-  const top = outs.slice(0, 3), rest = outs.slice(3);
   return `<div class="step">
     <ul class="item">${item.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
     <p class="do">Do this: <b>${esc(st.action)}</b></p>
-    <p class="hint">${cost ? `Uses ${cost}. ` : "Free. "}On average ${div(st.value)} div more to finish from here.</p>
+    <p class="hint">${cost ? `Uses ${cost}. ` : "Free. "}On average ${div(st.value)} div more to finish from here${guide && guide.restartEffort > 0 ? ", counting your time for new bases" : ""}.</p>
     ${unconfirmed.length ? `<p class="flags">Not confirmed by the game: ${unconfirmed.map(esc).join(" · ")}</p>` : ""}
     <p class="what">What happened? <span class="hint">(In game, hold Alt over the item to see each mod's level.)</span></p>
     <div class="outcomes">${top.map(btn).join("")}</div>
-    ${rest.length ? `<details class="more-outcomes"><summary>${rest.length} less likely result${rest.length > 1 ? "s" : ""} (${pct(rest.reduce((a, o) => a + o.p, 0))} together)</summary><div class="outcomes">${rest.map(btn).join("")}</div></details>` : ""}
+    ${rest.length ? `<details class="more-outcomes"><summary>${rest.length} other good result${rest.length > 1 ? "s" : ""} (${pct(rest.reduce((a, o) => a + o.p, 0))} together)</summary><div class="outcomes">${rest.map(btn).join("")}</div></details>` : ""}
+    <div class="outcomes">${bin.map(btn).join("")}</div>
   </div>`;
 }
 function renderTracker() {
@@ -360,13 +413,13 @@ function renderTracker() {
 function logText() {
   const spent = craftLog.reduce((a, e) => a + e.cost, 0);
   return craftLog.map((e, i) => `${i + 1}. ${e.action}: ${e.result}${e.cost ? ` (${div(e.cost)} div)` : ""}`).join("\n")
-    + `\nSpent so far: ${div(spent)} div. Plan average for the whole craft: ${plan ? div(plan.expectedCost) : "?"} div.`;
+    + `\nSpent so far: ${div(spent)} div. Plan average for the whole craft: ${guide ? div(guide.expectedCost) : "?"} div.`;
 }
 /** What you've done so far, with the currency it used, so you can compare with the plan or share it. */
 function logHtml() {
   if (!craftLog.length) return "";
   const spent = craftLog.reduce((a, e) => a + e.cost, 0);
-  const bases = craftLog.filter((e, i) => (i === 0 && e.action !== "Set my item") || (e.action === "Start over" && i < craftLog.length - 1)).length;
+  const bases = craftLog.filter((e, i) => (i === 0 && e.action !== "Set my item") || (/start over/i.test(e.action + " " + e.result) && i < craftLog.length - 1)).length;
   return `<details class="craft-log"><summary>Your craft log: ${craftLog.length} step${craftLog.length > 1 ? "s" : ""}, ${div(spent)} div spent, ${bases} base${bases === 1 ? "" : "s"} used</summary>
     <ol>${craftLog.map((e) => `<li><b>${esc(e.action)}</b>: ${esc(e.result)}${e.cost ? ` <span class="hint">(${div(e.cost)} div)</span>` : ""}</li>`).join("")}</ol>
     <p class="hint">Spending more than the average is normal on unlucky runs: 1 craft in 10 costs more than the "to be safe" amount above.</p>

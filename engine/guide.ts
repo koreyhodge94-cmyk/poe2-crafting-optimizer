@@ -27,7 +27,10 @@ export interface Phase {
   startOver: number;            // share of arrivals at this stage that end in starting over (per arrival, not per orb used)
 }
 export interface Guide {
-  expectedCost: number;
+  expectedCost: number;          // average currency spent (the plan's own value minus the time cost of new bases)
+  restartEffort: number;         // divines of 'your time' the plan charged for each new base
+  /** For each action on an item that already has a wanted mod: how often per craft, and the share whose result the plan throws away. */
+  binnedAfter: { action: string; perCraft: number; share: number }[];
   costPercentiles: { p50: number; p90: number; p99: number };
   bases: { average: number; p90: number };
   successRate: number;
@@ -124,7 +127,7 @@ export function describeChange(goal: Goal, a: S | undefined, b: S, low?: number)
 }
 
 /** Build the guide by following the plan many times (Monte Carlo) from a fresh base. */
-export function buildGuide(data: GameData, goal: Goal, plan: Plan, prices: Prices, basePrice: number, rng: () => number, runs = 20000, minVisit = 0.005): Guide {
+export function buildGuide(data: GameData, goal: Goal, plan: Plan, prices: Prices, basePrice: number, rng: () => number, runs = 20000, minVisit = 0.005, restartEffort = 0): Guide {
   const ALL = (1 << goal.targets.length) - 1;
   const isGoal = (s: S | undefined) => !!s && s.mask === ALL && !s.magic && s.d.k !== "unrevealed";
   const costs: number[] = [];
@@ -134,6 +137,7 @@ export function buildGuide(data: GameData, goal: Goal, plan: Plan, prices: Price
   // phases: (rarity, wanted mods) -> visits per action, first-visit order
   const phaseStats = new Map<string, { rarity: Phase["rarity"]; have: number; acts: Map<string, number>; total: number; reached: number; order: number; entries: number; restarts: number }>();
   let ok = 0;
+  const binStats = new Map<string, { n: number; bin: number }>();
   for (let r = 0; r < runs; r++) {
     let k = START;
     let cost = 0, bases = 0, step = 0;
@@ -163,12 +167,15 @@ export function buildGuide(data: GameData, goal: Goal, plan: Plan, prices: Price
         }
       }
       if (!st || st.next.length === 0) { k = START; continue; }
-      if (k === START) bases++;
+      if (k === START) { bases++; cost -= restartEffort; } // the plan was solved with base price + effort: count currency only
       cost += st.cost;
       for (const u of st.uses) counts[u] = (counts[u] ?? 0) + 1;
       let x = rng();
       let nk = st.next[st.next.length - 1]!.key;
       for (const n of st.next) { if ((x -= n.p) < 0) { nk = n.key; break; } }
+      { const s0 = plan.states[k]; if (s0 && s0.mask > 0) {
+        const nst = plan.policy[nk]; const binned = nk === DEAD || !plan.states[nk] || !nst || nst.next.length === 0;
+        const b = binStats.get(st.action) ?? { n: 0, bin: 0 }; b.n++; if (binned && !isGoal(plan.states[nk])) b.bin++; binStats.set(st.action, b); } }
       k = nk;
     }
     if (!done) continue;
@@ -208,7 +215,9 @@ export function buildGuide(data: GameData, goal: Goal, plan: Plan, prices: Price
         actions: acts.filter(([n]) => n !== START_OVER).map(([name, c]) => ({ name, share: c / p.total })) };
     });
   return {
-    expectedCost: plan.expectedCost,
+    expectedCost: plan.expectedCost - restartEffort * avgBases,
+    restartEffort,
+    binnedAfter: [...binStats].map(([action, b]) => ({ action, perCraft: b.n / runs, share: b.bin / b.n })).sort((a, b) => b.perCraft * b.share - a.perCraft * a.share),
     costPercentiles: { p50: pct(costs, 0.5), p90: pct(costs, 0.9), p99: pct(costs, 0.99) },
     bases: { average: avgBases, p90: pct(baseCounts, 0.9) },
     successRate: ok / runs,

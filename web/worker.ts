@@ -3,9 +3,8 @@ import { buildGameData, findBase } from "../engine/data";
 import { affixLimits, eligibleMods } from "../engine/pool";
 import { revealPool } from "../engine/desecration";
 import { bloodPool, MATERIALS } from "../engine/reforge";
-import { lowLevel, optimize, pricesFromCurrency, weightSensitivity, type Prices } from "../engine/optimizer";
-import { buildGuide } from "../engine/guide";
-import { seededRng } from "../engine/rng";
+import { lowLevel, pricesFromCurrency, weightSensitivity, type Prices } from "../engine/optimizer";
+import { planWithChecks, EFFORT_STEPS } from "../engine/autoplan";
 import { UNREVEALED_PREFIX, UNREVEALED_SUFFIX } from "../engine/data";
 import type { GameData, Item } from "../engine/types";
 import type { EssenceTable } from "../engine/essence";
@@ -73,6 +72,16 @@ self.onmessage = async (ev: MessageEvent<ToWorker>) => {
   const m = ev.data;
   try {
     if (m.type === "init") await init(m.baseUrl);
+    else if (m.type === "livePrices") {
+      // Fresh poe.ninja prices (written every 2 hours by a scheduled task). Items missing from the fresh list keep
+      // their snapshot price, so a thin hour on poe.ninja never makes an item look free or unavailable.
+      const next: Prices = { ...prices };
+      let count = 0;
+      for (const [name, [divine, low]] of Object.entries(m.prices))
+        if (typeof divine === "number" && divine > 0 && Number.isFinite(divine)) { next[name] = { divine, lowVolume: !!low }; count++; }
+      prices = next;
+      post({ type: "prices", prices, fetchedAt: m.fetchedAt, count });
+    }
     else if (m.type === "targets") post({ type: "targets", options: targets(m.baseId, m.itemLevel) });
     else if (m.type === "solve") {
       const t0 = performance.now();
@@ -85,10 +94,14 @@ self.onmessage = async (ev: MessageEvent<ToWorker>) => {
           : `Finding the cheapest plan over ${fmt(q.states)} item states: pass ${fmt(q.sweeps)} (${q.seconds.toFixed(0)} s)…`) });
       const opts = { maxStates: MAX_STATES, onProgress, basePrice: m.basePrice, essences, essenceText, excluded: m.excluded, markSide: m.markSide, verifiedOnly: m.verifiedOnly, ...(m.alsoFrom ? { alsoFrom: m.alsoFrom } : {}) };
       post({ type: "progress", text: "Working out the cheapest plan…" });
-      const plan = optimize(data, m.goal, p, opts);
-      post({ type: "progress", text: "Writing the guide…" });
-      const rng = seededRng(12345);
-      const guide = Number.isFinite(plan.expectedCost) ? buildGuide(data, m.goal, plan, p, m.basePrice, rng, 10000, 0.02) : undefined;
+      // Plan, then check it (few bases, no orb wasted on an item that is then thrown away); re-plan if it fails.
+      const checked = planWithChecks(data, m.goal, p, opts, 10000, (_e, i) => {
+        stage = i === 0 ? "" : `The first plan threw away too many items, so I'm planning again (try ${i + 1} of ${EFFORT_STEPS.length}). `;
+        if (i > 0) post({ type: "progress", text: stage });
+      });
+      const plan = checked.plan;
+      const guide = checked.guide;
+      const effortOpts = { ...opts, basePrice: m.basePrice + checked.effort };
       const pending = Boolean(m.sensitivity && plan.unknownWeights && guide);
       // The guide goes out first; the unknown-weights check (2 more full solves) follows, so big crafts aren't held up.
       post({
@@ -99,7 +112,7 @@ self.onmessage = async (ev: MessageEvent<ToWorker>) => {
       if (pending) {
         stage = "Guide ready. Now checking how much unknown weights matter (2 more solves): ";
         post({ type: "progress", text: stage });
-        const sensitivity = weightSensitivity(data, m.goal, p, opts, [0.2, 1, 5], plan);
+        const sensitivity = weightSensitivity(data, m.goal, p, effortOpts, [0.2, 1, 5], plan);
         post({ type: "sensitivity", sensitivity, seconds: (performance.now() - t0) / 1000 });
       }
     }
