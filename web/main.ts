@@ -116,17 +116,56 @@ function renderTargetPicker() {
   }
   sel.innerHTML = `<option value="">Choose a mod to add…</option>` + [...groups].map(([g, os]) =>
     `<optgroup label="${esc(g)}">${os.map((o) => `<option value="${esc(o.key)}">${esc(o.label)}</option>`).join("")}</optgroup>`).join("");
+  renderSearch();
 }
+// ---- mod search: every typed word must appear in the mod's text (any tier), its side or its source ----------------
+const searchInput = $<HTMLInputElement>("mod-search");
+const groupName = (o: TargetOption) => `${o.affix}${o.source === "normal" ? "" : ` ${SOURCE[o.source]}`}`;
+function searchMatches(): TargetOption[] {
+  const words = searchInput.value.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  // Best first: normal mods before desecrated / Bloodforged ones, then the shortest text (closest to what was typed).
+  const rank = (o: TargetOption) => (o.source === "normal" ? 0 : o.source === "desecrated" ? 1 : 2);
+  return options.filter((o) => {
+    const hay = `${o.label} ${o.tiers.map((t) => t.text).join(" ")} ${groupName(o)}`.toLowerCase();
+    return words.every((w) => hay.includes(w));
+  }).sort((x, y) => rank(x) - rank(y) || x.label.length - y.label.length);
+}
+function renderSearch() {
+  const host = $("mod-results");
+  const found = searchMatches();
+  if (!searchInput.value.trim()) { host.innerHTML = ""; return; }
+  if (!found.length) { host.innerHTML = `<div class="more">No mod matches “${esc(searchInput.value.trim())}” on this base.</div>`; return; }
+  const shown = found.slice(0, 15);
+  host.innerHTML = shown.map((o) => {
+    const have = chosen.some((c) => c.opt.key === o.key);
+    return `<button type="button" data-k="${esc(o.key)}"${have ? " disabled" : ""}><span>${esc(o.label)}</span><span class="side">${have ? "added" : esc(groupName(o))}</span></button>`;
+  }).join("") + (found.length > shown.length ? `<div class="more">${found.length - shown.length} more: keep typing to narrow it down.</div>` : "");
+  host.querySelectorAll<HTMLButtonElement>("button").forEach((b) => b.addEventListener("click", () => addTarget(b.dataset.k!, true)));
+}
+searchInput.addEventListener("input", renderSearch);
+searchInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") { const first = searchMatches().find((o) => !chosen.some((c) => c.opt.key === o.key)); if (first) addTarget(first.key, true); e.preventDefault(); }
+  else if (e.key === "ArrowDown") { $("mod-results").querySelector<HTMLButtonElement>("button:not([disabled])")?.focus(); e.preventDefault(); }
+  else if (e.key === "Escape") { searchInput.value = ""; renderSearch(); }
+});
+$("mod-results").addEventListener("keydown", (e) => {
+  const btns = [...$("mod-results").querySelectorAll<HTMLButtonElement>("button:not([disabled])")];
+  const i = btns.indexOf(document.activeElement as HTMLButtonElement);
+  if (e.key === "ArrowDown" && i >= 0 && i < btns.length - 1) { btns[i + 1]!.focus(); e.preventDefault(); }
+  else if (e.key === "ArrowUp") { (i > 0 ? btns[i - 1]! : searchInput).focus(); e.preventDefault(); }
+});
 function shortLabel(text: string) {
   return text.replace(/\([\d.\-–]+\)|[+\-]?\d+(\.\d+)?%?/g, "").replace(/\s+/g, " ").replace(/^[\s%+]+|\s+$/g, "").replace(/^to /, "") || text;
 }
-$("add-target").addEventListener("click", () => {
-  const key = $<HTMLSelectElement>("target-pick").value;
+function addTarget(key: string, fromSearch = false) {
   const opt = options.find((o) => o.key === key);
   if (!opt || chosen.some((c) => c.opt.key === key)) return;
   chosen.push({ opt, minTier: Math.min(opt.tiers.length - 1, 1), label: shortLabel(opt.label) });
   renderTargets();
-});
+  if (fromSearch) { searchInput.value = ""; searchInput.focus(); renderSearch(); }
+}
+$("add-target").addEventListener("click", () => addTarget($<HTMLSelectElement>("target-pick").value));
 function renderTargets() {
   const host = $("targets");
   host.innerHTML = chosen.map((c, i) => `
@@ -142,6 +181,7 @@ function renderTargets() {
   host.querySelectorAll<HTMLInputElement>("input.label").forEach((s) => s.addEventListener("input", () => { chosen[Number(s.dataset.i)]!.label = s.value || "mod"; }));
   host.querySelectorAll<HTMLButtonElement>("button.link").forEach((b) => b.addEventListener("click", () => { chosen.splice(Number(b.dataset.i), 1); renderTargets(); }));
   $<HTMLButtonElement>("solve").disabled = chosen.length === 0 || !currentBase();
+  renderSearch();
 }
 
 function solve(alsoFrom?: S[]) {
