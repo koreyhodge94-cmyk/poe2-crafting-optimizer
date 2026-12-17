@@ -49,6 +49,30 @@ let plan: Extract<FromWorker, { type: "solved" }>["plan"] | undefined;
 let guide: Guide | undefined;
 let lowLevel = 0;
 let planProblems: string[] = [];
+let baseCheck: Extract<FromWorker, { type: "baseCheck" }> | undefined;
+/** Trade-site search for a plain (normal) base of at least this item level, cheapest first. Opens in a new tab;
+ *  the trade site may ask the player to log in. */
+function tradeUrl(baseName: string, ilvl: number) {
+  const q = { query: { status: { option: "online" }, type: baseName, filters: { type_filters: { filters: { rarity: { option: "normal" }, ilvl: { min: ilvl } } } } }, sort: { price: "asc" } };
+  return `https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent("Conquerors of Wraeclast")}?q=${encodeURIComponent(JSON.stringify(q))}`;
+}
+/** "What to buy" note on the base: a price-check button and where the plan would change. */
+function renderBaseCheck() {
+  const el = document.getElementById("base-check");
+  if (!el || !guide || !lastGoal) return;
+  const name = bases.find((b) => b.id === lastGoal!.baseId)?.name ?? "";
+  const n = guide.bases.average;
+  const link = name ? `<a class="button secondary" target="_blank" rel="noopener noreferrer" href="${esc(tradeUrl(name, lastGoal.itemLevel))}">Check ${esc(name)} prices on the trade site ↗</a>` : "";
+  let verdict = `<span class="hint">Checking how the base price changes the plan…</span>`;
+  if (baseCheck) {
+    const hit = baseCheck.checks.find((c) => c.changed);
+    const last = baseCheck.checks[baseCheck.checks.length - 1];
+    verdict = hit
+      ? `Once a base costs somewhere between <b>${div(baseCheck.checks[baseCheck.checks.indexOf(hit) - 1]?.price ?? baseCheck.current)} and ${div(hit.price)} div</b>, a different plan is cheaper (about ${hit.bases.toFixed(1)} bases, ${div(hit.cost)} div): put the real price in "Price of one base" and click Recalculate.`
+      : last ? `This plan stays the best even if a base costs ${div(last.price)} div.` : "";
+  }
+  el.innerHTML = `<p>This plan uses about <b>${n.toFixed(1)} bases</b>, so every extra 1 div per base adds about <b>${div(n)} div</b> to the craft. ${verdict}</p>${link}`;
+}
 const priceOverrides: Record<string, number> = {};
 let current = START;
 let history: string[] = [];
@@ -120,9 +144,13 @@ function onWorker(ev: MessageEvent<FromWorker>) {
     pendingJump = undefined;
     renderTracker();
   } else if (m.type === "sensitivity") {
-    setBusy(false);
-    status(`Done in ${m.seconds.toFixed(1)} s.`);
+    status(`Done in ${m.seconds.toFixed(1)} s. Now checking how the base price changes the plan…`);
     renderWarnings(m.sensitivity);
+  } else if (m.type === "baseCheck") {
+    setBusy(false);
+    status("Done.");
+    baseCheck = m;
+    renderBaseCheck();
   }
 }
 startWorker();
@@ -247,6 +275,7 @@ function solve(alsoFrom?: S[]) {
   setBusy(true);
   status("Starting…");
   solvedBasePrice = basePrice;
+  baseCheck = undefined;
   send({
     type: "solve", goal: lastGoal, basePrice, priceOverrides,
     excluded: $<HTMLInputElement>("excluded").value.split(",").map((s) => s.trim()).filter(Boolean),
@@ -269,6 +298,7 @@ function renderResult(sens?: { factor: number; expectedCost: number; start: stri
     return;
   }
   renderSummary(sens);
+  renderBaseCheck();
   const g = guide;
   $("shopping").innerHTML = `<tr><th>Item</th><th class="num">Price (div)</th><th class="num">Average</th><th class="num">To be safe</th><th class="num">Average spend (div)</th></tr>` +
     g.shopping.map((l) => `<tr><td>${esc(l.name)}${l.thinMarket ? `<span class="tag warn" title="Few trades on poe.ninja, so the price may be off">few trades</span>` : ""}</td>

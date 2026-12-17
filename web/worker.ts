@@ -3,7 +3,9 @@ import { buildGameData, findBase } from "../engine/data";
 import { affixLimits, eligibleMods } from "../engine/pool";
 import { revealPool } from "../engine/desecration";
 import { bloodPool, MATERIALS } from "../engine/reforge";
-import { lowLevel, pricesFromCurrency, weightSensitivity, type Prices } from "../engine/optimizer";
+import { lowLevel, optimize, pricesFromCurrency, weightSensitivity, type Prices } from "../engine/optimizer";
+import { buildGuide } from "../engine/guide";
+import { seededRng } from "../engine/rng";
 import { planWithChecks, EFFORT_STEPS } from "../engine/autoplan";
 import { UNREVEALED_PREFIX, UNREVEALED_SUFFIX } from "../engine/data";
 import type { GameData, Item } from "../engine/types";
@@ -122,6 +124,23 @@ self.onmessage = async (ev: MessageEvent<ToWorker>) => {
         post({ type: "progress", text: stage });
         const sensitivity = weightSensitivity(data, m.goal, p, effortOpts, [0.2, 1, 5], plan);
         post({ type: "sensitivity", sensitivity, seconds: (performance.now() - t0) / 1000 });
+      }
+      // Base price break-even: nobody publishes PoE2 base prices, so re-plan at a few higher prices and report the
+      // first one where the plan changes (fewer bases or a different first step). Currency costs only.
+      if (guide) {
+        const startOf = (pl: typeof plan) => pl.policy["START"]?.action ?? "";
+        const checks: { price: number; bases: number; cost: number; start: string; changed: boolean }[] = [];
+        for (const price of [1, 5, 20].map((x) => m.basePrice + x)) {
+          stage = `Plan ready. Checking how the base price changes it (base at ${price.toFixed(1)} div): `;
+          post({ type: "progress", text: stage });
+          const pl = optimize(data, m.goal, p, { ...opts, basePrice: price + checked.effort });
+          if (!Number.isFinite(pl.expectedCost)) break;
+          const g2 = buildGuide(data, m.goal, pl, p, price, seededRng(7), 3000, 0.02, checked.effort);
+          const changed = startOf(pl) !== startOf(plan) || g2.bases.average < 0.75 * guide.bases.average;
+          checks.push({ price, bases: g2.bases.average, cost: g2.expectedCost, start: startOf(pl), changed });
+          if (changed) break;
+        }
+        post({ type: "baseCheck", current: m.basePrice, bases: guide.bases.average, checks });
       }
     }
   } catch (e) {

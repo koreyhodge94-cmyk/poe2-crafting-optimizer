@@ -24,4 +24,5 @@ export type FromWorker =
   | { type: "progress"; text: string }
   | { type: "solved"; plan: Pick<Plan, "expectedCost" | "policy" | "states" | "uncertain" | "reasons" | "notes" | "converged" | "unknownWeights">; guide: Guide; lowLevel: number; seconds: number; sensitivityPending: boolean; problems: string[] }
   | { type: "sensitivity"; sensitivity: { factor: number; expectedCost: number; start: string }[]; seconds: number }
+  | { type: "baseCheck"; current: number; bases: number; checks: { price: number; bases: number; cost: number; start: string; changed: boolean }[] }
   | { type: "error"; message: string };

@@ -83,3 +83,5 @@ td input { width: 90px; text-align: right; }
 .tests li { margin: 6px 0; }
 .outcome.bin { opacity: 0.85; border-style: dashed; }
 .stale { color: #e0a050; }
+.base-check { margin: 10px 0 4px; }
+.base-check a.button { display: inline-block; padding: 6px 12px; border-radius: 7px; text-decoration: none; border: 1px solid currentColor; }
